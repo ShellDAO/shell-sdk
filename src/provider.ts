@@ -239,6 +239,15 @@ function historyBlockBound(value: ShellBlockRangeBound | undefined, fieldName: s
   return block;
 }
 
+// JSON.stringify would silently turn NaN and Infinity into the node's default (null).
+function paginationInteger(value: number | undefined, fieldName: string): number | null {
+  if (value == null) {
+    return null;
+  }
+  validateNonNegativeInteger(value, fieldName);
+  return value;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -406,8 +415,8 @@ export class ShellProvider {
       address,
       historyBlockBound(options.fromBlock, "fromBlock"),
       historyBlockBound(options.toBlock, "toBlock"),
-      options.page ?? null,
-      options.limit ?? null,
+      paginationInteger(options.page, "page"),
+      paginationInteger(options.limit, "limit"),
     ]);
   }
 
@@ -428,7 +437,7 @@ export class ShellProvider {
           fromBlock: historyBlockBound(options.fromBlock, "fromBlock"),
           toBlock: historyBlockBound(options.toBlock, "toBlock"),
           cursor: options.cursor ?? null,
-          limit: options.limit ?? null,
+          limit: paginationInteger(options.limit, "limit"),
           direction: options.direction ?? "desc",
           detail: options.detail ?? "summary",
           includeTotal: options.includeTotal ?? false,
@@ -514,9 +523,9 @@ export class ShellProvider {
       toBlockNumberParam(start, "start"),
       {
         direction: options.direction ?? "desc",
-        limit: options.limit ?? null,
+        limit: paginationInteger(options.limit, "limit"),
         txDetail: options.txDetail ?? "summary",
-        txLimit: options.txLimit ?? null,
+        txLimit: paginationInteger(options.txLimit, "txLimit"),
       },
     ]);
   }
@@ -529,7 +538,7 @@ export class ShellProvider {
     return this.request("shell_getAddressSummary", [
       address,
       {
-        recentLimit: options.recentLimit ?? null,
+        recentLimit: paginationInteger(options.recentLimit, "recentLimit"),
         includeTotal: options.includeTotal ?? false,
       },
     ]);
