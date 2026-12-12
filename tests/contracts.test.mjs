@@ -588,6 +588,33 @@ test('receipt wait preserves RPC errors and releases its deadline timer', async 
   assert.equal(clear.mock.callCount(), 1);
 });
 
+test('compileSolidity preserves source files when the artifact aliases an input', async (t) => {
+  const { link, mkdtemp, readFile, rm, writeFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = await mkdtemp(join(tmpdir(), 'shell-sdk-sources-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+
+  const source = join(dir, 'Other.sol');
+  const alias = join(dir, 'alias.json');
+  const content = 'contract Other {}';
+  await writeFile(source, content);
+  await link(source, alias);
+  const options = {
+    sources: [{ path: 'Counter.sol', content: 'contract Counter {}' }, { path: source }],
+    contractName: 'Counter',
+  };
+  for (const outputPath of [source, alias]) {
+    await assert.rejects(compileSolidity({ ...options, outputPath }), /overwrite Solidity source/);
+    assert.equal(await readFile(source, 'utf8'), content);
+  }
+
+  const outputPath = join(dir, 'Counter.json');
+  await writeFile(outputPath, 'old artifact');
+  await compileSolidity({ ...options, outputPath });
+  assert.equal(JSON.parse(await readFile(outputPath, 'utf8')).contractName, 'Counter');
+});
+
 test('compileSolidity rejects conflicting content for the same source path', async () => {
   const first = { path: 'Counter.sol', content: 'contract Counter { address public first; }' };
   const second = { path: 'Counter.sol', content: 'contract Counter { address public second; }' };
