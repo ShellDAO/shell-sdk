@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
+import { writeArtifact } from "./artifact-writer.js";
 
 import {
   createShellProvider,
@@ -107,8 +108,12 @@ function parseJsonArgs(raw: string | undefined): unknown[] {
   return parsed;
 }
 
+function getKeystorePath(options: CliOptions): string {
+  return stringOption(options, "keystore", process.env.SHELL_KEYSTORE_PATH);
+}
+
 async function loadSigner(options: CliOptions) {
-  const keystorePath = stringOption(options, "keystore", process.env.SHELL_KEYSTORE_PATH);
+  const keystorePath = getKeystorePath(options);
   const password = stringOption(options, "password", process.env.SHELL_KEYSTORE_PASSWORD);
   const keystore = JSON.parse(await readFile(keystorePath, "utf8"));
   return decryptKeystore(keystore, password);
@@ -120,18 +125,21 @@ function providerFromOptions(options: CliOptions) {
   });
 }
 
-async function compileCommand(options: CliOptions) {
+async function compileCommand(options: CliOptions, keystorePath?: string) {
   const nativeHeight = options["native-address-context-height"];
   if (nativeHeight !== undefined && (typeof nativeHeight !== "string" || !/^\d+$/.test(nativeHeight))) {
     throw new Error("--native-address-context-height requires a nonnegative integer");
   }
+  const sources = [{ path: stringOption(options, "source") }];
+  const contractName = stringOption(options, "contract");
+  const outputPath = stringOption(options, "out");
   const artifact = await compileSolidity({
-    sources: [{ path: stringOption(options, "source") }],
-    contractName: stringOption(options, "contract"),
-    outputPath: stringOption(options, "out"),
+    sources,
+    contractName,
     target: options.pqvm === true ? "pqvm" : "evm",
     ...(nativeHeight === undefined ? {} : {nativeAddressContextHeight: Number(nativeHeight)}),
   });
+  await writeArtifact(outputPath, artifact, sources, keystorePath);
   console.log(JSON.stringify({
     contractName: artifact.contractName,
     sourcePath: artifact.sourcePath,
@@ -189,7 +197,7 @@ async function readCommand(options: CliOptions) {
 
 async function smokeCommand(options: CliOptions) {
   const out = optionalStringOption(options, "out") ?? ".shell-sdk-smoke-artifact.json";
-  await compileCommand({ ...options, out });
+  await compileCommand({ ...options, out }, getKeystorePath(options));
   const deployResult = await deployContract({
     provider: providerFromOptions(options),
     signer: await loadSigner(options),
