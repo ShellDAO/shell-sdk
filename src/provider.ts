@@ -430,13 +430,14 @@ export class ShellProvider {
     address: string,
     options: ShellTxByAddressV2Options = {},
   ): Promise<ShellTxByAddressV2Page> {
+    const cursor = options.cursor ?? null;
     try {
       return await this.request("shell_getTransactionsByAddressV2", [
         address,
         {
           fromBlock: historyBlockBound(options.fromBlock, "fromBlock"),
           toBlock: historyBlockBound(options.toBlock, "toBlock"),
-          cursor: options.cursor ?? null,
+          cursor,
           limit: paginationInteger(options.limit, "limit"),
           direction: options.direction ?? "desc",
           detail: options.detail ?? "summary",
@@ -444,7 +445,7 @@ export class ShellProvider {
         },
       ]);
     } catch (error) {
-      if (options.cursor) {
+      if (cursor !== null) {
         throw error;
       }
       if (!isMethodNotFoundError(error)) {

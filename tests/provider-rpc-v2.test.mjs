@@ -67,7 +67,7 @@ test('getTransactionsByAddressV2 preserves hash order and pagination on legacy n
 
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const page = await provider.getTransactionsByAddressV2(address, {
-    detail: 'hashes', limit: 2, includeTotal: true,
+    cursor: null, detail: 'hashes', limit: 2, includeTotal: true,
   });
   assert.deepEqual(page.items, hashes);
   assert.equal(page.total, 3);
@@ -155,6 +155,28 @@ test('getTransactionsByAddressV2 with a cursor does not fall back to page offset
     /Method not found/,
   );
   assert.deepEqual(calls.map((call) => call.method), ['shell_getTransactionsByAddressV2']);
+});
+
+test('legacy fallback uses the cursor sent with the V2 request', async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push(body);
+    return rpc({ jsonrpc: '2.0', id: body.id, error: { code: -32601, message: 'Method not found' } });
+  });
+
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  await assert.rejects(provider.getTransactionsByAddressV2(address, { cursor: '' }), /Method not found/);
+
+  const options = { cursor: '0x000000000000000000000001' };
+  const pending = provider.getTransactionsByAddressV2(address, options);
+  options.cursor = null;
+  await assert.rejects(pending, /Method not found/);
+  assert.deepEqual(calls.map(({ method, params }) => [method, params[1]?.cursor]), [
+    ['shell_getTransactionsByAddressV2', ''],
+    ['shell_getTransactionsByAddressV2', '0x000000000000000000000001'],
+  ]);
 });
 
 test('getTransactionsByAddressV2 does not fall back for non-method-not-found errors', async () => {
