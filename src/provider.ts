@@ -229,6 +229,19 @@ export type ShellPublicClient = PublicClient;
 
 export type ShellBlockRangeBound = number | `0x${string}`;
 
+// Address history returns hex bounds but accepts JSON integers on subsequent requests.
+function historyBlockBound(value: ShellBlockRangeBound | undefined, fieldName: string): number | null {
+  if (value == null) {
+    return null;
+  }
+  if (typeof value === "string" && !/^0x[0-9a-fA-F]+$/.test(value)) {
+    throw new Error(`${fieldName} must be a 0x-prefixed hex block number`);
+  }
+  const block = typeof value === "string" ? Number(value) : value;
+  validateNonNegativeInteger(block, fieldName);
+  return block;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -394,8 +407,8 @@ export class ShellProvider {
   ): Promise<ShellTxByAddressPage> {
     return this.request("shell_getTransactionsByAddress", [
       address,
-      options.fromBlock ?? null,
-      options.toBlock ?? null,
+      historyBlockBound(options.fromBlock, "fromBlock"),
+      historyBlockBound(options.toBlock, "toBlock"),
       options.page ?? null,
       options.limit ?? null,
     ]);
@@ -415,8 +428,8 @@ export class ShellProvider {
       return await this.request("shell_getTransactionsByAddressV2", [
         address,
         {
-          fromBlock: options.fromBlock ?? null,
-          toBlock: options.toBlock ?? null,
+          fromBlock: historyBlockBound(options.fromBlock, "fromBlock"),
+          toBlock: historyBlockBound(options.toBlock, "toBlock"),
           cursor: options.cursor ?? null,
           limit: options.limit ?? null,
           direction: options.direction ?? "desc",
