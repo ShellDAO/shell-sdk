@@ -36,6 +36,28 @@ test('contract compile --help leaves an existing artifact untouched', async (t) 
   assert.match(result.stdout, /contract compile/);
 });
 
+for (const flag of ['--out', '--out=other.json']) {
+  test(`contract smoke rejects ${flag} without overwriting the default artifact`, async (t) => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const out = path.join(dir, '.shell-sdk-smoke-artifact.json');
+    await writeFile(out, 'original');
+    await writeFile(path.join(dir, 'input.json'), 'placeholder');
+
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', 'smoke',
+      '--source', path.resolve('contracts/PqvmCounter.sol'),
+      '--contract', 'PqvmCounter',
+      '--keystore', 'input.json',
+      flag,
+    ], { cwd: dir, encoding: 'utf8', env: { ...process.env, SHELL_KEYSTORE_PASSWORD: '' } });
+
+    assert.equal(result.status, 1);
+    assert.equal(await readFile(out, 'utf8'), 'original');
+    assert.match(result.stderr, /--out/);
+  });
+}
+
 test('contract smoke preserves the keystore when the artifact points to it', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
