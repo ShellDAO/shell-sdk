@@ -196,7 +196,10 @@ async function readCommand(options: CliOptions) {
 }
 
 async function smokeCommand(options: CliOptions) {
-  const out = optionalStringOption(options, "out") ?? ".shell-sdk-smoke-artifact.json";
+  if (Object.keys(options).some((key) => key.startsWith("out="))) {
+    throw new Error("use --out <path> to specify the smoke artifact");
+  }
+  const out = stringOption(options, "out", ".shell-sdk-smoke-artifact.json");
   await compileCommand({ ...options, out }, getKeystorePath(options));
   const deployResult = await deployContract({
     provider: providerFromOptions(options),
