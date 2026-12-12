@@ -464,7 +464,9 @@ export class ShellProvider {
         total: legacy.total,
         nextCursor: null,
         hasMore: legacy.transactions.length < legacy.total,
-        items: legacy.transactions,
+        items: options.detail === "hashes"
+          ? legacy.transactions.map((tx) => tx.hash)
+          : legacy.transactions,
       };
     }
   }

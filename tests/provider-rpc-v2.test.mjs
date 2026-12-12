@@ -36,7 +36,7 @@ test('getTransactionsByAddressV2 falls back to legacy only for the first page', 
   });
 
   assert.equal(result.total, 1);
-  assert.equal(result.items.length, 1);
+  assert.deepEqual(result.items, [{ hash: '0x' + '55'.repeat(32), blockNumber: '0x2a' }]);
   assert.deepEqual(calls.map((call) => call.method), [
     'shell_getTransactionsByAddressV2',
     'shell_getTransactionsByAddress',
@@ -50,6 +50,29 @@ test('getTransactionsByAddressV2 falls back to legacy only for the first page', 
     detail: 'summary',
     includeTotal: true,
   });
+});
+
+test('getTransactionsByAddressV2 preserves hash order and pagination on legacy nodes', async () => {
+  const address = '0x' + '44'.repeat(32);
+  const hashes = ['0x' + 'bb'.repeat(32), '0x' + 'aa'.repeat(32)];
+  globalThis.fetch = async (_url, init) => {
+    const { method, id } = JSON.parse(init.body);
+    if (method === 'shell_getTransactionsByAddressV2') {
+      return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+    }
+    assert.equal(method, 'shell_getTransactionsByAddress');
+    const transactions = hashes.map((hash) => ({ hash, blockNumber: '0x2a' }));
+    return rpc({ jsonrpc: '2.0', id, result: { address, limit: 2, total: 3, transactions } });
+  };
+
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const page = await provider.getTransactionsByAddressV2(address, {
+    detail: 'hashes', limit: 2, includeTotal: true,
+  });
+  assert.deepEqual(page.items, hashes);
+  assert.equal(page.total, 3);
+  assert.equal(page.hasMore, true);
+  assert.equal(page.nextCursor, null);
 });
 
 test('address history sends pinned hex block bounds as integers for both RPC versions', async () => {
