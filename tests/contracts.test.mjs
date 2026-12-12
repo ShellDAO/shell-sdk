@@ -629,6 +629,18 @@ test('compileSolidity rejects conflicting content for the same source path', asy
   assert.equal(artifact.abi[0].name, 'first');
 });
 
+test('compileSolidity rejects invalid targets instead of silently compiling for EVM', async () => {
+  const options = {
+    sources: [{ path: 'Receiver.sol', content: 'contract Receiver { address public owner; }' }],
+    contractName: 'Receiver',
+  };
+  for (const target of ['PQVM', '', null]) {
+    await assert.rejects(compileSolidity({ ...options, target }), /target.*evm.*pqvm/);
+  }
+
+  assert.deepEqual(await compileSolidity(options), await compileSolidity({ ...options, target: 'evm' }));
+});
+
 for (const target of ['evm', 'pqvm']) {
   test(`compileSolidity rejects ambiguous contract names for ${target}`, async () => {
     const sources = [

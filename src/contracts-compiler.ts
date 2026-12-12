@@ -84,6 +84,11 @@ async function readSources(sources: CompileSoliditySource[]): Promise<Record<str
 export async function compileSolidity(
   options: CompileSolidityOptions,
 ): Promise<ShellContractArtifact> {
+  const { target = "evm" } = options;
+  if (target !== "evm" && target !== "pqvm") {
+    throw new TypeError('compileSolidity target must be "evm" or "pqvm"');
+  }
+
   const sources = await readSources(options.sources);
   const input = {
     language: "Solidity",
@@ -102,7 +107,7 @@ export async function compileSolidity(
     },
   };
 
-  if (options.nativeAddressContextHeight !== undefined && options.target !== "pqvm") {
+  if (options.nativeAddressContextHeight !== undefined && target !== "pqvm") {
     throw new Error("nativeAddressContextHeight requires the pqvm target");
   }
   const { default: solc } = await import("solc").catch((error: unknown) => {
@@ -111,7 +116,7 @@ export async function compileSolidity(
     }
     throw error;
   });
-  const output = options.target === "pqvm"
+  const output = target === "pqvm"
     ? (await import("./pqabi-compiler.js")).compilePqabi(input, options.contractName, options.nativeAddressContextHeight)
     : JSON.parse(solc.compile(JSON.stringify(input)));
   const errors = ((output.errors ?? []) as SolcError[]).filter((entry) => entry.severity === "error");
