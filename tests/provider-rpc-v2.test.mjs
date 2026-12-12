@@ -52,6 +52,35 @@ test('getTransactionsByAddressV2 falls back to legacy only for the first page', 
   });
 });
 
+test('address history sends pinned hex block bounds as integers for both RPC versions', async () => {
+  const calls = [];
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push(body);
+    return rpc({ jsonrpc: '2.0', id: body.id, result: { fromBlock: '0x0', toBlock: '0x2a' } });
+  };
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  const { fromBlock, toBlock } = await provider.getTransactionsByAddress(address);
+  await provider.getTransactionsByAddress(address, { fromBlock, toBlock, page: 1 });
+  await provider.getTransactionsByAddressV2(address, { fromBlock, toBlock });
+
+  assert.deepEqual(calls[0].params, [address, null, null, null, null]);
+  assert.deepEqual(calls[1].params, [address, 0, 42, 1, null]);
+  assert.equal(calls[2].params[1].fromBlock, 0);
+  assert.equal(calls[2].params[1].toBlock, 42);
+});
+
+test('address history rejects malformed or unsafe block bounds before RPC', async () => {
+  globalThis.fetch = async () => assert.fail('unexpected RPC request');
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  for (const bound of ['0x', '0x2ag', '0x20000000000001', -1, 1.5, NaN]) {
+    await assert.rejects(provider.getTransactionsByAddress(address, { fromBlock: bound }), /fromBlock/);
+    await assert.rejects(provider.getTransactionsByAddressV2(address, { toBlock: bound }), /toBlock/);
+  }
+});
+
 test('getTransactionsByAddressV2 with a cursor does not fall back to page offset', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
