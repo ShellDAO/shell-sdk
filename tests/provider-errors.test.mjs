@@ -47,6 +47,19 @@ test('ShellProvider does not treat an unrelated method error as a capability fal
   await assert.rejects(provider.getStorageProfile(), /rpc response identity does not match request/);
 });
 
+test('ShellProvider rejects a conflicting result and error before capability fallback', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+  for (const result of [null, { profile: 'archive' }]) {
+    globalThis.fetch = async (_url, init) => rpc({
+      jsonrpc: '2.0',
+      id: JSON.parse(init.body).id,
+      result,
+      error: { code: -32601, message: 'Method not found' },
+    });
+    await assert.rejects(provider.getStorageProfile(), /rpc response contains both result and error/);
+  }
+});
+
 test('ShellProvider keeps concurrent HTTP responses associated with their requests', async () => {
   const pending = [];
   globalThis.fetch = async (_url, init) => new Promise(resolve => {
