@@ -588,6 +588,22 @@ test('receipt wait preserves RPC errors and releases its deadline timer', async 
   assert.equal(clear.mock.callCount(), 1);
 });
 
+for (const target of ['evm', 'pqvm']) {
+  test(`compileSolidity rejects ambiguous contract names for ${target}`, async () => {
+    const sources = [
+      { path: 'A.sol', content: 'contract Counter { address public first; }' },
+      { path: 'B.sol', content: 'contract Counter { address public second; } contract Unique {}' },
+    ];
+    await assert.rejects(
+      compileSolidity({ sources, contractName: 'Counter', target }),
+      /ambiguous contract Counter.*A\.sol.*B\.sol/,
+    );
+
+    const artifact = await compileSolidity({ sources, contractName: 'Unique', target });
+    assert.equal(artifact.sourcePath, 'B.sol');
+  });
+}
+
 test('compileSolidity returns normalized Shell contract artifact', async () => {
   const artifact = await compileSolidity({
     sources: [{
