@@ -75,6 +75,36 @@ test('getTransactionsByAddressV2 preserves hash order and pagination on legacy n
   assert.equal(page.nextCursor, null);
 });
 
+test('legacy history fallback preserves the original range, limit and detail when options change', async (t) => {
+  const address = '0x' + '44'.repeat(32);
+  const hash = '0x' + '55'.repeat(32);
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push(body);
+    if (body.method === 'shell_getTransactionsByAddressV2') {
+      return rpc({ jsonrpc: '2.0', id: body.id, error: { code: -32601, message: 'Method not found' } });
+    }
+    return rpc({
+      jsonrpc: '2.0', id: body.id,
+      result: { address, limit: 1, total: 1, transactions: [{ hash }] },
+    });
+  });
+
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const options = { fromBlock: '0x10', toBlock: '0x2a', limit: 1, detail: 'hashes' };
+  const pending = provider.getTransactionsByAddressV2(address, options);
+  Object.assign(options, { fromBlock: 43, toBlock: 80, limit: 10, detail: 'summary' });
+  const page = await pending;
+
+  assert.deepEqual(calls.map(({ method }) => method), [
+    'shell_getTransactionsByAddressV2',
+    'shell_getTransactionsByAddress',
+  ]);
+  assert.deepEqual(calls[1].params, [address, 16, 42, 0, 1]);
+  assert.deepEqual(page.items, [hash]);
+});
+
 test('address history sends pinned hex block bounds as integers for both RPC versions', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
@@ -213,7 +243,14 @@ test('getTransactionsByAddressV2 legacy fallback rejects ascending order', async
     }),
     /ascending cursor pagination/,
   );
-  assert.deepEqual(calls.map((call) => call.method), ['shell_getTransactionsByAddressV2']);
+  const options = { direction: 'asc' };
+  const pending = provider.getTransactionsByAddressV2('0x' + '44'.repeat(32), options);
+  options.direction = 'desc';
+  await assert.rejects(pending, /ascending cursor pagination/);
+  assert.deepEqual(calls.map((call) => call.method), [
+    'shell_getTransactionsByAddressV2',
+    'shell_getTransactionsByAddressV2',
+  ]);
 });
 
 test('getValidatorSnapshot rejects proposer windows outside node bounds before RPC', async () => {
