@@ -221,7 +221,7 @@ async function smokeCommand(options: CliOptions) {
 
 async function main(argv: string[]) {
   const { command, options } = parseOptions(argv);
-  if (!command || command === "help" || command === "--help") {
+  if (!command || command === "help" || command === "--help" || options.help !== undefined) {
     console.log(usage());
     return;
   }

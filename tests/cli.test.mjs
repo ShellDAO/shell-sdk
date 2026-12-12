@@ -17,6 +17,25 @@ test('cli prints contract help', () => {
   assert.match(result.stdout, /contract deploy/);
 });
 
+test('contract compile --help leaves an existing artifact untouched', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-help-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const out = path.join(dir, 'PqvmCounter.json');
+  await writeFile(out, 'original');
+
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'compile',
+    '--source', 'contracts/PqvmCounter.sol',
+    '--contract', 'PqvmCounter',
+    '--out', out,
+    '--help',
+  ], { encoding: 'utf8' });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(await readFile(out, 'utf8'), 'original');
+  assert.match(result.stdout, /contract compile/);
+});
+
 test('cli contract compile writes artifact', async () => {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-cli-'));
   try {
