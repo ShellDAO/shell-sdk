@@ -263,6 +263,7 @@ async function parseJsonRpcResponse<T>(response: Response, requestId: number): P
     if (
       !isRecord(error) ||
       typeof error.code !== "number" ||
+      !Number.isInteger(error.code) ||
       typeof error.message !== "string"
     ) {
       throw new Error("rpc error response is malformed");

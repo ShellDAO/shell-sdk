@@ -175,6 +175,20 @@ test('ShellProvider rejects malformed RPC error responses', async () => {
   );
 });
 
+test('ShellProvider rejects fractional error codes before applying the storage profile fallback', async () => {
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    return rpc({
+      jsonrpc: '2.0',
+      id: body.id,
+      error: { code: -32003.5, message: 'storage profile not configured on this node' },
+    });
+  };
+  const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+
+  await assert.rejects(provider.getStorageProfile(), /rpc error response is malformed/);
+});
+
 function rpc(payload) {
   return new Response(JSON.stringify(payload), {
     status: 200,
