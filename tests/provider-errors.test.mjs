@@ -60,6 +60,23 @@ test('ShellProvider rejects a conflicting result and error before capability fal
   }
 });
 
+test('ShellProvider cancels an unread error body without masking the HTTP status', async (t) => {
+  let cancelled = false;
+  const body = new ReadableStream({
+    cancel() {
+      cancelled = true;
+      throw new Error('stream cleanup failed');
+    },
+  });
+  t.mock.method(globalThis, 'fetch', async () =>
+    new Response(body, { status: 503, statusText: 'Service Unavailable' }),
+  );
+  const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+
+  await assert.rejects(provider.pendingCount(), /rpc request failed: 503 Service Unavailable/);
+  assert.equal(cancelled, true);
+});
+
 test('HTTP status text does not trigger legacy history fallback', async () => {
   const methods = [];
   globalThis.fetch = async (_url, init) => {
