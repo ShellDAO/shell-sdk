@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
+import { link, mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -34,6 +34,30 @@ test('contract compile --help leaves an existing artifact untouched', async (t) 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(await readFile(out, 'utf8'), 'original');
   assert.match(result.stdout, /contract compile/);
+});
+
+test('contract smoke preserves the keystore when the artifact points to it', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const keystore = path.join(dir, 'input.json');
+  const alias = path.join(dir, '.shell-sdk-smoke-artifact.json');
+  await writeFile(keystore, 'placeholder');
+  await link(keystore, alias);
+  const base = [
+    CLI, 'contract', 'smoke',
+    '--source', path.resolve('contracts/PqvmCounter.sol'),
+    '--contract', 'PqvmCounter',
+  ];
+  for (const flags of [['--keystore', keystore, '--out', keystore], []]) {
+    const result = spawnSync(process.execPath, [...base, ...flags], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, SHELL_KEYSTORE_PATH: flags.length ? '' : keystore, SHELL_KEYSTORE_PASSWORD: '' },
+    });
+    assert.equal(result.status, 1);
+    assert.equal(await readFile(keystore, 'utf8'), 'placeholder');
+    assert.match(result.stderr, /refusing to overwrite keystore/);
+  }
 });
 
 test('cli contract compile writes artifact', async () => {
