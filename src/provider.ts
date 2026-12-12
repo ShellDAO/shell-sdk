@@ -430,18 +430,19 @@ export class ShellProvider {
     address: string,
     options: ShellTxByAddressV2Options = {},
   ): Promise<ShellTxByAddressV2Page> {
-    const cursor = options.cursor ?? null;
+    // A caller may reuse the options object while the V2 request is in flight.
+    const { fromBlock, toBlock, cursor = null, limit, direction, detail, includeTotal } = options;
     try {
       return await this.request("shell_getTransactionsByAddressV2", [
         address,
         {
-          fromBlock: historyBlockBound(options.fromBlock, "fromBlock"),
-          toBlock: historyBlockBound(options.toBlock, "toBlock"),
+          fromBlock: historyBlockBound(fromBlock, "fromBlock"),
+          toBlock: historyBlockBound(toBlock, "toBlock"),
           cursor,
-          limit: paginationInteger(options.limit, "limit"),
-          direction: options.direction ?? "desc",
-          detail: options.detail ?? "summary",
-          includeTotal: options.includeTotal ?? false,
+          limit: paginationInteger(limit, "limit"),
+          direction: direction ?? "desc",
+          detail: detail ?? "summary",
+          includeTotal: includeTotal ?? false,
         },
       ]);
     } catch (error) {
@@ -451,16 +452,16 @@ export class ShellProvider {
       if (!isMethodNotFoundError(error)) {
         throw error;
       }
-      if (options.direction === "asc") {
+      if (direction === "asc") {
         throw new Error(
           "shell_getTransactionsByAddressV2 is required for ascending cursor pagination; legacy fallback only supports descending first-page history",
         );
       }
       const legacy = await this.getTransactionsByAddress(address, {
-        fromBlock: options.fromBlock,
-        toBlock: options.toBlock,
+        fromBlock,
+        toBlock,
         page: 0,
-        limit: options.limit,
+        limit,
       });
       return {
         address: legacy.address,
@@ -471,7 +472,7 @@ export class ShellProvider {
         total: legacy.total,
         nextCursor: null,
         hasMore: legacy.transactions.length < legacy.total,
-        items: options.detail === "hashes"
+        items: detail === "hashes"
           ? legacy.transactions.map((tx) => tx.hash)
           : legacy.transactions,
       };
