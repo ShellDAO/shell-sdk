@@ -199,6 +199,31 @@ test('getStorageProfile returns undefined when the node has no profile descripto
   assert.deepEqual(calls.map((call) => call.method), ['shell_getStorageProfile']);
 });
 
+test('single-block queries support none detail without requesting full transactions', async () => {
+  const calls = [];
+  const hash = '0x' + '22'.repeat(32);
+  const block = { hash, number: '0x2a', transactions: ['0x' + '33'.repeat(32)] };
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push([body.method, body.params]);
+    const result = body.params[0] === '0x2b' ? null : block;
+    return rpc({ jsonrpc: '2.0', id: body.id, result });
+  };
+
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const expected = { ...block, transactions: [] };
+  assert.deepEqual(await provider.getShellBlockByNumber(42, 'none'), expected);
+  assert.deepEqual(await provider.getShellBlockByHash(hash, 'none'), expected);
+  assert.equal(await provider.getShellBlockByNumber(43, 'none'), null);
+  assert.deepEqual(await provider.getShellBlockByHash(hash, 'hashes'), block);
+  assert.deepEqual(calls, [
+    ['shell_getBlockByNumber', ['0x2a', 'hashes']],
+    ['shell_getBlockByHash', [hash, 'hashes']],
+    ['shell_getBlockByNumber', ['0x2b', 'hashes']],
+    ['shell_getBlockByHash', [hash, 'hashes']],
+  ]);
+});
+
 test('v0.25 Shell RPC wrappers call the matching node methods', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
