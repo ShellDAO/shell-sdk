@@ -94,6 +94,39 @@ test('address history sends pinned hex block bounds as integers for both RPC ver
   assert.equal(calls[2].params[1].toBlock, 42);
 });
 
+test('pagination rejects invalid page numbers and limits before RPC', async () => {
+  globalThis.fetch = async () => assert.fail('unexpected RPC request');
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  for (const value of [NaN, Infinity, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(provider.getTransactionsByAddress(address, { page: value }), /page must be/);
+    await assert.rejects(provider.getTransactionsByAddress(address, { limit: value }), /limit must be/);
+    await assert.rejects(provider.getTransactionsByAddressV2(address, { limit: value }), /limit must be/);
+    await assert.rejects(provider.getBlocksRange('latest', { limit: value }), /limit must be/);
+    await assert.rejects(provider.getBlocksRange('latest', { txLimit: value }), /txLimit must be/);
+    await assert.rejects(provider.getAddressSummary(address, { recentLimit: value }), /recentLimit must be/);
+  }
+});
+
+test('pagination preserves zero values and leaves limit clamping to the node', async () => {
+  const calls = [];
+  globalThis.fetch = async (_url, init) => {
+    const { id, params } = JSON.parse(init.body);
+    calls.push(params);
+    return rpc({ jsonrpc: '2.0', id, result: {} });
+  };
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  await provider.getTransactionsByAddress(address, { page: 0, limit: 101 });
+  await provider.getBlocksRange('latest', { txLimit: 0 });
+  await provider.getAddressSummary(address, { recentLimit: 0 });
+
+  assert.deepEqual(calls[0], [address, null, null, 0, 101]);
+  assert.equal(calls[1][1].limit, null);
+  assert.equal(calls[1][1].txLimit, 0);
+  assert.equal(calls[2][1].recentLimit, 0);
+});
+
 test('address history rejects malformed or unsafe block bounds before RPC', async () => {
   globalThis.fetch = async () => assert.fail('unexpected RPC request');
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
