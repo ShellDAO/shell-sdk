@@ -83,17 +83,14 @@ class RpcRequestError extends Error {
 }
 
 function isMethodNotFoundError(error: unknown): boolean {
-  if (error instanceof RpcRequestError) {
-    return error.code === -32601;
-  }
-  return error instanceof Error && /method not found/i.test(error.message);
+  return error instanceof RpcRequestError && error.code === -32601;
 }
 
 function isStorageProfileUnavailableError(error: unknown): boolean {
   if (isMethodNotFoundError(error)) {
     return true;
   }
-  return error instanceof Error && /storage profile not configured/i.test(error.message);
+  return error instanceof RpcRequestError && /storage profile not configured/i.test(error.message);
 }
 
 function toRpcQuantity(value: HexQuantity | bigint | number, fieldName: string): HexQuantity {

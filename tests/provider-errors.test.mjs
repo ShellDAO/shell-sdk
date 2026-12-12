@@ -60,6 +60,29 @@ test('ShellProvider rejects a conflicting result and error before capability fal
   }
 });
 
+test('HTTP status text does not trigger legacy history fallback', async () => {
+  const methods = [];
+  globalThis.fetch = async (_url, init) => {
+    methods.push(JSON.parse(init.body).method);
+    return new Response(null, { status: 404, statusText: 'Method not found' });
+  };
+  const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+
+  await assert.rejects(
+    provider.getTransactionsByAddressV2('0x' + '44'.repeat(32)),
+    /rpc request failed: 404 Method not found/,
+  );
+  assert.deepEqual(methods, ['shell_getTransactionsByAddressV2']);
+});
+
+test('HTTP status text does not hide storage profile request failures', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+  for (const statusText of ['Method not found', 'Storage profile not configured']) {
+    globalThis.fetch = async () => new Response(null, { status: 503, statusText });
+    await assert.rejects(provider.getStorageProfile(), { message: `rpc request failed: 503 ${statusText}` });
+  }
+});
+
 test('ShellProvider keeps concurrent HTTP responses associated with their requests', async () => {
   const pending = [];
   globalThis.fetch = async (_url, init) => new Promise(resolve => {
