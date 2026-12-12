@@ -13,6 +13,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Abi } from "viem";
 
+import { findContractSource } from "./contract-selection.js";
 import type { HexString } from "./types.js";
 import type { ShellContractArtifact } from "./contracts.js";
 
@@ -113,17 +114,8 @@ export async function compileSolidity(
     throw new Error(`Solidity compile failed:\n${message}`);
   }
 
-  let selectedSourcePath: string | null = null;
-  let selectedContract: SolcCompiledContract | null = null;
-  for (const [sourcePath, contracts] of Object.entries(output.contracts ?? {})) {
-    const candidate = (contracts as Record<string, SolcCompiledContract>)[options.contractName];
-    if (candidate) {
-      selectedSourcePath = sourcePath;
-      selectedContract = candidate;
-      break;
-    }
-  }
-
+  const selectedSourcePath = findContractSource(output.contracts, options.contractName);
+  const selectedContract: SolcCompiledContract = output.contracts[selectedSourcePath][options.contractName];
   if (!selectedSourcePath || !selectedContract?.abi) {
     throw new Error(`missing compiled contract ${options.contractName}`);
   }

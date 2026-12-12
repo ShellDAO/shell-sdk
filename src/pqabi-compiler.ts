@@ -1,4 +1,5 @@
 import solc from "solc";
+import { findContractSource } from "./contract-selection.js";
 
 interface CompilerInput {
   language: string;
@@ -323,6 +324,7 @@ export function compilePqabi(input: CompilerInput, contractName: string, nativeH
   }
   if (!hasAddress) return compile(input);
 
+  const path = findContractSource(original.contracts, contractName);
   const overloads = nativeOverloadAliases(input, original.sources, original.contracts);
 
   const structMembers = new Set<number>();
@@ -551,44 +553,41 @@ export function compilePqabi(input: CompilerInput, contractName: string, nativeH
     return `${loweredStart}:${start + length + shift(start + length) - loweredStart}:${file}`;
   };
   const lowered = compile({ ...input, sources, settings: { ...input.settings, viaIR: true, outputSelection: selection } });
-  for (const [path, contracts] of Object.entries(original.contracts) as [string, Record<string, { abi: unknown; evm: { methodIdentifiers: Record<string, string> } }>][] ) {
-    const originalContract = contracts[contractName];
-    if (!originalContract) continue;
-    const loweredContract = lowered.contracts[path][contractName];
-    const selectors = new Map<string, string>();
-    for (const [signature, selector] of Object.entries(originalContract.evm.methodIdentifiers)) {
-      const alias = overloads.bySelector.get(selector);
-      const loweredSignature = signature.replace(/\baddress\b/g, "uint256")
-        .replace(/^[^(]+/, alias ?? signature.slice(0, signature.indexOf("(")));
-      const loweredSelector = loweredContract.evm.methodIdentifiers[loweredSignature];
-      if (!loweredSelector) throw new Error(`missing lowered selector for ${signature}`);
-      selectors.set(loweredSelector.toLowerCase(), selector);
-    }
-    // Replace only dispatcher case literals, in one pass (avoids cascading swaps).
-    const seen = new Map<string, number>();
-    let ir = loweredContract.ir.replace(/\bcase 0x([0-9a-fA-F]{1,8})\b/g, (match: string, hex: string) => {
-      const selector = selectors.get(hex.toLowerCase().padStart(8, "0"));
-      if (selector) {
-        const key = hex.toLowerCase().padStart(8, "0");
-        seen.set(key, (seen.get(key) ?? 0) + 1);
-      }
-      return selector ? `case 0x${selector}` : match;
-    });
-    for (const selector of selectors.keys()) {
-      if (seen.get(selector) !== 1) throw new Error(`ambiguous or missing PQABI dispatcher selector ${selector}`);
-    }
-    ir = restoreTopicsAndErrors(ir, original.sources, lowered.sources, sourceLocation);
-    const yul = compile({
-      language: "Yul",
-      sources: { [path]: { content: ir } },
-      settings: {
-        optimizer: input.settings.optimizer,
-        ...(input.settings.evmVersion ? { evmVersion: input.settings.evmVersion } : {}),
-        outputSelection: { "*": { "*": ["evm.bytecode.object", "evm.deployedBytecode.object"] } },
-      },
-    });
-    const compiled = Object.values(yul.contracts[path])[0];
-    return { contracts: { [path]: { [contractName]: { ...compiled as object, abi: originalContract.abi } } } };
+  const originalContract: { abi: unknown; evm: { methodIdentifiers: Record<string, string> } } =
+    original.contracts[path][contractName];
+  const loweredContract = lowered.contracts[path][contractName];
+  const selectors = new Map<string, string>();
+  for (const [signature, selector] of Object.entries(originalContract.evm.methodIdentifiers)) {
+    const alias = overloads.bySelector.get(selector);
+    const loweredSignature = signature.replace(/\baddress\b/g, "uint256")
+      .replace(/^[^(]+/, alias ?? signature.slice(0, signature.indexOf("(")));
+    const loweredSelector = loweredContract.evm.methodIdentifiers[loweredSignature];
+    if (!loweredSelector) throw new Error(`missing lowered selector for ${signature}`);
+    selectors.set(loweredSelector.toLowerCase(), selector);
   }
-  throw new Error(`missing compiled contract ${contractName}`);
+  // Replace only dispatcher case literals, in one pass (avoids cascading swaps).
+  const seen = new Map<string, number>();
+  let ir = loweredContract.ir.replace(/\bcase 0x([0-9a-fA-F]{1,8})\b/g, (match: string, hex: string) => {
+    const selector = selectors.get(hex.toLowerCase().padStart(8, "0"));
+    if (selector) {
+      const key = hex.toLowerCase().padStart(8, "0");
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+    }
+    return selector ? `case 0x${selector}` : match;
+  });
+  for (const selector of selectors.keys()) {
+    if (seen.get(selector) !== 1) throw new Error(`ambiguous or missing PQABI dispatcher selector ${selector}`);
+  }
+  ir = restoreTopicsAndErrors(ir, original.sources, lowered.sources, sourceLocation);
+  const yul = compile({
+    language: "Yul",
+    sources: { [path]: { content: ir } },
+    settings: {
+      optimizer: input.settings.optimizer,
+      ...(input.settings.evmVersion ? { evmVersion: input.settings.evmVersion } : {}),
+      outputSelection: { "*": { "*": ["evm.bytecode.object", "evm.deployedBytecode.object"] } },
+    },
+  });
+  const compiled = Object.values(yul.contracts[path])[0];
+  return { contracts: { [path]: { [contractName]: { ...compiled as object, abi: originalContract.abi } } } };
 }
