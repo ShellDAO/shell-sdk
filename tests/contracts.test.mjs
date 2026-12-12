@@ -588,6 +588,20 @@ test('receipt wait preserves RPC errors and releases its deadline timer', async 
   assert.equal(clear.mock.callCount(), 1);
 });
 
+test('compileSolidity rejects conflicting content for the same source path', async () => {
+  const first = { path: 'Counter.sol', content: 'contract Counter { address public first; }' };
+  const second = { path: 'Counter.sol', content: 'contract Counter { address public second; }' };
+  for (const sources of [[first, second], [second, first]]) {
+    await assert.rejects(
+      compileSolidity({ sources, contractName: 'Counter' }),
+      /conflicting Solidity sources for Counter\.sol/,
+    );
+  }
+
+  const artifact = await compileSolidity({ sources: [first, { ...first }], contractName: 'Counter' });
+  assert.equal(artifact.abi[0].name, 'first');
+});
+
 for (const target of ['evm', 'pqvm']) {
   test(`compileSolidity rejects ambiguous contract names for ${target}`, async () => {
     const sources = [

@@ -18,6 +18,7 @@ import type { HexString } from "./types.js";
 import type { ShellContractArtifact } from "./contracts.js";
 
 export interface CompileSoliditySource {
+  /** Solidity source unit name. Repeated paths must have identical content. */
   path: string;
   content?: string;
 }
@@ -70,7 +71,13 @@ async function readSources(sources: CompileSoliditySource[]): Promise<Record<str
     const content = source.content ?? await readFile(source.path, "utf8");
     return [source.path, { content }] as const;
   }));
-  return Object.fromEntries(entries);
+  const byPath = Object.fromEntries(entries);
+  for (const [path, { content }] of entries) {
+    if (byPath[path].content !== content) {
+      throw new Error(`conflicting Solidity sources for ${path}`);
+    }
+  }
+  return byPath;
 }
 
 export async function compileSolidity(
