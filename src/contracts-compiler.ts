@@ -9,7 +9,8 @@
  *
  * @module contracts/compiler
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { mkdir, open, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import type { Abi } from "viem";
 
@@ -31,6 +32,7 @@ export interface CompileSolidityOptions {
     runs?: number;
   };
   evmVersion?: string;
+  /** Artifact destination. Must be distinct from all file-backed inputs. */
   outputPath?: string;
   /** Opt-in PQABI value/storage target; native call-context support is separate. */
   target?: "evm" | "pqvm";
@@ -140,7 +142,7 @@ export async function compileSolidity(
   };
 
   if (options.outputPath) {
-    await saveContractArtifact(options.outputPath, artifact);
+    await writeArtifact(options.outputPath, artifact, options.sources);
   }
 
   return artifact;
@@ -154,6 +156,30 @@ export async function saveContractArtifact(
   artifactPath: string,
   artifact: ShellContractArtifact,
 ): Promise<void> {
+  await writeArtifact(artifactPath, artifact, []);
+}
+
+async function writeArtifact(
+  artifactPath: string,
+  artifact: ShellContractArtifact,
+  sources: CompileSoliditySource[],
+): Promise<void> {
+  const json = `${JSON.stringify(artifact, null, 2)}\n`;
   await mkdir(path.dirname(artifactPath), { recursive: true });
-  await writeFile(artifactPath, `${JSON.stringify(artifact, null, 2)}\n`, "utf8");
+  // Check and write through the same handle, without truncating an input via a link.
+  const file = await open(artifactPath, constants.O_WRONLY | constants.O_CREAT);
+  try {
+    const output = await file.stat({ bigint: true });
+    for (const source of sources) {
+      if (source.content != null) continue;
+      const input = await stat(source.path, { bigint: true });
+      if (input.dev === output.dev && input.ino === output.ino) {
+        throw new Error(`refusing to overwrite Solidity source ${source.path}`);
+      }
+    }
+    if (output.isFile()) await file.truncate(0);
+    await file.writeFile(json, "utf8");
+  } finally {
+    await file.close();
+  }
 }
