@@ -254,6 +254,10 @@ async function parseJsonRpcResponse<T>(response: Response, requestId: number): P
     throw new Error("rpc response identity does not match request");
   }
 
+  if ("result" in body && "error" in body) {
+    throw new Error("rpc response contains both result and error");
+  }
+
   if ("error" in body && body.error !== undefined) {
     const error = body.error;
     if (
