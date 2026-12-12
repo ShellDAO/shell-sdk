@@ -65,6 +65,25 @@ test('cli contract compile writes artifact', async () => {
 });
 
 
+for (const flags of [['--pqvm', 'true'], ['--pqvm=true']]) {
+  test(`contract compile rejects ${flags.join(' ')} instead of emitting EVM bytecode`, async (t) => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-pqvm-flag-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const out = path.join(dir, 'PqvmCounter.json');
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', 'compile',
+      '--source', 'contracts/PqvmCounter.sol',
+      '--contract', 'PqvmCounter',
+      '--out', out,
+      ...flags,
+    ], { encoding: 'utf8' });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--pqvm does not take a value/);
+    await assert.rejects(readFile(out), { code: 'ENOENT' });
+  });
+}
+
 test('cli native context compile enforces explicit activation arguments', async () => {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-cli-native-'));
   try {
