@@ -481,11 +481,22 @@ export class ShellProvider {
     return this.request("shell_getChainSnapshot", [options]);
   }
 
+  private async requestShellBlock(
+    method: "shell_getBlockByNumber" | "shell_getBlockByHash",
+    identifier: string,
+    txDetail: ShellRpcV2TxDetail,
+  ): Promise<ShellRpcBlock | null> {
+    // Only the range RPC accepts "none". Match its empty list using the lightest single-block mode.
+    const detail = txDetail === "none" ? "hashes" : txDetail;
+    const block = await this.request<ShellRpcBlock | null>(method, [identifier, detail]);
+    return txDetail === "none" && block !== null ? { ...block, transactions: [] } : block;
+  }
+
   async getShellBlockByNumber(
     number: string | number,
     txDetail: ShellRpcV2TxDetail = "summary",
   ): Promise<ShellRpcBlock | null> {
-    return this.request("shell_getBlockByNumber", [toBlockNumberParam(number, "number"), txDetail]);
+    return this.requestShellBlock("shell_getBlockByNumber", toBlockNumberParam(number, "number"), txDetail);
   }
 
   async getShellBlockByHash(
@@ -493,7 +504,7 @@ export class ShellProvider {
     txDetail: ShellRpcV2TxDetail = "summary",
   ): Promise<ShellRpcBlock | null> {
     validateHash(hash, "hash");
-    return this.request("shell_getBlockByHash", [hash, txDetail]);
+    return this.requestShellBlock("shell_getBlockByHash", hash, txDetail);
   }
 
   async getBlocksRange(
