@@ -257,7 +257,11 @@ async function main(argv: string[]) {
     console.log(usage());
     return;
   }
+  const compileOptions = ["source", "contract", "out", "pqvm", "native-address-context-height"];
   for (const [key, value] of Object.entries(options)) {
+    if (command === "compile" && !compileOptions.includes(key)) {
+      throw new Error(`unknown compile option --${key}. See shell-sdk contract compile --help`);
+    }
     if (value === true && key !== "pqvm") {
       throw new Error(`--${key} requires a value`);
     }
