@@ -369,7 +369,8 @@ const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 export async function waitForTransactionReceipt(
   options: WaitForTransactionReceiptOptions,
 ): Promise<ShellRpcReceipt> {
-  validateHash(options.hash, "hash");
+  const { provider, hash } = options;
+  validateHash(hash, "hash");
   const timeoutMs = options.timeoutMs ?? 120_000;
   const requestedPollIntervalMs = options.pollIntervalMs ?? 2_000;
   validateNonNegativeInteger(timeoutMs, "timeoutMs");
@@ -377,7 +378,7 @@ export async function waitForTransactionReceipt(
   const pollIntervalMs = Math.max(requestedPollIntervalMs, 100);
 
   const deadline = Date.now() + timeoutMs;
-  const timeoutError = new Error(`timeout waiting for transaction receipt: ${options.hash}`);
+  const timeoutError = new Error(`timeout waiting for transaction receipt: ${hash}`);
   while (Date.now() < deadline) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<never>((_, reject) => {
@@ -395,11 +396,7 @@ export async function waitForTransactionReceipt(
     let receipt: ShellRpcReceipt | null;
     try {
       receipt = await Promise.race([
-        rpcRequest<ShellRpcReceipt | null>(
-          options.provider,
-          "eth_getTransactionReceipt",
-          [options.hash],
-        ),
+        rpcRequest<ShellRpcReceipt | null>(provider, "eth_getTransactionReceipt", [hash]),
         timedOut,
       ]);
     } finally {
@@ -411,7 +408,7 @@ export async function waitForTransactionReceipt(
     if (receipt) {
       if (
         typeof receipt.transactionHash !== "string"
-        || receipt.transactionHash.toLowerCase() !== options.hash.toLowerCase()
+        || receipt.transactionHash.toLowerCase() !== hash.toLowerCase()
       ) {
         throw new Error("transaction receipt hash does not match requested transaction");
       }
