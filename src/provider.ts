@@ -906,9 +906,11 @@ export function createShellWsClient(options: CreateShellPublicClientOptions = {}
  *
  * @example
  * ```typescript
+ * import { createShellProvider } from "shell-sdk/provider";
+ *
  * const provider = createShellProvider();
- * const balance  = await provider.getBalance(signer.getAddress());
- * const hash     = await provider.sendTransaction(signedTx);
+ * const address = "0x0000000000000000000000000000000000000000000000000000000000000001";
+ * const balance = await provider.client.getBalance({ address });
  * ```
  */
 export function createShellProvider(options: CreateShellPublicClientOptions = {}): ShellProvider {
