@@ -36,6 +36,33 @@ test('contract compile --help leaves an existing artifact untouched', async (t) 
   assert.match(result.stdout, /contract compile/);
 });
 
+test('contract compile rejects inline options before replacing the artifact', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-inline-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const out = path.join(dir, 'PqvmCounter.json');
+  await writeFile(out, 'original');
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'compile',
+    '--source', 'contracts/PqvmCounter.sol',
+    '--contract', 'PqvmCounter',
+    '--out', out,
+    '--native-address-context-height=2',
+  ], { encoding: 'utf8' });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--native-address-context-height <value>/);
+  assert.equal(await readFile(out, 'utf8'), 'original');
+});
+
+test('inline option errors omit the supplied value', () => {
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'smoke', '--password=example=value',
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--password <value>/);
+  assert.doesNotMatch(result.stderr, /example/);
+});
+
 for (const flag of ['--out', '--out=other.json']) {
   test(`contract smoke rejects ${flag} without overwriting the default artifact`, async (t) => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
@@ -85,7 +112,7 @@ test('contract smoke preserves the keystore when the artifact points to it', asy
 test('cli contract compile writes artifact', async () => {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-cli-'));
   try {
-    const out = path.join(tempDir, 'PqvmCounter.json');
+    const out = path.join(tempDir, 'contract=PqvmCounter.json');
     const result = spawnSync(process.execPath, [
       CLI,
       'contract',

@@ -53,6 +53,10 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
     if (key.startsWith("pqvm=") || (key === "pqvm" && hasValue)) {
       throw new Error("--pqvm does not take a value. Use --pqvm alone to select PQVM.");
     }
+    const equals = key.indexOf("=");
+    if (equals !== -1) {
+      throw new Error(`use --${key.slice(0, equals)} <value> with a space instead of '='`);
+    }
     if (!hasValue) {
       options[key] = true;
     } else {
@@ -196,9 +200,6 @@ async function readCommand(options: CliOptions) {
 }
 
 async function smokeCommand(options: CliOptions) {
-  if (Object.keys(options).some((key) => key.startsWith("out="))) {
-    throw new Error("use --out <path> to specify the smoke artifact");
-  }
   const out = stringOption(options, "out", ".shell-sdk-smoke-artifact.json");
   await compileCommand({ ...options, out }, getKeystorePath(options));
   const deployResult = await deployContract({
