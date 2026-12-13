@@ -90,7 +90,9 @@ function isStorageProfileUnavailableError(error: unknown): boolean {
   if (isMethodNotFoundError(error)) {
     return true;
   }
-  return error instanceof RpcRequestError && /storage profile not configured/i.test(error.message);
+  return error instanceof RpcRequestError
+    && error.code === -32003
+    && /storage profile not configured/i.test(error.message);
 }
 
 function toRpcQuantity(value: HexQuantity | bigint | number, fieldName: string): HexQuantity {
