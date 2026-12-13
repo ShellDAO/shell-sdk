@@ -68,6 +68,8 @@ for (const flags of [
   ['--chain-id', '0'],
   ['--gas-limit', '9007199254740992'],
   ['--args', '{}'],
+  ['--write-args', '["7n"]', '--read', 'get'],
+  ['--read-args', '[]', '--write', 'set'],
   ['--write-args', '[[9007199254740993]]', '--write', 'set'],
   ['--read-args', 'null', '--write', 'set', '--read', 'get'],
 ]) {
