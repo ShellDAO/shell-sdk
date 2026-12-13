@@ -440,6 +440,25 @@ test('receipt polling rejects unrelated or missing transaction hashes', async (t
   }
 });
 
+test('receipt polling keeps the original provider and hash when options are reused', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 0 });
+  const hashes = [];
+  const provider = { client: { request: async ({ params }) => {
+    hashes.push(params[0]);
+    return hashes.length === 1 ? null : makeReceipt();
+  } } };
+  const options = { provider, hash: HASH, pollIntervalMs: 100 };
+  const pending = waitForTransactionReceipt(options);
+  const otherHash = '0x' + 'ab'.repeat(32);
+  options.hash = otherHash;
+  options.provider = { client: { request: async () => makeReceipt({ transactionHash: otherHash }) } };
+
+  await flushTasks();
+  t.mock.timers.tick(100);
+  assert.equal((await pending).transactionHash, HASH);
+  assert.deepEqual(hashes, [HASH, HASH]);
+});
+
 test('receipt polling accepts matching hashes regardless of hex letter case', async () => {
   const hash = '0x' + 'ab'.repeat(32);
   const receipt = makeReceipt({ transactionHash: '0x' + 'AB'.repeat(32), status: '0x0' });
