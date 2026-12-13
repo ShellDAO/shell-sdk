@@ -4,12 +4,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-const CLI = path.resolve('dist', 'cli.js');
+const CLI = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
+const COUNTER_SOURCE = fileURLToPath(new URL('../contracts/PqvmCounter.sol', import.meta.url));
 
 test('cli prints contract help', () => {
   const result = spawnSync(process.execPath, [CLI, 'contract', 'help'], {
-    cwd: process.cwd(),
     encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);
@@ -27,7 +28,7 @@ test('contract compile --help leaves an existing artifact untouched', async (t) 
 
   const result = spawnSync(process.execPath, [
     CLI, 'contract', 'compile',
-    '--source', 'contracts/PqvmCounter.sol',
+    '--source', COUNTER_SOURCE,
     '--contract', 'PqvmCounter',
     '--out', out,
     '--help',
@@ -45,7 +46,7 @@ test('contract compile rejects an unknown target option before replacing the art
   await writeFile(out, 'original');
   const result = spawnSync(process.execPath, [
     CLI, 'contract', 'compile',
-    '--source', 'contracts/PqvmCounter.sol',
+    '--source', COUNTER_SOURCE,
     '--contract', 'PqvmCounter',
     '--out', out,
     '--target', 'pqvm',
@@ -63,7 +64,7 @@ test('contract compile rejects inline options before replacing the artifact', as
   await writeFile(out, 'original');
   const result = spawnSync(process.execPath, [
     CLI, 'contract', 'compile',
-    '--source', 'contracts/PqvmCounter.sol',
+    '--source', COUNTER_SOURCE,
     '--contract', 'PqvmCounter',
     '--out', out,
     '--native-address-context-height=2',
@@ -102,7 +103,7 @@ for (const flags of [
 
     const result = spawnSync(process.execPath, [
       CLI, 'contract', 'smoke',
-      '--source', path.resolve('contracts/PqvmCounter.sol'),
+      '--source', COUNTER_SOURCE,
       '--contract', 'PqvmCounter',
       '--keystore', 'input.json',
       ...flags,
@@ -131,7 +132,7 @@ test('contract smoke preserves the keystore when the artifact points to it', asy
   await link(keystore, alias);
   const base = [
     CLI, 'contract', 'smoke',
-    '--source', path.resolve('contracts/PqvmCounter.sol'),
+    '--source', COUNTER_SOURCE,
     '--contract', 'PqvmCounter',
   ];
   for (const flags of [['--keystore', keystore, '--out', keystore], []]) {
@@ -155,13 +156,12 @@ test('cli contract compile writes artifact', async () => {
       'contract',
       'compile',
       '--source',
-      'contracts/PqvmCounter.sol',
+      COUNTER_SOURCE,
       '--contract',
       'PqvmCounter',
       '--out',
       out,
     ], {
-      cwd: process.cwd(),
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
@@ -182,7 +182,7 @@ for (const flags of [['--pqvm', 'true'], ['--pqvm=true']]) {
     const out = path.join(dir, 'PqvmCounter.json');
     const result = spawnSync(process.execPath, [
       CLI, 'contract', 'compile',
-      '--source', 'contracts/PqvmCounter.sol',
+      '--source', COUNTER_SOURCE,
       '--contract', 'PqvmCounter',
       '--out', out,
       ...flags,
