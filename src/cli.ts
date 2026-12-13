@@ -203,6 +203,8 @@ async function readCommand(options: CliOptions, args = parseJsonArgs(options)) {
 async function smokeCommand(options: CliOptions) {
   const out = stringOption(options, "out", ".shell-sdk-smoke-artifact.json");
   // Validate all requested steps before writing the artifact or submitting a transaction.
+  const chainId = numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337"));
+  const gasLimit = numberOption(options, "gas-limit", 1_500_000);
   const constructorArgs = parseJsonArgs(options);
   const writeName = optionalStringOption(options, "write");
   const readName = optionalStringOption(options, "read");
@@ -213,10 +215,10 @@ async function smokeCommand(options: CliOptions) {
   const deployResult = await deployContract({
     provider: providerFromOptions(options),
     signer: await loadSigner(options),
-    chainId: numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337")),
+    chainId,
     artifact: await loadContractArtifact(out),
     constructorArgs,
-    gasLimit: numberOption(options, "gas-limit", 1_500_000),
+    gasLimit,
     includePublicKey: true,
     wait: true,
   });

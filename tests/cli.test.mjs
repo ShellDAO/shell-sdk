@@ -65,6 +65,8 @@ test('inline option errors omit the supplied value', () => {
 
 for (const flags of [
   ['--out'], ['--out=other.json'], ['--chain-id'], ['--gas-limit'], ['--args'], ['--write'], ['--read'],
+  ['--chain-id', '0'],
+  ['--gas-limit', '9007199254740992'],
   ['--args', '{}'],
   ['--write-args', '[[9007199254740993]]', '--write', 'set'],
   ['--read-args', 'null', '--write', 'set', '--read', 'get'],
@@ -82,7 +84,7 @@ for (const flags of [
       '--contract', 'PqvmCounter',
       '--keystore', 'input.json',
       ...flags,
-    ], { cwd: dir, encoding: 'utf8', env: { ...process.env, SHELL_KEYSTORE_PASSWORD: '' } });
+    ], { cwd: dir, encoding: 'utf8', env: { ...process.env, SHELL_CHAIN_ID: '1337', SHELL_KEYSTORE_PASSWORD: '' } });
 
     assert.equal(result.status, 1);
     assert.equal(await readFile(out, 'utf8'), 'original');
