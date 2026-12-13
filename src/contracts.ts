@@ -414,11 +414,12 @@ export async function waitForTransactionReceipt(
       }
       return receipt;
     }
-    const remainingMs = deadline - Date.now();
-    if (remainingMs <= 0) {
-      break;
+    const nextPollAt = Math.min(Date.now() + pollIntervalMs, deadline);
+    let delayMs = nextPollAt - Date.now();
+    while (delayMs > 0) {
+      await new Promise<void>(resolve => setTimeout(resolve, Math.min(delayMs, MAX_TIMER_DELAY_MS)));
+      delayMs = nextPollAt - Date.now();
     }
-    await new Promise((resolve) => setTimeout(resolve, Math.min(pollIntervalMs, remainingMs)));
   }
 
   throw timeoutError;
