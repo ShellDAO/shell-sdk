@@ -17,7 +17,7 @@ const RPC_URL = process.env.SHELL_RPC_URL ?? "http://127.0.0.1:8545";
 
 async function main() {
   // ── 1. Create a provider ──────────────────────────────────────────────
-  const provider = createShellProvider({ url: RPC_URL });
+  const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
 
   // ── 2. Generate a key pair and build a signer ─────────────────────────
   const adapter = MlDsa65Adapter.generate();
