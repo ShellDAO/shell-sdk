@@ -33,18 +33,22 @@ All done! Connect to a live node and call provider.sendTransaction(signed) to br
 
 ## Browser
 
-```bash
-# Build the SDK first
-cd ../../  # shell-sdk root
-npm run build
+From the SDK repository root, bundle the SDK and its dependencies for the
+browser. Serve only the demo and the generated module from a temporary directory.
 
-# Serve this directory with any HTTP server
-npx serve examples/minimal-dapp/
-# or
-python3 -m http.server 8080
+```bash
+npm ci
+npm run build
+demo_dir=$(mktemp -d)
+cp examples/minimal-dapp/browser-demo.html "$demo_dir/"
+npx --yes esbuild@0.28.2 dist/index.js --bundle --platform=browser --format=esm --outfile="$demo_dir/shell-sdk.js"
+python3 -m http.server 18080 --bind 127.0.0.1 --directory "$demo_dir"
 ```
 
-Then open `http://localhost:8080/browser-demo.html` in your browser.
+Open [the demo](http://127.0.0.1:18080/browser-demo.html), click **Generate Key**,
+then **Build & Sign Tx**. Expect a 3309-byte signature and an included public key.
+The example never broadcasts the transaction. **Query Balance** is optional
+and requires an RPC endpoint that allows requests from `http://127.0.0.1:18080`.
 
 ## Key sizes (ML-DSA-65 / FIPS 204)
 
