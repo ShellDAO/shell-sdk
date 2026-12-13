@@ -38,6 +38,24 @@ test('contract compile --help leaves an existing artifact untouched', async (t) 
   assert.match(result.stdout, /contract compile/);
 });
 
+test('contract compile rejects an unknown target option before replacing the artifact', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-target-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const out = path.join(dir, 'PqvmCounter.json');
+  await writeFile(out, 'original');
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'compile',
+    '--source', 'contracts/PqvmCounter.sol',
+    '--contract', 'PqvmCounter',
+    '--out', out,
+    '--target', 'pqvm',
+  ], { encoding: 'utf8' });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /unknown.*--target/);
+  assert.equal(await readFile(out, 'utf8'), 'original');
+});
+
 test('contract compile rejects inline options before replacing the artifact', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-inline-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
