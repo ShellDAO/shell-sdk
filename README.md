@@ -1118,6 +1118,9 @@ Before publishing a `shell-sdk` release candidate:
 4. Review README examples against the current public exports (`shell-sdk`, `shell-sdk/signer`, `shell-sdk/transactions`).
 5. Check `package.json` `exports`, `files`, `version`, and repository metadata.
 6. Build once from a clean tree and smoke-import the package root plus subpaths from `dist/`.
+   Run `npm run test:package` to pack and check the build in a temporary consumer.
+   To check an existing archive without repacking, pass its path as in
+   `npm run test:package -- ./sdk.tgz`.
 7. Test the packed package against the intended node signing format. Record the
    exact node revision and network; a source version string alone is insufficient.
 8. Publish from a Git tag exactly matching `v` plus the package version. The

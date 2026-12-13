@@ -17,10 +17,12 @@ function run(command, args) {
 try {
   const spec = process.argv[2] ?? path.join(consumer, JSON.parse(execFileSync('npm',
     ['pack', '--json', '--pack-destination', consumer], { encoding: 'utf8' }))[0].filename);
+  // npm installs from the temporary consumer, so resolve local tarballs in the caller's directory.
+  const installSpec = spec.endsWith('.tgz') && !spec.includes(':') ? path.resolve(spec) : spec;
   for (let attempt = 0; ; attempt++) {
     try {
       run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund',
-        '--no-package-lock', '--prefer-online', spec]);
+        '--no-package-lock', '--prefer-online', installSpec]);
       break;
     } catch (error) {
       const message = String(error?.message);
