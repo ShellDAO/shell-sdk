@@ -63,7 +63,7 @@ test('inline option errors omit the supplied value', () => {
   assert.doesNotMatch(result.stderr, /example/);
 });
 
-for (const flag of ['--out', '--out=other.json']) {
+for (const flag of ['--out', '--out=other.json', '--chain-id', '--gas-limit', '--args', '--write', '--read']) {
   test(`contract smoke rejects ${flag} without overwriting the default artifact`, async (t) => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
     t.after(() => rm(dir, { recursive: true, force: true }));
@@ -81,9 +81,17 @@ for (const flag of ['--out', '--out=other.json']) {
 
     assert.equal(result.status, 1);
     assert.equal(await readFile(out, 'utf8'), 'original');
-    assert.match(result.stderr, /--out/);
+    assert.ok(result.stderr.includes(flag.split('=')[0]), result.stderr);
   });
 }
+
+test('contract read rejects a missing argument value before loading the artifact', () => {
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'read', '--args', '--artifact', 'missing.json',
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--args requires a value/);
+});
 
 test('contract smoke preserves the keystore when the artifact points to it', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
