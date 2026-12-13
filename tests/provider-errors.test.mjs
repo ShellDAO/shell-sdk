@@ -215,6 +215,25 @@ test('ShellProvider rejects malformed RPC error responses', async () => {
   );
 });
 
+test('getStorageProfile preserves RPC errors outside the supported fallbacks', async (t) => {
+  const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+  let error = { code: -32603, message: 'storage profile not configured on this node' };
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const { id } = JSON.parse(init.body);
+    return rpc({ jsonrpc: '2.0', id, error });
+  });
+
+  await assert.rejects(provider.getStorageProfile(), {
+    code: -32603,
+    message: '[-32603] storage profile not configured on this node',
+  });
+  error = { code: -32003, message: 'witness store not configured' };
+  await assert.rejects(provider.getStorageProfile(), { code: -32003 });
+
+  error = { code: -32601, message: 'Method not found' };
+  assert.equal(await provider.getStorageProfile(), undefined);
+});
+
 test('ShellProvider rejects fractional error codes before applying the storage profile fallback', async () => {
   globalThis.fetch = async (_url, init) => {
     const body = JSON.parse(init.body);
