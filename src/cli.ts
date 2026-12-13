@@ -21,16 +21,19 @@ function usage(): string {
 
 Commands:
   contract compile  --source <path> --contract <name> --out <artifact.json> [--pqvm] [--native-address-context-height <height>]
-  contract deploy   --artifact <artifact.json> --keystore <key.json> --password <password>
+  contract deploy   --artifact <artifact.json>
   contract write    --artifact <artifact.json> --address <0x...> --function <name> [--args <json>]
   contract read     --artifact <artifact.json> --address <0x...> --function <name> [--args <json>]
-  contract smoke    --source <path> --contract <name> --keystore <key.json>
+  contract smoke    --source <path> --contract <name>
                     [--write <name> [--write-args <json>]] [--read <name> [--read-args <json>]]
+
+Signing credentials (required for deploy, write and smoke):
+  --keystore <key.json>    Default: SHELL_KEYSTORE_PATH
+  --password <password>    Default: SHELL_KEYSTORE_PASSWORD
 
 Shared options:
   --rpc <url>              Default: SHELL_RPC_URL or http://127.0.0.1:8545
   --chain-id <number>      Default: SHELL_CHAIN_ID or 1337
-  --password <password>    Default: SHELL_KEYSTORE_PASSWORD
   --gas-limit <number>
   --args <json>            JSON array; use strings ending in "n" for bigint, e.g. ["7n"]
 `;
