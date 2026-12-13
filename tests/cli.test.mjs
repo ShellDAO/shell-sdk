@@ -63,8 +63,13 @@ test('inline option errors omit the supplied value', () => {
   assert.doesNotMatch(result.stderr, /example/);
 });
 
-for (const flag of ['--out', '--out=other.json', '--chain-id', '--gas-limit', '--args', '--write', '--read']) {
-  test(`contract smoke rejects ${flag} without overwriting the default artifact`, async (t) => {
+for (const flags of [
+  ['--out'], ['--out=other.json'], ['--chain-id'], ['--gas-limit'], ['--args'], ['--write'], ['--read'],
+  ['--args', '{}'],
+  ['--write-args', '[[9007199254740993]]', '--write', 'set'],
+  ['--read-args', 'null', '--write', 'set', '--read', 'get'],
+]) {
+  test(`contract smoke rejects ${flags.join(' ')} without overwriting the default artifact`, async (t) => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
     t.after(() => rm(dir, { recursive: true, force: true }));
     const out = path.join(dir, '.shell-sdk-smoke-artifact.json');
@@ -76,12 +81,12 @@ for (const flag of ['--out', '--out=other.json', '--chain-id', '--gas-limit', '-
       '--source', path.resolve('contracts/PqvmCounter.sol'),
       '--contract', 'PqvmCounter',
       '--keystore', 'input.json',
-      flag,
+      ...flags,
     ], { cwd: dir, encoding: 'utf8', env: { ...process.env, SHELL_KEYSTORE_PASSWORD: '' } });
 
     assert.equal(result.status, 1);
     assert.equal(await readFile(out, 'utf8'), 'original');
-    assert.ok(result.stderr.includes(flag.split('=')[0]), result.stderr);
+    assert.ok(result.stderr.includes(flags[0].split('=')[0]), result.stderr);
   });
 }
 

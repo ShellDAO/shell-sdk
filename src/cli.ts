@@ -93,7 +93,8 @@ function numberOption(options: CliOptions, key: string, fallback: number): numbe
   return value;
 }
 
-function parseJsonArgs(raw: string | undefined): unknown[] {
+function parseJsonArgs(options: CliOptions, key = "args"): unknown[] {
+  const raw = optionalStringOption(options, key);
   if (!raw) {
     return [];
   }
@@ -102,12 +103,12 @@ function parseJsonArgs(raw: string | undefined): unknown[] {
       return BigInt(value.slice(0, -1));
     }
     if (typeof value === "number" && Number.isInteger(value) && !Number.isSafeInteger(value)) {
-      throw new Error('--args contains an unsafe integer; use an n-suffixed string');
+      throw new Error(`--${key} contains an unsafe integer; use an n-suffixed string`);
     }
     return value;
   });
   if (!Array.isArray(parsed)) {
-    throw new Error("--args must be a JSON array");
+    throw new Error(`--${key} must be a JSON array`);
   }
   return parsed;
 }
@@ -160,7 +161,7 @@ async function deployCommand(options: CliOptions) {
     signer,
     chainId: numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337")),
     artifact,
-    constructorArgs: parseJsonArgs(optionalStringOption(options, "args")),
+    constructorArgs: parseJsonArgs(options),
     gasLimit: numberOption(options, "gas-limit", 1_500_000),
     includePublicKey: true,
     wait: true,
@@ -168,7 +169,7 @@ async function deployCommand(options: CliOptions) {
   console.log(JSON.stringify(result));
 }
 
-async function writeCommand(options: CliOptions) {
+async function writeCommand(options: CliOptions, args = parseJsonArgs(options)) {
   const provider = providerFromOptions(options);
   const signer = await loadSigner(options);
   const artifact = await loadContractArtifact(stringOption(options, "artifact"));
@@ -179,14 +180,14 @@ async function writeCommand(options: CliOptions) {
     address: stringOption(options, "address"),
     abi: artifact.abi,
     functionName: stringOption(options, "function"),
-    args: parseJsonArgs(optionalStringOption(options, "args")),
+    args,
     gasLimit: numberOption(options, "gas-limit", 120_000),
     wait: true,
   });
   console.log(JSON.stringify(result));
 }
 
-async function readCommand(options: CliOptions) {
+async function readCommand(options: CliOptions, args = parseJsonArgs(options)) {
   const provider = providerFromOptions(options);
   const artifact = await loadContractArtifact(stringOption(options, "artifact"));
   const result = await readContract({
@@ -194,43 +195,46 @@ async function readCommand(options: CliOptions) {
     address: stringOption(options, "address"),
     abi: artifact.abi,
     functionName: stringOption(options, "function"),
-    args: parseJsonArgs(optionalStringOption(options, "args")),
+    args,
   });
   console.log(JSON.stringify(result, (_key, value) => typeof value === "bigint" ? value.toString() : value));
 }
 
 async function smokeCommand(options: CliOptions) {
   const out = stringOption(options, "out", ".shell-sdk-smoke-artifact.json");
+  // Validate all requested steps before writing the artifact or submitting a transaction.
+  const constructorArgs = parseJsonArgs(options);
+  const writeName = optionalStringOption(options, "write");
+  const readName = optionalStringOption(options, "read");
+  const writeArgs = writeName ? parseJsonArgs(options, "write-args") : [];
+  const readArgs = readName ? parseJsonArgs(options, "read-args") : [];
+
   await compileCommand({ ...options, out }, getKeystorePath(options));
   const deployResult = await deployContract({
     provider: providerFromOptions(options),
     signer: await loadSigner(options),
     chainId: numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337")),
     artifact: await loadContractArtifact(out),
-    constructorArgs: parseJsonArgs(optionalStringOption(options, "args")),
+    constructorArgs,
     gasLimit: numberOption(options, "gas-limit", 1_500_000),
     includePublicKey: true,
     wait: true,
   });
-  const writeName = optionalStringOption(options, "write");
   if (writeName) {
     await writeCommand({
       ...options,
       artifact: out,
       address: deployResult.contractAddress ?? "",
       function: writeName,
-      args: optionalStringOption(options, "write-args") ?? "[]",
-    });
+    }, writeArgs);
   }
-  const readName = optionalStringOption(options, "read");
   if (readName) {
     await readCommand({
       ...options,
       artifact: out,
       address: deployResult.contractAddress ?? "",
       function: readName,
-      args: optionalStringOption(options, "read-args") ?? "[]",
-    });
+    }, readArgs);
   }
   console.log(JSON.stringify({ ok: true, deploy: deployResult }));
 }
