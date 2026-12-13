@@ -527,6 +527,29 @@ test('receipt polling sleeps only within the remaining timeout budget', async (t
   assert.equal(requests, 1, 'must not start another poll at the deadline');
 });
 
+test('receipt polling preserves intervals longer than a single timer', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 0 });
+  const schedule = t.mock.method(globalThis, 'setTimeout');
+  const maxDelay = 2 ** 31 - 1;
+  const pollIntervalMs = maxDelay + 50;
+  const polls = [];
+  const provider = { client: { request: async () => {
+    polls.push(Date.now());
+    return polls.length === 1 ? null : makeReceipt();
+  } } };
+  const outcome = waitForTransactionReceipt({
+    provider, hash: HASH, pollIntervalMs, timeoutMs: pollIntervalMs + 100,
+  });
+  await flushTasks();
+  assert.ok(schedule.mock.calls.every(call => call.arguments[1] <= maxDelay));
+  t.mock.timers.tick(maxDelay);
+  await flushTasks();
+  assert.deepEqual(polls, [0]);
+  t.mock.timers.tick(50);
+  assert.deepEqual(await outcome, makeReceipt());
+  assert.deepEqual(polls, [0, pollIntervalMs]);
+});
+
 test('receipt deadline ends a stalled RPC and ignores its late completion', async (t) => {
   for (const lateResult of ['receipt', 'null', 'error']) {
     await t.test(lateResult, async (t) => {
