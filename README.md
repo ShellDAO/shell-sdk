@@ -647,7 +647,11 @@ const value = await readContract({
 console.log({ contract: deployed.contractAddress, value });
 ```
 
-The package also ships a Node CLI that uses the same public API:
+The Node CLI uses the same public API. The `deploy`, `write` and `smoke`
+commands require a keystore and its password. Set `SHELL_KEYSTORE_PASSWORD`
+in your environment before running the example. The `--keystore` and
+`--password` flags override the corresponding environment variables for
+one command. Neither `compile` nor `read` requires a signer.
 
 ```bash
 npx shell-sdk contract compile \
@@ -655,13 +659,13 @@ npx shell-sdk contract compile \
   --contract PqvmCounter \
   --out artifacts/PqvmCounter.json
 
+export SHELL_KEYSTORE_PATH=my-key.json
 npx shell-sdk contract deploy \
   --artifact artifacts/PqvmCounter.json \
-  --keystore my-key.json \
-  --password "$SHELL_KEYSTORE_PASSWORD" \
   --rpc http://127.0.0.1:8545 \
   --chain-id 1337
 
+# Replace 0x... in both commands with the deployed contract address.
 npx shell-sdk contract write \
   --artifact artifacts/PqvmCounter.json \
   --address 0x... \

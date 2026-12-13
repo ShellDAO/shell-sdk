@@ -15,6 +15,8 @@ test('cli prints contract help', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /contract compile/);
   assert.match(result.stdout, /contract deploy/);
+  assert.match(result.stdout, /--keystore .*SHELL_KEYSTORE_PATH/);
+  assert.match(result.stdout, /--password .*SHELL_KEYSTORE_PASSWORD/);
 });
 
 test('contract compile --help leaves an existing artifact untouched', async (t) => {
