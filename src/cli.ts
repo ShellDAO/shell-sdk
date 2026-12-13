@@ -241,6 +241,11 @@ async function main(argv: string[]) {
     console.log(usage());
     return;
   }
+  for (const [key, value] of Object.entries(options)) {
+    if (value === true && key !== "pqvm") {
+      throw new Error(`--${key} requires a value`);
+    }
+  }
   if (command === "compile") return compileCommand(options);
   if (command === "deploy") return deployCommand(options);
   if (command === "write") return writeCommand(options);
