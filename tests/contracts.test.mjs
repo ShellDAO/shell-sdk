@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { setImmediate as flushTasks } from 'node:timers/promises';
 import { parseAbi, toFunctionSelector } from 'viem';
 
@@ -805,7 +806,7 @@ for(const variant of [{kind:'canonical',array:false},...derivedLiveCases]) {
     let passed=false, balance=initialBalance;
     const artifactPath=join(directory,'Stateful.json'),signerPath=join(directory,'signer.json');
     function cli(command,options=[]) {
-      return spawnSync(process.execPath,[new URL('../dist/cli.js',import.meta.url).pathname,'contract',command,...options],
+      return spawnSync(process.execPath,[fileURLToPath(new URL('../dist/cli.js', import.meta.url)),'contract',command,...options],
         {encoding:'utf8',timeout:30000,env:{...process.env,SHELL_KEYSTORE_PASSWORD:password}});
     }
     const jsonArgs=args=>JSON.stringify(args,(_key,value)=>typeof value==='bigint'?value.toString()+'n':value);
