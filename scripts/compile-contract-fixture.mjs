@@ -21,7 +21,7 @@ export async function compileContractFixture() {
   return { outputPath: OUTPUT_PATH, bytecodeSize: (artifact.bytecode.length - 2) / 2 };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (__filename === process.argv[1]) {
   const result = await compileContractFixture();
   console.log(`compiled ${result.outputPath} (bytecode=${result.bytecodeSize} bytes)`);
 }
