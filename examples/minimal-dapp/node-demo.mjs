@@ -51,9 +51,8 @@ async function main() {
     max_priority_fee_per_gas: 1_000_000_000,
   };
 
-  const { hashTransaction } = await import("shell-sdk");
-  const txHash = hashTransaction(tx);
-  const signed = await signer.buildSignedTransaction({ tx, txHash, includePublicKey: true });
+  // Let the signer compute the transaction hash for its signature type.
+  const signed = await signer.buildSignedTransaction({ tx, includePublicKey: true });
   console.log("Signed tx type:", signed.tx.tx_type ?? 2, "(EIP-1559)");
   console.log("Signature length (bytes):", signed.signature.data.length);
   console.log("Sender pubkey set:", signed.sender_pubkey != null);
