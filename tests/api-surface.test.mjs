@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import * as root from '../dist/index.js';
 import * as signer from '../dist/signer.js';
@@ -41,6 +43,17 @@ test('root type declarations re-export provider public types', async () => {
 
   assert.match(declarations, /type ShellChainConfig/);
   assert.match(declarations, /type ShellPublicClient/);
+});
+
+test('TypeScript consumers can use provider types across public entry points', () => {
+  const result = spawnSync(process.execPath, [
+    fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
+    '--strict', '--noEmit', '--target', 'ES2022', '--module', 'NodeNext',
+    fileURLToPath(new URL('./fixtures/provider-types.mts', import.meta.url)),
+  ], { encoding: 'utf8' });
+
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
 test('formatShellRpcTxType labels starkReward correctly', () => {
