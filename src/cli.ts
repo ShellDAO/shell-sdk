@@ -24,7 +24,8 @@ Commands:
   contract deploy   --artifact <artifact.json> --keystore <key.json> --password <password>
   contract write    --artifact <artifact.json> --address <0x...> --function <name> [--args <json>]
   contract read     --artifact <artifact.json> --address <0x...> --function <name> [--args <json>]
-  contract smoke    --source <path> --contract <name> --keystore <key.json> [--write <name>] [--read <name>]
+  contract smoke    --source <path> --contract <name> --keystore <key.json>
+                    [--write <name> [--write-args <json>]] [--read <name> [--read-args <json>]]
 
 Shared options:
   --rpc <url>              Default: SHELL_RPC_URL or http://127.0.0.1:8545
@@ -208,8 +209,14 @@ async function smokeCommand(options: CliOptions) {
   const constructorArgs = parseJsonArgs(options);
   const writeName = optionalStringOption(options, "write");
   const readName = optionalStringOption(options, "read");
-  const writeArgs = writeName ? parseJsonArgs(options, "write-args") : [];
-  const readArgs = readName ? parseJsonArgs(options, "read-args") : [];
+  if (!writeName && options["write-args"] !== undefined) {
+    throw new Error("--write-args requires --write <name>");
+  }
+  if (!readName && options["read-args"] !== undefined) {
+    throw new Error("--read-args requires --read <name>");
+  }
+  const writeArgs = parseJsonArgs(options, "write-args");
+  const readArgs = parseJsonArgs(options, "read-args");
 
   await compileCommand({ ...options, out }, getKeystorePath(options));
   const deployResult = await deployContract({
