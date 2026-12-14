@@ -852,6 +852,10 @@ export function createShellPublicClient(
   const authorization = bearerAuthorization(options.rpcApiKey);
 
   validateRpcUrl(rpcHttpUrl);
+  const { protocol } = new URL(rpcHttpUrl);
+  if (protocol !== "http:" && protocol !== "https:") {
+    throw new Error("rpcHttpUrl must use http or https. Use createShellWsClient with rpcWsUrl for WebSocket URLs.");
+  }
 
   return createPublicClient({
     chain: chain as Chain,
