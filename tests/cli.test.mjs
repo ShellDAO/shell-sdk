@@ -57,6 +57,28 @@ test('contract compile rejects an unknown target option before replacing the art
   assert.equal(await readFile(out, 'utf8'), 'original');
 });
 
+test('contract compile rejects duplicate --out flags without replacing either artifact', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-duplicate-out-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const first = path.join(dir, 'first.json');
+  const second = path.join(dir, 'second.json');
+  await writeFile(first, 'first');
+  await writeFile(second, 'second');
+
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'compile',
+    '--source', COUNTER_SOURCE,
+    '--contract', 'PqvmCounter',
+    '--out', first,
+    '--out', second,
+  ], { encoding: 'utf8' });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /duplicate --out/);
+  assert.equal(await readFile(first, 'utf8'), 'first');
+  assert.equal(await readFile(second, 'utf8'), 'second');
+});
+
 test('contract compile rejects inline options before replacing the artifact', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-inline-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
