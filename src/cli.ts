@@ -61,6 +61,9 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
     if (equals !== -1) {
       throw new Error(`use --${key.slice(0, equals)} <value> with a space instead of '='`);
     }
+    if (command === "compile" && key === "out" && Object.hasOwn(options, key)) {
+      throw new Error("duplicate --out option. Specify one output path.");
+    }
     if (!hasValue) {
       options[key] = true;
     } else {
