@@ -914,11 +914,13 @@ export function createShellWsClient(options: CreateShellPublicClientOptions = {}
  * ```
  */
 export function createShellProvider(options: CreateShellPublicClientOptions = {}): ShellProvider {
-  const client = createShellPublicClient(options);
+  // Resolve dynamic options once so viem and Shell requests use the same endpoint.
   const chain = options.chain ?? shellDevnet;
   const rpcHttpUrl = options.rpcHttpUrl ?? chain.rpcUrls.default.http[0];
+  const rpcApiKey = options.rpcApiKey;
+  const client = createShellPublicClient({ chain, rpcHttpUrl, rpcApiKey });
 
   validateRpcUrl(rpcHttpUrl);
 
-  return new ShellProvider(client, rpcHttpUrl, options.rpcApiKey);
+  return new ShellProvider(client, rpcHttpUrl, rpcApiKey);
 }

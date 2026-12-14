@@ -114,6 +114,28 @@ test('ShellProvider keeps concurrent HTTP responses associated with their reques
   assert.deepEqual(await Promise.all([first, second]), [null, 'second']);
 });
 
+test('ShellProvider resolves one HTTP endpoint for viem and Shell requests', async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const { method, id } = JSON.parse(init.body);
+    calls.push([method, String(url)]);
+    return rpc({ jsonrpc: '2.0', id, result: '0x1' });
+  });
+
+  let reads = 0;
+  const provider = createShellProvider({
+    get rpcHttpUrl() { return `${RPC_URL}/node-${++reads}`; },
+  });
+  await provider.client.getBlockNumber();
+  await provider.pendingCount();
+
+  assert.deepEqual(calls, [
+    ['eth_blockNumber', `${RPC_URL}/node-1`],
+    ['shell_pendingCount', `${RPC_URL}/node-1`],
+  ]);
+  assert.equal(reads, 1);
+});
+
 test('ShellProvider authenticates raw and viem HTTP requests with the RPC API key', async () => {
   const authorizationHeaders = [];
   globalThis.fetch = async (_url, init) => {
