@@ -23,7 +23,7 @@ Commands:
   contract compile  --source <path> --contract <name> --out <artifact.json> [--pqvm] [--native-address-context-height <height>]
   contract deploy   --artifact <artifact.json>
   contract write    --artifact <artifact.json> --address <0x...> --function <name> [--args <json>]
-  contract read     --artifact <artifact.json> --address <0x...> --function <name> [--args <json>]
+  contract read     --artifact <artifact.json> --address <0x...> --function <name> [--args <json>] [--rpc <url>]
   contract smoke    --source <path> --contract <name>
                     [--write <name> [--write-args <json>]] [--read <name> [--read-args <json>]]
 
@@ -33,8 +33,8 @@ Signing credentials (required for deploy, write and smoke):
 
 Shared options:
   --rpc <url>              Default: SHELL_RPC_URL or http://127.0.0.1:8545
-  --chain-id <number>      Default: SHELL_CHAIN_ID or 1337
-  --gas-limit <number>
+  --chain-id <number>      Deploy, write and smoke only. Default: SHELL_CHAIN_ID or 1337
+  --gas-limit <number>     Deploy, write and smoke only
   --args <json>            JSON array; use strings ending in "n" for bigint, e.g. ["7n"]
 `;
 }
@@ -261,9 +261,13 @@ async function main(argv: string[]) {
     return;
   }
   const compileOptions = ["source", "contract", "out", "pqvm", "native-address-context-height"];
+  const readOptions = ["artifact", "address", "function", "args", "rpc"];
   for (const [key, value] of Object.entries(options)) {
     if (command === "compile" && !compileOptions.includes(key)) {
       throw new Error(`unknown compile option --${key}. See shell-sdk contract compile --help`);
+    }
+    if (command === "read" && !readOptions.includes(key)) {
+      throw new Error(`unknown read option --${key}. See shell-sdk contract read --help`);
     }
     if (value === true && key !== "pqvm") {
       throw new Error(`--${key} requires a value`);
