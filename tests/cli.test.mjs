@@ -57,6 +57,33 @@ test('contract compile rejects an unknown target option before replacing the art
   assert.equal(await readFile(out, 'utf8'), 'original');
 });
 
+for (const command of ['compile', 'smoke']) {
+  test(`contract ${command} rejects duplicate --source flags before overwriting the first source`, async (t) => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-duplicate-source-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const first = path.join(dir, 'First.sol');
+    const original = 'contract First {}';
+    await writeFile(first, original);
+    await writeFile(path.join(dir, 'input.json'), 'placeholder');
+
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', command,
+      '--source', first,
+      '--source', COUNTER_SOURCE,
+      '--contract', 'PqvmCounter',
+      '--out', first,
+    ], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, SHELL_CHAIN_ID: '1337', SHELL_KEYSTORE_PATH: 'input.json', SHELL_KEYSTORE_PASSWORD: '' },
+    });
+
+    assert.equal(await readFile(first, 'utf8'), original);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /duplicate --source/);
+  });
+}
+
 test('contract compile rejects duplicate --out flags without replacing either artifact', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-duplicate-out-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
