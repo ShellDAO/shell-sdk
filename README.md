@@ -85,30 +85,40 @@ pnpm add shell-sdk
 
 ## Quick start
 
-The local examples use `shellDevnet` (chain ID `1337`). For another network,
-pass its chain configuration to `createShellProvider` and use the same
-chain ID when building transactions. Setting `rpcHttpUrl` alone changes
-only the endpoint.
+Build and sign a transfer offline with two temporary accounts. Save this
+example as `quick-start.mjs` and run `node quick-start.mjs` after installation.
+It prints the sender, recipient and signature size without contacting a node
+or broadcasting the transaction.
 
-```typescript
-import { MlDsa65Adapter } from "shell-sdk/adapters";
-import { createShellProvider, shellDevnet } from "shell-sdk/provider";
-import { ShellSigner } from "shell-sdk/signer";
-import { buildTransferTransaction } from "shell-sdk/transactions";
-import { parseEther } from "viem";
+```javascript
+import {
+  MlDsa65Adapter,
+  ShellSigner,
+  buildTransferTransaction,
+  shellDevnet,
+} from "shell-sdk";
 
-const adapter = MlDsa65Adapter.generate();
-const signer  = new ShellSigner("MlDsa65", adapter);
-const from    = signer.getAddress() as `0x${string}`; // 0x… (64-char hex)
-
-const provider = createShellProvider();
-const nonce    = await provider.client.getTransactionCount({ address: from });
-
-const tx       = buildTransferTransaction({ chainId: shellDevnet.id, nonce, to: "0x…", value: parseEther("1") });
-const signed   = await signer.buildSignedTransaction({ tx });
-const hash     = await provider.sendTransaction(signed);
-console.log("tx hash:", hash);
+const sender = new ShellSigner("MlDsa65", MlDsa65Adapter.generate());
+const recipient = new ShellSigner("MlDsa65", MlDsa65Adapter.generate());
+const tx = buildTransferTransaction({
+  chainId: shellDevnet.id,
+  nonce: 0,
+  to: recipient.getAddress(),
+  value: 1n,
+});
+const signed = await sender.buildSignedTransaction({ tx, includePublicKey: true });
+console.log({
+  from: signed.from,
+  to: signed.tx.to,
+  signatureBytes: signed.signature.data.length,
+});
 ```
+
+For a live transfer, use a funded sender, the intended recipient and the
+sender's current nonce from the [provider](#provider--rpc). The local
+examples use `shellDevnet` (chain ID `1337`). For another network, pass its
+chain configuration to `createShellProvider` and use the same chain ID when
+building transactions. Setting `rpcHttpUrl` alone changes only the endpoint.
 
 ---
 
