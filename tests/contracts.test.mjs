@@ -631,6 +631,41 @@ test('receipt wait preserves RPC errors and releases its deadline timer', async 
   assert.equal(clear.mock.callCount(), 1);
 });
 
+test('compileSolidity keeps the original build settings when the caller reuses options', async (t) => {
+  const { mkdtemp, readFile, rm, writeFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = await mkdtemp(join(tmpdir(), 'shell-sdk-build-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+
+  const source = join(dir, 'First.sol');
+  const otherSource = join(dir, 'Second.sol');
+  const outputPath = join(dir, 'First.json');
+  const otherOutput = join(dir, 'Second.json');
+  await writeFile(source, 'contract First {} contract Second {}');
+  await writeFile(otherSource, 'contract Second {}');
+  await writeFile(otherOutput, 'previous build');
+  const options = {
+    sources: [{ path: source }],
+    contractName: 'First',
+    optimizer: { runs: 123 },
+    outputPath,
+  };
+  const expected = await compileSolidity({ ...options, outputPath: undefined });
+  const pending = compileSolidity(options);
+  options.sources[0].path = otherSource;
+  options.contractName = 'Second';
+  options.optimizer.runs = 456;
+  options.outputPath = otherOutput;
+
+  const artifact = await pending;
+  assert.equal(artifact.sourcePath, source);
+  assert.equal(artifact.contractName, 'First');
+  assert.equal(artifact.bytecode, expected.bytecode);
+  assert.equal(JSON.parse(await readFile(outputPath, 'utf8')).contractName, 'First');
+  assert.equal(await readFile(otherOutput, 'utf8'), 'previous build');
+});
+
 test('compileSolidity preserves source files when the artifact aliases an input', async (t) => {
   const { link, mkdtemp, readFile, rm, writeFile } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');

@@ -84,21 +84,24 @@ async function readSources(sources: CompileSoliditySource[]): Promise<Record<str
 export async function compileSolidity(
   options: CompileSolidityOptions,
 ): Promise<ShellContractArtifact> {
-  const { target = "evm" } = options;
+  const { target = "evm", contractName, nativeAddressContextHeight, evmVersion, outputPath } = options;
   if (target !== "evm" && target !== "pqvm") {
     throw new TypeError('compileSolidity target must be "evm" or "pqvm"');
   }
 
-  const sources = await readSources(options.sources);
+  // Callers may reuse the options while source files are being read.
+  const inputs = options.sources.map(({ path, content }) => ({ path, content }));
+  const optimizer = {
+    enabled: options.optimizer?.enabled ?? true,
+    runs: options.optimizer?.runs ?? 200,
+  };
+  const sources = await readSources(inputs);
   const input = {
     language: "Solidity",
     sources,
     settings: {
-      optimizer: {
-        enabled: options.optimizer?.enabled ?? true,
-        runs: options.optimizer?.runs ?? 200,
-      },
-      ...(options.evmVersion ? { evmVersion: options.evmVersion } : {}),
+      optimizer,
+      ...(evmVersion ? { evmVersion } : {}),
       outputSelection: {
         "*": {
           "*": ["abi", "evm.bytecode.object", "evm.deployedBytecode.object"],
@@ -107,7 +110,7 @@ export async function compileSolidity(
     },
   };
 
-  if (options.nativeAddressContextHeight !== undefined && target !== "pqvm") {
+  if (nativeAddressContextHeight !== undefined && target !== "pqvm") {
     throw new Error("nativeAddressContextHeight requires the pqvm target");
   }
   const { default: solc } = await import("solc").catch((error: unknown) => {
@@ -117,7 +120,7 @@ export async function compileSolidity(
     throw error;
   });
   const output = target === "pqvm"
-    ? (await import("./pqabi-compiler.js")).compilePqabi(input, options.contractName, options.nativeAddressContextHeight)
+    ? (await import("./pqabi-compiler.js")).compilePqabi(input, contractName, nativeAddressContextHeight)
     : JSON.parse(solc.compile(JSON.stringify(input)));
   const errors = ((output.errors ?? []) as SolcError[]).filter((entry) => entry.severity === "error");
   if (errors.length > 0) {
@@ -127,14 +130,14 @@ export async function compileSolidity(
     throw new Error(`Solidity compile failed:\n${message}`);
   }
 
-  const selectedSourcePath = findContractSource(output.contracts, options.contractName);
-  const selectedContract: SolcCompiledContract = output.contracts[selectedSourcePath][options.contractName];
+  const selectedSourcePath = findContractSource(output.contracts, contractName);
+  const selectedContract: SolcCompiledContract = output.contracts[selectedSourcePath][contractName];
   if (!selectedSourcePath || !selectedContract?.abi) {
-    throw new Error(`missing compiled contract ${options.contractName}`);
+    throw new Error(`missing compiled contract ${contractName}`);
   }
 
   const artifact: ShellContractArtifact = {
-    contractName: options.contractName,
+    contractName,
     sourcePath: selectedSourcePath,
     solcVersion: solc.version(),
     abi: selectedContract.abi,
@@ -145,8 +148,8 @@ export async function compileSolidity(
     metadata: selectedContract.metadata ? JSON.parse(selectedContract.metadata) : undefined,
   };
 
-  if (options.outputPath) {
-    await writeArtifact(options.outputPath, artifact, options.sources);
+  if (outputPath) {
+    await writeArtifact(outputPath, artifact, inputs);
   }
 
   return artifact;
