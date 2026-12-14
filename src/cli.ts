@@ -65,7 +65,7 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
     if ((command === "compile" || command === "smoke") && key === "source" && Object.hasOwn(options, key)) {
       throw new Error("duplicate --source option. Specify one source path.");
     }
-    if (command === "compile" && key === "out" && Object.hasOwn(options, key)) {
+    if ((command === "compile" || command === "smoke") && key === "out" && Object.hasOwn(options, key)) {
       throw new Error("duplicate --out option. Specify one output path.");
     }
     if (!hasValue) {
