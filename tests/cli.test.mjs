@@ -136,6 +136,7 @@ test('inline option errors omit the supplied value', () => {
 
 for (const flags of [
   ['--out'], ['--out=other.json'], ['--chain-id'], ['--gas-limit'], ['--args'], ['--write'], ['--read'],
+  ['--out', 'other.json', '--out', '.shell-sdk-smoke-artifact.json'],
   ['--output', 'other.json'],
   ['--rpc-url', 'http://127.0.0.1:9999'],
   ['--chain-id', '0'],
