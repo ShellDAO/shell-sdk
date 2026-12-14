@@ -25,7 +25,7 @@ export interface ShellAccessListItem {
  * Use the builder helpers in `transactions.ts` rather than constructing this object manually.
  */
 export interface ShellTransactionRequest {
-  /** EIP-155 chain ID. Devnet = 424242. */
+  /** EIP-155 chain ID. The local shellDevnet default is 1337. */
   chain_id: number;
   /** Sender account nonce. */
   nonce: number;

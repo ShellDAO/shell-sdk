@@ -85,23 +85,26 @@ pnpm add shell-sdk
 
 ## Quick start
 
-Send a SHELL transfer in ~10 lines:
+The local examples use `shellDevnet` (chain ID `1337`). For another network,
+pass its chain configuration to `createShellProvider` and use the same
+chain ID when building transactions. Setting `rpcHttpUrl` alone changes
+only the endpoint.
 
 ```typescript
 import { MlDsa65Adapter } from "shell-sdk/adapters";
-import { createShellProvider } from "shell-sdk/provider";
+import { createShellProvider, shellDevnet } from "shell-sdk/provider";
 import { ShellSigner } from "shell-sdk/signer";
 import { buildTransferTransaction } from "shell-sdk/transactions";
 import { parseEther } from "viem";
 
 const adapter = MlDsa65Adapter.generate();
 const signer  = new ShellSigner("MlDsa65", adapter);
-const from    = signer.getAddress(); // 0x… (64-char hex)
+const from    = signer.getAddress() as `0x${string}`; // 0x… (64-char hex)
 
 const provider = createShellProvider();
 const nonce    = await provider.client.getTransactionCount({ address: from });
 
-const tx       = buildTransferTransaction({ chainId: 424242, nonce, to: "0x…", value: parseEther("1") });
+const tx       = buildTransferTransaction({ chainId: shellDevnet.id, nonce, to: "0x…", value: parseEther("1") });
 const signed   = await signer.buildSignedTransaction({ tx });
 const hash     = await provider.sendTransaction(signed);
 console.log("tx hash:", hash);
@@ -263,7 +266,7 @@ when checking user input.
 
 ```typescript
 import { shellDevnet } from "shell-sdk/provider";
-// shellDevnet = { id: 424242, name: "Shell Devnet", nativeCurrency: { symbol: "SHELL", decimals: 18 }, … }
+console.log(shellDevnet.id); // 1337
 ```
 
 #### Factory functions
@@ -499,7 +502,7 @@ import { buildTransferTransaction, hashTransaction } from "shell-sdk/transaction
 import { parseEther } from "viem";
 
 const tx = buildTransferTransaction({
-  chainId: 424242,
+  chainId: 1337,
   nonce: 0,
   to: "0x…",
   value: parseEther("1.5"),
@@ -512,7 +515,7 @@ Low-level builder for any call to the AccountManager system contract:
 
 ```typescript
 const tx = buildSystemTransaction({
-  chainId: 424242,
+  chainId: 1337,
   nonce: 1,
   data: "0xdeadbeef…",
 });
@@ -526,7 +529,7 @@ Rotate the signing key for the sender's account:
 import { buildRotateKeyTransaction, hashTransaction } from "shell-sdk/transactions";
 
 const tx = buildRotateKeyTransaction({
-  chainId: 424242,
+  chainId: 1337,
   nonce: 2,
   publicKey: newAdapter.getPublicKey(),
   algorithmId: 1, // MlDsa65
@@ -537,12 +540,12 @@ const tx = buildRotateKeyTransaction({
 
 ```typescript
 const tx = buildSetValidationCodeTransaction({
-  chainId: 424242,
+  chainId: 1337,
   nonce: 3,
   codeHash: "0xabc123…", // bytes32 hash of custom validation contract
 });
 
-const tx = buildClearValidationCodeTransaction({ chainId: 424242, nonce: 4 });
+const tx = buildClearValidationCodeTransaction({ chainId: 1337, nonce: 4 });
 ```
 
 #### `buildSignedTransaction`
@@ -572,7 +575,7 @@ For blob transactions (`tx_type === 3`), append `max_fee_per_blob_gas(8B BE)` an
 ```typescript
 import { buildTransferTransaction, hashTransaction } from "shell-sdk/transactions";
 
-const tx     = buildTransferTransaction({ chainId: 424242, nonce: 0, to: "0x…", value: 1n });
+const tx     = buildTransferTransaction({ chainId: 1337, nonce: 0, to: "0x…", value: 1n });
 const txHash = hashTransaction(tx, signer.signatureType); // Uint8Array (32 bytes)
 const signed = await signer.buildSignedTransaction({ tx, txHash });
 // Or simply: await signer.buildSignedTransaction({ tx })
@@ -803,15 +806,15 @@ console.log(signer.getAddress()); // 0x…
 
 ```typescript
 import { MlDsa65Adapter } from "shell-sdk/adapters";
-import { createShellProvider } from "shell-sdk/provider";
+import { createShellProvider, shellDevnet } from "shell-sdk/provider";
 import { ShellSigner } from "shell-sdk/signer";
 import { buildTransferTransaction, hashTransaction } from "shell-sdk/transactions";
-
+import { parseEther } from "viem";
 
 // 1. Generate keys
 const adapter = MlDsa65Adapter.generate();
 const signer  = new ShellSigner("MlDsa65", adapter);
-const from    = signer.getAddress();      // 0x…
+const from    = signer.getAddress() as `0x${string}`; // 0x…
 
 console.log("Address:", from);
 
@@ -823,7 +826,7 @@ const nonce = await provider.client.getTransactionCount({ address: from });
 
 // 4. Build the transaction
 const tx = buildTransferTransaction({
-  chainId: 424242,
+  chainId: shellDevnet.id,
   nonce,
   to: "0x…",
   value: parseEther("0.5"),
@@ -849,17 +852,17 @@ console.log("Transaction hash:", hash);
 
 ```typescript
 import { decryptKeystore } from "shell-sdk/keystore";
-import { createShellProvider } from "shell-sdk/provider";
+import { createShellProvider, shellDevnet } from "shell-sdk/provider";
 import { buildTransferTransaction, hashTransaction } from "shell-sdk/transactions";
 import { readFileSync } from "fs";
 import { parseEther } from "viem";
 
 const signer   = await decryptKeystore(readFileSync("./key.json", "utf8"), process.env.PASSPHRASE!);
 const provider = createShellProvider();
-const nonce    = await provider.client.getTransactionCount({ address: signer.getAddress() });
+const nonce    = await provider.client.getTransactionCount({ address: signer.getAddress() as `0x${string}` });
 
 const tx = buildTransferTransaction({
-  chainId: 424242,
+  chainId: shellDevnet.id,
   nonce,
   to: "0x…",
   value: parseEther("10"),
@@ -923,19 +926,22 @@ SHELL_SDK_E2E_TESTNET=1 node --test tests/pqvm.contract.testnet.e2e.test.mjs
 This is the recommended shape for a Chrome extension background worker: keep the decrypted signer only in memory, fetch the latest nonce from RPC, and use the stable root entrypoint for the common path.
 
 ```typescript
-import { createShellProvider, buildTransferTransaction, hashTransaction } from "shell-sdk";
+import {
+  createShellProvider, buildTransferTransaction, hashTransaction,
+  type ShellChainConfig, type ShellSigner,
+} from "shell-sdk";
 
-async function submitTransfer({ signer, to, value, rpcHttpUrl }: {
-  signer: { getAddress(): string; buildSignedTransaction(args: { tx: unknown; txHash: Uint8Array; includePublicKey?: boolean }): Promise<unknown> };
+async function submitTransfer({ signer, to, value, chain }: {
+  signer: ShellSigner;
   to: string;
   value: bigint;
-  rpcHttpUrl: string;
+  chain: ShellChainConfig;
 }) {
-  const provider = createShellProvider({ rpcHttpUrl });
-  const nonce = await provider.client.getTransactionCount({ address: signer.getAddress() });
+  const provider = createShellProvider({ chain });
+  const nonce = await provider.client.getTransactionCount({ address: signer.getAddress() as `0x${string}` });
 
   const tx = buildTransferTransaction({
-    chainId: 424242,
+    chainId: chain.id,
     nonce,
     to,
     value,
@@ -1161,7 +1167,7 @@ Before publishing a `shell-sdk` release candidate:
 
 | Parameter | Value |
 |---|---|
-| Chain ID | `424242` |
+| Chain ID | `1337` |
 | Network name | Shell Devnet |
 | Native currency | SHELL (18 decimals) |
 | HTTP RPC | `http://127.0.0.1:8545` |

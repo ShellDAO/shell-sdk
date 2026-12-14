@@ -298,7 +298,7 @@ export function buildTransaction(options: BuildTransactionOptions): ShellTransac
  * import { parseEther } from "viem";
  *
  * const tx = buildTransferTransaction({
- *   chainId: 424242,
+ *   chainId: 1337,
  *   nonce: 0,
  *   to: "0xrecipient…",
  *   value: parseEther("1.5"),
@@ -353,7 +353,7 @@ export function buildSystemTransaction(
  * @example
  * ```typescript
  * const tx = buildRotateKeyTransaction({
- *   chainId: 424242,
+ *   chainId: 1337,
  *   nonce: 5,
  *   publicKey: newAdapter.getPublicKey(),
  *   algorithmId: 1, // MlDsa65
@@ -614,7 +614,7 @@ function validateProtocolBytes(
  * import { buildBatchTransaction, hashBatchTransaction } from "shell-sdk/transactions";
  *
  * const { tx, aa_bundle } = buildBatchTransaction({
- *   chainId: 424242,
+ *   chainId: 1337,
  *   nonce: 0,
  *   innerCalls: [{ to: "0xrecipient…", value: "0x3e8", data: "0x", gas_limit: "0x5208" }],
  * });
@@ -697,7 +697,7 @@ export function buildBatchTransaction(options: BuildBatchTransactionOptions): {
  * @example
  * ```typescript
  * const { tx, aa_bundle } = buildSponsoredTransaction({
- *   chainId: 424242,
+ *   chainId: 1337,
  *   nonce: 0,
  *   innerCalls: [...],
  *   paymaster: "0xpaymaster…",
@@ -937,7 +937,7 @@ export interface BuildContractPaymasterTransactionOptions extends BuildBatchTran
  * @example
  * ```typescript
  * const { tx, aa_bundle } = buildContractPaymasterTransaction({
- *   chainId: 424242,
+ *   chainId: 1337,
  *   nonce: 0,
  *   innerCalls: [...],
  *   paymaster: contractPaymasterAddress,
@@ -988,7 +988,7 @@ export interface BuildSessionKeyTransactionOptions extends BuildBatchTransaction
  * @example
  * ```typescript
  * const { tx, aa_bundle } = buildSessionKeyTransaction({
- *   chainId: 424242,
+ *   chainId: 1337,
  *   nonce: 0,
  *   innerCalls: [...],
  *   sessionAuth: {
