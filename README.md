@@ -2,7 +2,7 @@
 
 **TypeScript / JavaScript SDK for Shell Chain** — build quantum-safe dApps on the PQVM-native post-quantum blockchain secured before Q-Day.
 
-[![Node ≥ 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org/)
+[![Node ≥ 20.19.0](https://img.shields.io/badge/node-%3E%3D20.19.0-brightgreen)](https://nodejs.org/)
 [![ESM only](https://img.shields.io/badge/module-ESM-blue)](https://nodejs.org/api/esm.html)
 
 ---
@@ -78,7 +78,8 @@ yarn add shell-sdk
 pnpm add shell-sdk
 ```
 
-> **Requires Node.js ≥ 18** for the built-in `fetch` API and `WebCrypto` (`crypto.getRandomValues`).
+> Use **Node.js 20.19.0 or later**. Both `@noble/ciphers` and
+> `@noble/post-quantum` require this minimum version.
 
 ---
 
@@ -1092,7 +1093,7 @@ interface ShellSignature {
 
 | Requirement | Version |
 |---|---|
-| Node.js | ≥ 18 (for `fetch` and `crypto.getRandomValues`) |
+| Node.js | ≥ 20.19.0 |
 | TypeScript | ≥ 5.0 recommended |
 | Module format | ESM only (`"type": "module"`) |
 | Browser | Any modern browser with WebCrypto; bundler required (Vite/webpack/esbuild) |
