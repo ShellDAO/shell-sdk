@@ -154,3 +154,27 @@ test('validateRpcUrl blocks IPv6 link-local and unique-local addresses', () => {
   // IPv4-mapped link-local
   assert.throws(() => root.validateRpcUrl('https://[::ffff:169.254.169.254]'), /private IP/);
 });
+
+test('HTTP factories reject WebSocket overrides without echoing the URL', () => {
+  for (const rpcHttpUrl of ['ws://localhost:8546', 'wss://rpc.example.com/private-path']) {
+    for (const create of [root.createShellPublicClient, root.createShellProvider]) {
+      assert.throws(() => create({ rpcHttpUrl }), (error) => {
+        assert.match(error.message, /rpcHttpUrl must use http or https/);
+        assert.doesNotMatch(error.message, /localhost|rpc\.example\.com|private-path/);
+        return true;
+      });
+    }
+    assert.doesNotThrow(() => root.createShellWsClient({ rpcWsUrl: rpcHttpUrl }));
+  }
+});
+
+test('HTTP factories validate the selected endpoint when the chain default is a WebSocket URL', () => {
+  const chain = {
+    ...root.shellDevnet,
+    rpcUrls: { default: { http: ['wss://rpc.example.com'] } },
+  };
+  for (const create of [root.createShellPublicClient, root.createShellProvider]) {
+    assert.throws(() => create({ chain }), /rpcHttpUrl must use http or https/);
+    assert.doesNotThrow(() => create({ chain, rpcHttpUrl: 'https://rpc.example.com' }));
+  }
+});
