@@ -227,24 +227,31 @@ Defined in `src/types.ts`. All types are re-exported from the package root.
 
 Legacy aliases (`bytesToPqAddress`, `pqAddressToBytes`, `normalizePqAddress`, `derivePqAddressFromPublicKey`, `isPqAddress`) remain exported but are deprecated — they now operate on the same 32-byte `0x…` format.
 
-**Examples:**
+This offline example uses a temporary ML-DSA-65 key pair. It keeps only the
+public key for address derivation.
 
 ```typescript
+import { MlDsa65Adapter } from "shell-sdk/adapters";
 import {
   deriveShellAddressFromPublicKey,
   isShellAddress,
   normalizeShellAddress,
 } from "shell-sdk/address";
 
+const adapter = MlDsa65Adapter.generate();
+const publicKey = adapter.getPublicKey();
+adapter.dispose();
+
 const address = deriveShellAddressFromPublicKey(publicKey, 1 /* MlDsa65 */);
-// → "0x9a3f…" (64-char lowercase hex)
+const uppercase = "0x" + address.slice(2).toUpperCase();
 
 console.log(isShellAddress(address)); // true
-
-// Validation / normalisation
-normalizeShellAddress("0x9A3F…");  // → "0x9a3f…" (lowercased)
-normalizeShellAddress("pq1abc…");  // throws: expected 0x + 64-char hex address, got: "pq1abc…"
+console.log(normalizeShellAddress(uppercase) === address); // true
+console.log(isShellAddress("0x9A3F")); // false
 ```
+
+`normalizeShellAddress` throws on invalid input. Use `isShellAddress` first
+when checking user input.
 
 ---
 
