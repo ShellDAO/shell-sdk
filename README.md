@@ -309,20 +309,24 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `getWitness(blockNumberOrHash)` | `shell_getWitness` → `ShellWitnessBundle` or `null` if pruned |
 | `getStorageProfile()` | `shell_getStorageProfile` → canonical `ShellStorageProfile \| undefined` |
 
-**Examples:**
+**Read-only example**
+
+Use a local node with Shell RPC v2 enabled at `http://127.0.0.1:8545`.
+Replace the sample address with the account you want to inspect. If the
+account has no transactions, the example skips the receipt lookup.
 
 ```typescript
 import { createShellProvider } from "shell-sdk/provider";
 
 const provider = createShellProvider();
+const address = "0x0000000000000000000000000000000000000000000000000000000000000001";
 
 // Standard eth methods via viem
 const block = await provider.client.getBlockNumber();
-const balance = await provider.client.getBalance({ address: "0x…" });
+const balance = await provider.client.getBalance({ address });
 
 // Shell-specific methods
-const pubkeyHex = await provider.getPqPubkey("0x…");
-const txHash    = await provider.sendTransaction(signedTx);
+const pubkeyHex = await provider.getPqPubkey(address);
 
 // Shell RPC v2 aggregate methods reduce fan-out for explorer, wallet and ops UI.
 const capabilities = await provider.rpcCapabilities();
@@ -333,19 +337,24 @@ const latestBlocks = await provider.getBlocksRange("latest", {
   txDetail: "summary",
   txLimit: 10,
 });
-const account = await provider.getAddressSummary("0x…", {
+const account = await provider.getAddressSummary(address, {
   recentLimit: 10,
   includeTotal: false,
 });
-const firstPage = await provider.getTransactionsByAddressV2("0x…", {
-  limit: 50,
-  direction: "desc",
-  detail: "summary",
-});
+const historyOptions = { limit: 50, direction: "desc", detail: "summary" } as const;
+const firstPage = await provider.getTransactionsByAddressV2(address, historyOptions);
 const nextPage = firstPage.nextCursor
-  ? await provider.getTransactionsByAddressV2("0x…", { cursor: firstPage.nextCursor })
+  ? await provider.getTransactionsByAddressV2(address, {
+      ...historyOptions,
+      cursor: firstPage.nextCursor,
+    })
   : null;
-const tx = await provider.getTransactionSummary(txHash, { includeReceipt: true });
+
+const first = firstPage.items[0];
+const txHash = typeof first === "string" ? first : first?.hash;
+const tx = txHash
+  ? await provider.getTransactionSummary(txHash, { includeReceipt: true })
+  : null;
 const validators = await provider.getValidatorSnapshot({ proposerWindow: 200 });
 ```
 
