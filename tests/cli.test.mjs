@@ -16,6 +16,7 @@ test('cli prints contract help', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /contract compile/);
   assert.match(result.stdout, /contract deploy/);
+  assert.match(result.stdout, /contract smoke .*\[--out <artifact\.json>\]/);
   assert.match(result.stdout, /--keystore .*SHELL_KEYSTORE_PATH/);
   assert.match(result.stdout, /--password .*SHELL_KEYSTORE_PASSWORD/);
 });
@@ -135,6 +136,8 @@ test('inline option errors omit the supplied value', () => {
 
 for (const flags of [
   ['--out'], ['--out=other.json'], ['--chain-id'], ['--gas-limit'], ['--args'], ['--write'], ['--read'],
+  ['--output', 'other.json'],
+  ['--rpc-url', 'http://127.0.0.1:9999'],
   ['--chain-id', '0'],
   ['--gas-limit', '9007199254740992'],
   ['--args', '{}'],

@@ -24,7 +24,8 @@ Commands:
   contract deploy   --artifact <artifact.json>
   contract write    --artifact <artifact.json> --address <0x...> --function <name> [--args <json>]
   contract read     --artifact <artifact.json> --address <0x...> --function <name> [--args <json>] [--rpc <url>]
-  contract smoke    --source <path> --contract <name>
+  contract smoke    --source <path> --contract <name> [--out <artifact.json>]
+                    [--pqvm] [--native-address-context-height <height>]
                     [--write <name> [--write-args <json>]] [--read <name> [--read-args <json>]]
 
 Signing credentials (required for deploy, write and smoke):
@@ -265,12 +266,19 @@ async function main(argv: string[]) {
   }
   const compileOptions = ["source", "contract", "out", "pqvm", "native-address-context-height"];
   const readOptions = ["artifact", "address", "function", "args", "rpc"];
+  const smokeOptions = [
+    ...compileOptions, "keystore", "password", "rpc", "chain-id", "gas-limit", "args",
+    "write", "write-args", "read", "read-args",
+  ];
   for (const [key, value] of Object.entries(options)) {
     if (command === "compile" && !compileOptions.includes(key)) {
       throw new Error(`unknown compile option --${key}. See shell-sdk contract compile --help`);
     }
     if (command === "read" && !readOptions.includes(key)) {
       throw new Error(`unknown read option --${key}. See shell-sdk contract read --help`);
+    }
+    if (command === "smoke" && !smokeOptions.includes(key)) {
+      throw new Error(`unknown smoke option --${key}. See shell-sdk contract smoke --help`);
     }
     if (value === true && key !== "pqvm") {
       throw new Error(`--${key} requires a value`);
