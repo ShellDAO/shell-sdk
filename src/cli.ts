@@ -227,10 +227,11 @@ async function smokeCommand(options: CliOptions) {
   }
   const writeArgs = parseJsonArgs(options, "write-args");
   const readArgs = parseJsonArgs(options, "read-args");
+  const provider = providerFromOptions(options);
 
   await compileCommand({ ...options, out }, getKeystorePath(options));
   const deployResult = await deployContract({
-    provider: providerFromOptions(options),
+    provider,
     signer: await loadSigner(options),
     chainId,
     artifact: await loadContractArtifact(out),

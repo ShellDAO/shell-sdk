@@ -168,6 +168,35 @@ for (const flags of [
   });
 }
 
+for (const source of ['--rpc', 'SHELL_RPC_URL']) {
+  test(`contract smoke rejects an invalid ${source} before replacing the artifact`, async (t) => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const out = path.join(dir, 'artifact.json');
+    await writeFile(out, 'original');
+    await writeFile(path.join(dir, 'input.json'), 'placeholder');
+
+    const invalid = 'ws://localhost:8546';
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', 'smoke',
+      '--source', COUNTER_SOURCE, '--contract', 'PqvmCounter',
+      '--keystore', 'input.json', '--out', out,
+      ...(source === '--rpc' ? ['--rpc', invalid] : []),
+    ], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: {
+        ...process.env, SHELL_CHAIN_ID: '1337', SHELL_KEYSTORE_PASSWORD: '',
+        SHELL_RPC_URL: source === '--rpc' ? 'http://localhost:8545' : invalid,
+      },
+    });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /rpcHttpUrl must use http or https/);
+    assert.equal(await readFile(out, 'utf8'), 'original');
+  });
+}
+
 test('contract read rejects an unknown RPC option before loading the artifact', () => {
   const result = spawnSync(process.execPath, [
     CLI, 'contract', 'read', '--rpc-url', 'http://127.0.0.1:9999', '--artifact', 'missing.json',
@@ -195,6 +224,7 @@ test('contract smoke preserves the keystore when the artifact points to it', asy
   await link(keystore, alias);
   const base = [
     CLI, 'contract', 'smoke',
+    '--rpc', 'http://localhost:8545',
     '--source', COUNTER_SOURCE,
     '--contract', 'PqvmCounter',
   ];
