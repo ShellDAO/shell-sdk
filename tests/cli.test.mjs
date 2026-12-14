@@ -137,6 +137,16 @@ for (const flags of [
   });
 }
 
+test('contract read rejects an unknown RPC option before loading the artifact', () => {
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'read', '--rpc-url', 'http://127.0.0.1:9999', '--artifact', 'missing.json',
+  ], { encoding: 'utf8' });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /unknown read option --rpc-url/);
+  assert.doesNotMatch(result.stderr, /127\.0\.0\.1/);
+});
+
 test('contract read rejects a missing argument value before loading the artifact', () => {
   const result = spawnSync(process.execPath, [
     CLI, 'contract', 'read', '--args', '--artifact', 'missing.json',
