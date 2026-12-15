@@ -62,11 +62,16 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
     if (equals !== -1) {
       throw new Error(`use --${key.slice(0, equals)} <value> with a space instead of '='`);
     }
-    if ((command === "compile" || command === "smoke") && key === "source" && Object.hasOwn(options, key)) {
-      throw new Error("duplicate --source option. Specify one source path.");
-    }
-    if ((command === "compile" || command === "smoke") && key === "out" && Object.hasOwn(options, key)) {
-      throw new Error("duplicate --out option. Specify one output path.");
+    if ((command === "compile" || command === "smoke") && Object.hasOwn(options, key)) {
+      if (key === "source") {
+        throw new Error("duplicate --source option. Specify one source path.");
+      }
+      if (key === "contract") {
+        throw new Error("duplicate --contract option. Specify one contract name.");
+      }
+      if (key === "out") {
+        throw new Error("duplicate --out option. Specify one output path.");
+      }
     }
     if (!hasValue) {
       options[key] = true;
