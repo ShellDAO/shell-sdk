@@ -190,6 +190,8 @@ for (const flags of [
   ['--output', 'other.json'],
   ['--rpc-url', 'http://127.0.0.1:9999'],
   ['--rpc', 'http://127.0.0.1:8545', '--rpc', 'http://127.0.0.1:9999'],
+  ['--chain-id', '1', '--chain-id', '1337'],
+  ['--args', '[1]', '--args', '[2]'],
   ['--chain-id', '0'],
   ['--gas-limit', '9007199254740992'],
   ['--args', '{}'],
@@ -276,6 +278,31 @@ for (const command of ['read', 'deploy', 'write']) {
     assert.doesNotMatch(result.stderr, /127\.0\.0\.1/);
   });
 }
+
+for (const [command, flag] of [
+  ['deploy', '--password'],
+  ['write', '--function'],
+  ['read', '--artifact'],
+]) {
+  test(`contract ${command} rejects repeated ${flag} without echoing either value`, () => {
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', command, flag, 'first-value', flag, 'second-value',
+    ], { encoding: 'utf8', env: { ...process.env, SHELL_KEYSTORE_PATH: '' } });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, new RegExp(`duplicate ${flag}`));
+    assert.doesNotMatch(result.stdout + result.stderr, /first-value|second-value/);
+  });
+}
+
+test('contract compile accepts repeated boolean flags', () => {
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'compile', '--pqvm', '--pqvm', '--help', '--help',
+  ], { encoding: 'utf8' });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /contract compile/);
+});
 
 test('contract read rejects a missing argument value before loading the artifact', () => {
   const result = spawnSync(process.execPath, [
