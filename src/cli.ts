@@ -62,6 +62,9 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
     if (equals !== -1) {
       throw new Error(`use --${key.slice(0, equals)} <value> with a space instead of '='`);
     }
+    if (key === "rpc" && Object.hasOwn(options, key)) {
+      throw new Error("duplicate --rpc option. Specify one RPC URL.");
+    }
     if ((command === "compile" || command === "smoke") && Object.hasOwn(options, key)) {
       if (key === "source") {
         throw new Error("duplicate --source option. Specify one source path.");
