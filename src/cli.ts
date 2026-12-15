@@ -69,6 +69,9 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
       if (key === "contract") {
         throw new Error("duplicate --contract option. Specify one contract name.");
       }
+      if (key === "native-address-context-height") {
+        throw new Error("duplicate --native-address-context-height option. Specify one activation height.");
+      }
       if (key === "out") {
         throw new Error("duplicate --out option. Specify one output path.");
       }
