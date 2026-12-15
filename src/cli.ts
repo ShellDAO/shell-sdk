@@ -277,20 +277,18 @@ async function main(argv: string[]) {
     return;
   }
   const compileOptions = ["source", "contract", "out", "pqvm", "native-address-context-height"];
-  const readOptions = ["artifact", "address", "function", "args", "rpc"];
-  const smokeOptions = [
-    ...compileOptions, "keystore", "password", "rpc", "chain-id", "gas-limit", "args",
-    "write", "write-args", "read", "read-args",
-  ];
+  const signingOptions = ["keystore", "password", "rpc", "chain-id", "gas-limit", "args"];
+  const deployOptions = ["artifact", ...signingOptions];
+  const allowedOptions = new Map([
+    ["compile", compileOptions],
+    ["deploy", deployOptions],
+    ["write", [...deployOptions, "address", "function"]],
+    ["read", ["artifact", "address", "function", "args", "rpc"]],
+    ["smoke", [...compileOptions, ...signingOptions, "write", "write-args", "read", "read-args"]],
+  ]).get(command);
   for (const [key, value] of Object.entries(options)) {
-    if (command === "compile" && !compileOptions.includes(key)) {
-      throw new Error(`unknown compile option --${key}. See shell-sdk contract compile --help`);
-    }
-    if (command === "read" && !readOptions.includes(key)) {
-      throw new Error(`unknown read option --${key}. See shell-sdk contract read --help`);
-    }
-    if (command === "smoke" && !smokeOptions.includes(key)) {
-      throw new Error(`unknown smoke option --${key}. See shell-sdk contract smoke --help`);
+    if (allowedOptions && !allowedOptions.includes(key)) {
+      throw new Error(`unknown ${command} option --${key}. See shell-sdk contract ${command} --help`);
     }
     if (value === true && key !== "pqvm") {
       throw new Error(`--${key} requires a value`);
