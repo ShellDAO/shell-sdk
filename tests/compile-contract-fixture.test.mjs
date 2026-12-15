@@ -21,8 +21,12 @@ test('fixture compilation in a path with spaces runs only on direct invocation',
   ], { cwd: root });
   await assert.rejects(readFile(output), { code: 'ENOENT' });
 
-  execFileSync(process.execPath, ['scripts/compile-contract-fixture.mjs'], { cwd: root });
-  const artifact = JSON.parse(await readFile(output, 'utf8'));
-  assert.equal(artifact.contractName, 'PqvmCounter');
-  assert.match(artifact.bytecode, /^0x[0-9a-f]+$/i);
+  await symlink(join(root, 'scripts'), join(root, 'linked scripts'), 'junction');
+  for (const directory of ['scripts', 'linked scripts']) {
+    execFileSync(process.execPath, [join(directory, 'compile-contract-fixture.mjs')], { cwd: root });
+    const artifact = JSON.parse(await readFile(output, 'utf8'));
+    assert.equal(artifact.contractName, 'PqvmCounter');
+    assert.match(artifact.bytecode, /^0x[0-9a-f]+$/i);
+    await rm(output);
+  }
 });

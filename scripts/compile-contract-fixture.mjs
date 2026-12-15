@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileSolidity } from '../dist/contracts-compiler.js';
@@ -21,7 +21,16 @@ export async function compileContractFixture() {
   return { outputPath: OUTPUT_PATH, bytecodeSize: (artifact.bytecode.length - 2) / 2 };
 }
 
-if (__filename === process.argv[1]) {
+// Node 20 resolves symlinks in import.meta.url but keeps the invoked path in argv.
+async function isMain() {
+  if (import.meta.main !== undefined) return import.meta.main;
+  const entry = process.argv[1];
+  if (!entry) return false;
+  if (entry === __filename) return true;
+  return (await realpath(entry).catch(() => undefined)) === __filename;
+}
+
+if (await isMain()) {
   const result = await compileContractFixture();
   console.log(`compiled ${result.outputPath} (bytecode=${result.bytecodeSize} bytes)`);
 }
