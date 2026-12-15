@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
 
 const expected = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -18,7 +19,14 @@ try {
   const spec = process.argv[2] ?? path.join(consumer, JSON.parse(execFileSync('npm',
     ['pack', '--json', '--pack-destination', consumer], { encoding: 'utf8' }))[0].filename);
   // npm installs from the temporary consumer, so resolve local tarballs in the caller's directory.
-  const installSpec = spec.endsWith('.tgz') && !spec.includes(':') ? path.resolve(spec) : spec;
+  let installSpec = spec;
+  if (spec.endsWith('.tgz')) {
+    if (!spec.includes(':')) {
+      installSpec = path.resolve(spec);
+    } else if (spec.startsWith('file:') && !spec.startsWith('file:~/')) {
+      installSpec = new URL(spec, pathToFileURL(process.cwd() + path.sep)).href;
+    }
+  }
   for (let attempt = 0; ; attempt++) {
     try {
       run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund',
