@@ -189,6 +189,7 @@ for (const flags of [
   ['--out', 'other.json', '--out', '.shell-sdk-smoke-artifact.json'],
   ['--output', 'other.json'],
   ['--rpc-url', 'http://127.0.0.1:9999'],
+  ['--rpc', 'http://127.0.0.1:8545', '--rpc', 'http://127.0.0.1:9999'],
   ['--chain-id', '0'],
   ['--gas-limit', '9007199254740992'],
   ['--args', '{}'],
@@ -248,6 +249,20 @@ for (const source of ['--rpc', 'SHELL_RPC_URL']) {
 }
 
 for (const command of ['read', 'deploy', 'write']) {
+  test(`contract ${command} rejects duplicate --rpc flags without printing the endpoints`, () => {
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', command, '--artifact', 'missing.json',
+      '--rpc', 'http://127.0.0.1:8545', '--rpc', 'http://127.0.0.1:9999',
+    ], {
+      encoding: 'utf8',
+      env: { ...process.env, SHELL_KEYSTORE_PATH: '' },
+    });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /duplicate --rpc/);
+    assert.doesNotMatch(result.stderr, /127\.0\.0\.1/);
+  });
+
   test(`contract ${command} rejects an unknown RPC option before loading inputs`, () => {
     const result = spawnSync(process.execPath, [
       CLI, 'contract', command, '--rpc-url', 'http://127.0.0.1:9999', '--artifact', 'missing.json',
