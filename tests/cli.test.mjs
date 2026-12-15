@@ -84,6 +84,31 @@ for (const command of ['compile', 'smoke']) {
     assert.match(result.stderr, /duplicate --source/);
   });
 
+  test(`contract ${command} rejects duplicate --native-address-context-height flags before replacing the artifact`, async (t) => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-duplicate-height-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const out = path.join(dir, 'artifact.json');
+    await writeFile(out, 'original');
+    await writeFile(path.join(dir, 'input.json'), 'placeholder');
+    await writeFile(path.join(dir, 'Context.sol'), 'contract Context { function caller() external view returns(address) { return msg.sender; } }');
+
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', command, '--source', 'Context.sol', '--contract', 'Context', '--out', out,
+      '--pqvm', '--native-address-context-height', '1', '--native-address-context-height', '2',
+    ], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: {
+        SHELL_CHAIN_ID: '1337', SHELL_RPC_URL: 'http://localhost:8545',
+        SHELL_KEYSTORE_PATH: 'input.json', SHELL_KEYSTORE_PASSWORD: '',
+      },
+    });
+
+    assert.equal(await readFile(out, 'utf8'), 'original');
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /duplicate --native-address-context-height/);
+  });
+
   test(`contract ${command} rejects duplicate --contract flags before replacing the artifact`, async (t) => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-duplicate-contract-'));
     t.after(() => rm(dir, { recursive: true, force: true }));
