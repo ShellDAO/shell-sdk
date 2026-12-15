@@ -247,15 +247,20 @@ for (const source of ['--rpc', 'SHELL_RPC_URL']) {
   });
 }
 
-test('contract read rejects an unknown RPC option before loading the artifact', () => {
-  const result = spawnSync(process.execPath, [
-    CLI, 'contract', 'read', '--rpc-url', 'http://127.0.0.1:9999', '--artifact', 'missing.json',
-  ], { encoding: 'utf8' });
+for (const command of ['read', 'deploy', 'write']) {
+  test(`contract ${command} rejects an unknown RPC option before loading inputs`, () => {
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', command, '--rpc-url', 'http://127.0.0.1:9999', '--artifact', 'missing.json',
+    ], {
+      encoding: 'utf8',
+      env: { ...process.env, SHELL_KEYSTORE_PATH: '', SHELL_RPC_URL: 'http://localhost:8545' },
+    });
 
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /unknown read option --rpc-url/);
-  assert.doesNotMatch(result.stderr, /127\.0\.0\.1/);
-});
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, new RegExp(`unknown ${command} option --rpc-url`));
+    assert.doesNotMatch(result.stderr, /127\.0\.0\.1/);
+  });
+}
 
 test('contract read rejects a missing argument value before loading the artifact', () => {
   const result = spawnSync(process.execPath, [
