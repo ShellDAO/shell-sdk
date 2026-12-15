@@ -265,6 +265,31 @@ test('contract read rejects a missing argument value before loading the artifact
   assert.match(result.stderr, /--args requires a value/);
 });
 
+test('contract smoke rejects duplicate --keystore flags before writing either input', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const first = path.join(dir, 'first.json');
+  const second = path.join(dir, 'second.json');
+  await writeFile(first, 'first');
+  await writeFile(second, 'second');
+
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'smoke',
+    '--source', COUNTER_SOURCE, '--contract', 'PqvmCounter',
+    '--keystore', first, '--keystore', second, '--out', first,
+  ], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: { ...process.env, SHELL_CHAIN_ID: '1337', SHELL_RPC_URL: 'http://localhost:8545', SHELL_KEYSTORE_PASSWORD: '' },
+  });
+
+  assert.equal(result.status, 1);
+  assert.equal(await readFile(first, 'utf8'), 'first');
+  assert.equal(await readFile(second, 'utf8'), 'second');
+  assert.match(result.stderr, /duplicate --keystore/);
+  assert.doesNotMatch(result.stderr, /first\.json|second\.json/);
+});
+
 test('contract smoke preserves the keystore when the artifact points to it', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
   t.after(() => rm(dir, { recursive: true, force: true }));

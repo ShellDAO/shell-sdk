@@ -72,6 +72,9 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
       if (key === "native-address-context-height") {
         throw new Error("duplicate --native-address-context-height option. Specify one activation height.");
       }
+      if (command === "smoke" && key === "keystore") {
+        throw new Error("duplicate --keystore option. Specify one keystore path.");
+      }
       if (key === "out") {
         throw new Error("duplicate --out option. Specify one output path.");
       }
