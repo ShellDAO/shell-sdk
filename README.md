@@ -603,6 +603,12 @@ Node scripts. Compilation loads the optional `solc` peer on demand; install it
 with `npm install solc@^0.8.30` before compiling. CLI help and artifact reads do
 not require the compiler.
 
+The TypeScript and CLI examples below both read `contracts/PqvmCounter.sol`
+from your project root. The SDK repository includes this file, but the npm
+package omits it. If you installed the SDK from npm, create a `contracts`
+directory and save the raw [PqvmCounter.sol source](https://github.com/ShellDAO/shell-sdk/blob/v0.14.0-rc.3/contracts/PqvmCounter.sol)
+there. Run the examples from the project root.
+
 | Helper | Description |
 |---|---|
 | `compileSolidity(opts)` | Node-only Solidity compile helper that returns a normalized Shell artifact |
