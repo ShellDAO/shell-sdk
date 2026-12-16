@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { writeArtifact } from "./artifact-writer.js";
 
 import {
+  buildDeployTransaction,
   createShellProvider,
   decryptKeystore,
   deployContract,
@@ -242,14 +243,21 @@ async function smokeCommand(options: CliOptions) {
   const readArgs = parseJsonArgs(options, "read-args");
   const provider = providerFromOptions(options);
 
-  await compileCommand({ ...options, out }, getKeystorePath(options), ({ abi }) => {
+  await compileCommand({ ...options, out }, getKeystorePath(options), (artifact) => {
+    try {
+      // Only check local encoding. The actual deployment resolves its own nonce.
+      buildDeployTransaction({ artifact, constructorArgs, chainId, gasLimit, nonce: 0 });
+    } catch (cause) {
+      throw new Error("cannot encode deployment. Check --args against the contract constructor ABI.", { cause });
+    }
+
     for (const [flag, functionName, args] of [
       ["--write", writeName, writeArgs],
       ["--read", readName, readArgs],
     ] as const) {
       if (!functionName) continue;
       try {
-        encodeFunctionData({ abi, functionName, args });
+        encodeFunctionData({ abi: artifact.abi, functionName, args });
       } catch (cause) {
         throw new Error(
           `cannot encode ${flag} call. Check the function signature and ${flag}-args against the contract ABI.`,
