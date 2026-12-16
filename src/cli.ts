@@ -59,7 +59,7 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
   for (let index = 0; index < rest.length; index += 1) {
     const token = rest[index];
     if (!token.startsWith("--")) {
-      throw new Error(`unexpected argument: ${token}`);
+      throw new Error(`unexpected argument at position ${index + 1} after the subcommand. Quote values containing spaces.`);
     }
     const key = token.slice(2);
     const next = rest[index + 1];
