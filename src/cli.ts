@@ -24,12 +24,14 @@ function usage(): string {
 
 Commands:
   contract compile  --source <path> --contract <name> --out <artifact.json> [--pqvm] [--native-address-context-height <height>]
-  contract deploy   --artifact <artifact.json>
+  contract deploy   --artifact <artifact.json> [--args <json>]
   contract write    --artifact <artifact.json> --address <0x...> --function <name> [--args <json>]
   contract read     --artifact <artifact.json> --address <0x...> --function <name> [--args <json>] [--rpc <url>]
-  contract smoke    --source <path> --contract <name> [--out <artifact.json>]
+  contract smoke    --source <path> --contract <name> [--out <artifact.json>] [--args <json>]
                     [--pqvm] [--native-address-context-height <height>]
                     [--write <name> [--write-args <json>]] [--read <name> [--read-args <json>]]
+
+Smoke deploys a new contract. Adding --write sends a second transaction.
 
 Signing credentials (required for deploy, write and smoke):
   --keystore <key.json>    Default: SHELL_KEYSTORE_PATH
@@ -39,7 +41,11 @@ Shared options:
   --rpc <url>              Default: SHELL_RPC_URL or http://127.0.0.1:8545
   --chain-id <number>      Deploy, write and smoke only. Default: SHELL_CHAIN_ID or 1337
   --gas-limit <number>     Deploy, write and smoke only
-  --args <json>            JSON array; use strings ending in "n" for bigint, e.g. ["7n"]
+
+Arguments (JSON arrays, e.g. ["7n"] for a bigint):
+  --args <json>            Constructor arguments for deploy and smoke, function arguments for read and write
+  --write-args <json>      Arguments for smoke --write
+  --read-args <json>       Arguments for smoke --read
 `;
 }
 
