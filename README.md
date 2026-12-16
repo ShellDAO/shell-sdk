@@ -1066,27 +1066,33 @@ If receipt waiting times out, check the same hash before retrying.
 
 ## Error handling
 
-All SDK functions throw standard `Error` instances. Common error messages:
+Use these message fragments for troubleshooting. The exact wording can vary
+across SDK and dependency versions.
 
-| Error message | Cause |
+| Message fragment | Cause |
 |---|---|
 | `expected 32 address bytes, got N` | Wrong-length bytes passed to address helpers |
-| `expected 0x prefix, got X` | Shell address must start with `0x` |
-| `invalid Shell address length` | Address must be 32 raw bytes / 64 hex characters |
+| `expected 0x + 64-char hex address` | `shellAddressToBytes` received an invalid address |
+| `expected a 0x + 64-char hex address` | `normalizeShellAddress` received an invalid address |
 | `unsupported key type: X` | Keystore `key_type` not recognised |
 | `unsupported kdf: X` | Only `argon2id` is supported |
 | `unsupported cipher: X` | Only `xchacha20-poly1305` is supported |
 | `keystore address mismatch` | Declared address ≠ derived address in the keystore |
-| `decrypted public key mismatch` | Wrong password or corrupt keystore |
 | `rpc request failed: 4XX/5XX` | HTTP-level RPC error |
 | `[code] message` | JSON-RPC error returned by the node |
 
+A wrong password can cause `decryptKeystore` to reject without the word
+`mismatch`. Handle the rejection directly. This example preserves the original
+error as `cause` for diagnostics. Show users only the outer message.
+
 ```typescript
-try {
-  const signer = await decryptKeystore(json, "wrong-password");
-} catch (err) {
-  if (err instanceof Error && err.message.includes("mismatch")) {
-    console.error("Wrong password or corrupt keystore file");
+import { decryptKeystore } from "shell-sdk/keystore";
+
+export async function unlockKeystore(json: string, password: string) {
+  try {
+    return await decryptKeystore(json, password);
+  } catch (cause) {
+    throw new Error("Could not open the keystore. Check the file and password.", { cause });
   }
 }
 ```
