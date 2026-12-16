@@ -933,29 +933,29 @@ APIs:
 3. Execute state-changing calls (`setNumber`, `increment`)
 4. Verify reads via `eth_call` (`getNumber`)
 
-#### Required environment
+#### Environment
+
+Run this test from the SDK repository root. The npm package omits the test
+files and fixture scripts. The test deploys a contract and submits transactions
+using the configured test account.
 
 | Variable | Description |
 |---|---|
-| `SHELL_SDK_E2E_TESTNET=1` | Enables the testnet E2E test |
 | `SHELL_SDK_RPC_URL` | Testnet RPC URL |
-| `SHELL_SDK_CHAIN_ID` | Testnet chain ID |
+| `SHELL_SDK_CHAIN_ID` *(optional)* | Chain ID for the selected RPC endpoint (defaults to `10`) |
 | `SHELL_SDK_E2E_KEYSTORE_PATH` or `SHELL_SDK_E2E_KEYSTORE_JSON` | Funded test keystore |
 | `SHELL_SDK_E2E_KEYSTORE_PASSWORD` | Keystore password |
 | `SHELL_SDK_E2E_FAUCET_URL` *(optional)* | Faucet endpoint for low-balance top-up |
 
 #### Run
 
+Keep `SHELL_SDK_E2E_TESTNET` unset in your shell. Exporting it as `1` also
+enables the testnet flow during ordinary `npm test` runs. The dedicated script
+compiles the fixture and sets `SHELL_SDK_E2E_TESTNET=1` for its test process only.
+
 ```bash
-npm install
+npm ci
 npm run test:e2e:testnet
-```
-
-This command runs:
-
-```bash
-npm run contract:compile
-SHELL_SDK_E2E_TESTNET=1 node --test tests/pqvm.contract.testnet.e2e.test.mjs
 ```
 
 #### Troubleshooting
