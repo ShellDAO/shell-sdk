@@ -110,6 +110,9 @@ function parseJsonArgs(options: CliOptions, key = "args"): unknown[] {
     if (typeof value === "string" && /^-?\d+n$/.test(value)) {
       return BigInt(value.slice(0, -1));
     }
+    if (typeof value === "number" && !Number.isFinite(value)) {
+      throw new Error(`--${key} contains a number outside the finite range`);
+    }
     if (typeof value === "number" && Number.isInteger(value) && !Number.isSafeInteger(value)) {
       throw new Error(`--${key} contains an unsafe integer; use an n-suffixed string`);
     }
