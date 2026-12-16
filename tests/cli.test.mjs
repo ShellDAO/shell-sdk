@@ -195,6 +195,7 @@ for (const flags of [
   ['--chain-id', '0'],
   ['--gas-limit', '9007199254740992'],
   ['--args', '{}'],
+  ['--args', '[7]'],
   ['--args', '[1e400]'],
   ['--write-args', '[[-1e400]]', '--write', 'set'],
   ['--read-args', '[{"value":1e400}]', '--read', 'get'],
@@ -228,6 +229,34 @@ for (const flags of [
     assert.ok(result.stderr.includes(flags[0].split('=')[0]), result.stderr);
   });
 }
+
+test('contract smoke validates constructor arguments before replacing the artifact', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await writeFile(path.join(dir, 'Counter.sol'), 'pragma solidity ^0.8.0; contract Counter { constructor(uint256 initial) {} }');
+  await writeFile(path.join(dir, 'input.json'), 'placeholder');
+  const out = path.join(dir, 'artifact.json');
+  await writeFile(out, 'original');
+
+  // An empty password stops the valid case before signing or contacting a node.
+  const run = (args) => spawnSync(process.execPath, [
+    CLI, 'contract', 'smoke',
+    '--source', 'Counter.sol', '--contract', 'Counter',
+    '--keystore', 'input.json', '--out', out, ...args,
+  ], { cwd: dir, encoding: 'utf8', env: { SHELL_KEYSTORE_PASSWORD: '' } });
+
+  for (const args of [[], ['--args', '["invalid"]']]) {
+    const result = run(args);
+    assert.equal(result.status, 1);
+    assert.equal(await readFile(out, 'utf8'), 'original');
+    assert.match(result.stderr, /--args/);
+  }
+
+  const valid = run(['--args', '["7n"]']);
+  assert.equal(valid.status, 1);
+  assert.match(valid.stderr, /missing --password/);
+  assert.equal(JSON.parse(await readFile(out, 'utf8')).contractName, 'Counter');
+});
 
 test('contract smoke accepts matching ABI calls before requesting credentials', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
