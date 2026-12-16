@@ -217,6 +217,9 @@ for (const flags of [
   ['--args', '[1]', '--args', '[2]'],
   ['--chain-id', '0'],
   ['--gas-limit', '9007199254740992'],
+  ['--args', ''],
+  ['--write-args', '', '--write', 'increment'],
+  ['--read-args', '', '--read', 'getNumber'],
   ['--args', '{}'],
   ['--args', '[7]'],
   ['--args', '[1e400]'],
@@ -232,7 +235,8 @@ for (const flags of [
   ['--write-args', '[[9007199254740993]]', '--write', 'set'],
   ['--read-args', 'null', '--write', 'set', '--read', 'get'],
 ]) {
-  test(`contract smoke rejects ${flags.join(' ')} without overwriting the default artifact`, async (t) => {
+  const label = flags.map((value) => value === '' ? '""' : value).join(' ');
+  test(`contract smoke rejects ${label} without overwriting the default artifact`, async (t) => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
     t.after(() => rm(dir, { recursive: true, force: true }));
     const out = path.join(dir, '.shell-sdk-smoke-artifact.json');

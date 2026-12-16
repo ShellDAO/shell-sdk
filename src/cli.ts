@@ -71,8 +71,13 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
     if (equals !== -1) {
       throw new Error(`use --${key.slice(0, equals)} <value> with a space instead of '='`);
     }
-    if (key !== "pqvm" && key !== "help" && Object.hasOwn(options, key)) {
-      throw new Error(`duplicate --${key} option. Specify it only once.`);
+    if (key !== "pqvm" && key !== "help") {
+      if (Object.hasOwn(options, key)) {
+        throw new Error(`duplicate --${key} option. Specify it only once.`);
+      }
+      if (next === "") {
+        throw new Error(`--${key} requires a value`);
+      }
     }
     if (!hasValue) {
       options[key] = true;
