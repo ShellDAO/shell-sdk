@@ -723,6 +723,27 @@ npx shell-sdk contract read \
   --function getNumber
 ```
 
+To run the same steps in one command, set both keystore environment variables
+as above and use a funded local test account. This example sends two
+transactions, one to deploy a **new** counter and one to set its value to 7.
+It then calls `getNumber` on that counter.
+
+```bash
+npx shell-sdk contract smoke \
+  --source contracts/PqvmCounter.sol \
+  --contract PqvmCounter \
+  --rpc http://127.0.0.1:8545 \
+  --chain-id 1337 \
+  --write setNumber --write-args '["7n"]' \
+  --read getNumber
+```
+
+For `deploy` and `smoke`, `--args` supplies constructor arguments. In `smoke`,
+pass function arguments separately with `--write-args` and `--read-args`.
+The CLI checks that it can encode the constructor and requested calls before
+writing the artifact. By default, `smoke` writes `.shell-sdk-smoke-artifact.json`
+in the current directory. Use `--out` to choose another path.
+
 CLI `--args` converts decimal strings ending in `n` to bigint at every level,
 including arrays and named or positional tuples. For example,
 `--args '[ ["9007199254740993n", "7n"] ]'` preserves both `uint256[]` elements;
