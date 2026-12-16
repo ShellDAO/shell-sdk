@@ -6,8 +6,10 @@ import {
   createShellProvider,
   decryptKeystore,
   deployContract,
+  encodeFunctionData,
   readContract,
   writeContract,
+  type ShellContractArtifact,
 } from "./index.js";
 import {
   compileSolidity,
@@ -141,7 +143,11 @@ function providerFromOptions(options: CliOptions) {
   });
 }
 
-async function compileCommand(options: CliOptions, keystorePath?: string) {
+async function compileCommand(
+  options: CliOptions,
+  keystorePath?: string,
+  validate?: (artifact: ShellContractArtifact) => void,
+) {
   const nativeHeight = options["native-address-context-height"];
   if (nativeHeight !== undefined && (typeof nativeHeight !== "string" || !/^\d+$/.test(nativeHeight))) {
     throw new Error("--native-address-context-height requires a nonnegative integer");
@@ -155,6 +161,7 @@ async function compileCommand(options: CliOptions, keystorePath?: string) {
     target: options.pqvm === true ? "pqvm" : "evm",
     ...(nativeHeight === undefined ? {} : {nativeAddressContextHeight: Number(nativeHeight)}),
   });
+  validate?.(artifact);
   await writeArtifact(outputPath, artifact, sources, keystorePath);
   console.log(JSON.stringify({
     contractName: artifact.contractName,
@@ -235,7 +242,22 @@ async function smokeCommand(options: CliOptions) {
   const readArgs = parseJsonArgs(options, "read-args");
   const provider = providerFromOptions(options);
 
-  await compileCommand({ ...options, out }, getKeystorePath(options));
+  await compileCommand({ ...options, out }, getKeystorePath(options), ({ abi }) => {
+    for (const [flag, functionName, args] of [
+      ["--write", writeName, writeArgs],
+      ["--read", readName, readArgs],
+    ] as const) {
+      if (!functionName) continue;
+      try {
+        encodeFunctionData({ abi, functionName, args });
+      } catch (cause) {
+        throw new Error(
+          `cannot encode ${flag} call. Check the function signature and ${flag}-args against the contract ABI.`,
+          { cause },
+        );
+      }
+    }
+  });
   const deployResult = await deployContract({
     provider,
     signer: await loadSigner(options),

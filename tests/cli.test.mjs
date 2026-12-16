@@ -200,6 +200,9 @@ for (const flags of [
   ['--read-args', '[{"value":1e400}]', '--read', 'get'],
   ['--write', '   '],
   ['--read', '   '],
+  ['--write', 'setNumber'],
+  ['--write', 'setNumber', '--write-args', '["invalid"]'],
+  ['--read', 'missingMethod', '--write', 'increment'],
   ['--write-args', '["7n"]', '--read', 'get'],
   ['--read-args', '[]', '--write', 'set'],
   ['--write-args', '[[9007199254740993]]', '--write', 'set'],
@@ -225,6 +228,25 @@ for (const flags of [
     assert.ok(result.stderr.includes(flags[0].split('=')[0]), result.stderr);
   });
 }
+
+test('contract smoke accepts matching ABI calls before requesting credentials', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await writeFile(path.join(dir, 'input.json'), 'placeholder');
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'smoke',
+    '--source', COUNTER_SOURCE, '--contract', 'PqvmCounter',
+    '--keystore', 'input.json', '--out', 'artifact.json',
+    '--write', 'setNumber(uint256)', '--write-args', '["7n"]',
+    '--read', 'getNumber',
+  ], { cwd: dir, encoding: 'utf8', env: { SHELL_KEYSTORE_PASSWORD: '' } });
+
+  // Stop before signing or connecting to a node.
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /missing --password/);
+  const artifact = JSON.parse(await readFile(path.join(dir, 'artifact.json'), 'utf8'));
+  assert.equal(artifact.contractName, 'PqvmCounter');
+});
 
 for (const source of ['--rpc', 'SHELL_RPC_URL']) {
   test(`contract smoke rejects an invalid ${source} before replacing the artifact`, async (t) => {
