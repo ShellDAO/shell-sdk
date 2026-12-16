@@ -216,6 +216,12 @@ async function smokeCommand(options: CliOptions) {
   const constructorArgs = parseJsonArgs(options);
   const writeName = optionalStringOption(options, "write");
   const readName = optionalStringOption(options, "read");
+  if (writeName?.trim() === "") {
+    throw new Error("--write requires a nonblank function name");
+  }
+  if (readName?.trim() === "") {
+    throw new Error("--read requires a nonblank function name");
+  }
   if (!writeName && options["write-args"] !== undefined) {
     throw new Error("--write-args requires --write <name>");
   }
