@@ -196,6 +196,17 @@ test('inline option errors omit the supplied value', () => {
   assert.doesNotMatch(result.stderr, /example/);
 });
 
+for (const flag of ['--args', '--write-args', '--read-args']) {
+  test(`contract smoke identifies malformed JSON in ${flag} without echoing the input`, () => {
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', 'smoke', '--write', 'set', '--read', 'get', flag, '[sample]',
+    ], { encoding: 'utf8', env: {} });
+    assert.equal(result.status, 1);
+    assert.doesNotMatch(result.stdout + result.stderr, /sample/);
+    assert.equal(result.stderr.trim(), `${flag} must be a valid JSON array`);
+  });
+}
+
 for (const flags of [
   ['--out'], ['--out=other.json'], ['--chain-id'], ['--gas-limit'], ['--args'], ['--write'], ['--read'],
   ['--out', 'other.json', '--out', '.shell-sdk-smoke-artifact.json'],

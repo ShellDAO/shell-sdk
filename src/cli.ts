@@ -115,7 +115,7 @@ function parseJsonArgs(options: CliOptions, key = "args"): unknown[] {
   if (!raw) {
     return [];
   }
-  const parsed: unknown = JSON.parse(raw, (_key, value: unknown) => {
+  const revive = (_key: string, value: unknown) => {
     if (typeof value === "string" && /^-?\d+n$/.test(value)) {
       return BigInt(value.slice(0, -1));
     }
@@ -126,7 +126,16 @@ function parseJsonArgs(options: CliOptions, key = "args"): unknown[] {
       throw new Error(`--${key} contains an unsafe integer; use an n-suffixed string`);
     }
     return value;
-  });
+  };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw, revive);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new Error(`--${key} must be a valid JSON array`);
+    }
+    throw error;
+  }
   if (!Array.isArray(parsed)) {
     throw new Error(`--${key} must be a JSON array`);
   }
