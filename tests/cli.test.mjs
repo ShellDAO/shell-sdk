@@ -177,6 +177,16 @@ test('contract compile rejects inline options before replacing the artifact', as
   assert.equal(await readFile(out, 'utf8'), 'original');
 });
 
+test('unexpected positional arguments report the position without echoing values', () => {
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'deploy', '--password', 'first-part', 'second-part',
+  ], { encoding: 'utf8', env: {} });
+  assert.equal(result.status, 1);
+  assert.doesNotMatch(result.stdout + result.stderr, /first-part|second-part/);
+  assert.match(result.stderr, /unexpected argument at position 3 after the subcommand/i);
+  assert.match(result.stderr, /quote values containing spaces/i);
+});
+
 test('inline option errors omit the supplied value', () => {
   const result = spawnSync(process.execPath, [
     CLI, 'contract', 'smoke', '--password=example=value',
