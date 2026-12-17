@@ -23,6 +23,24 @@ test('cli prints contract help', () => {
   assert.match(result.stdout, /--password .*SHELL_KEYSTORE_PASSWORD/);
 });
 
+test('cli rejects a bare subcommand before checking contract options', () => {
+  const result = spawnSync(process.execPath, [
+    CLI, 'compile', '--source', COUNTER_SOURCE,
+  ], { encoding: 'utf8' });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /shell-sdk contract <command>/);
+  assert.doesNotMatch(result.stderr, /missing --source/);
+});
+
+test('cli still accepts top-level help without a contract command', () => {
+  for (const args of [[], ['help'], ['--help']]) {
+    const result = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /shell-sdk contract <command>/);
+  }
+});
+
 test('contract compile --help leaves an existing artifact untouched', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-help-'));
   t.after(() => rm(dir, { recursive: true, force: true }));

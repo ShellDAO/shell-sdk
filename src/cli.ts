@@ -51,8 +51,11 @@ Arguments (JSON arrays, e.g. ["7n"] for a bigint):
 
 function parseOptions(argv: string[]): { command: string | undefined; options: CliOptions } {
   const [namespace, command, ...rest] = argv;
+  if (!namespace || namespace === "help" || namespace === "--help") {
+    return { command: undefined, options: {} };
+  }
   if (namespace !== "contract") {
-    return { command: namespace, options: {} };
+    throw new Error("expected 'contract' before the subcommand. Use shell-sdk contract <command> [options]");
   }
 
   const options: CliOptions = {};
