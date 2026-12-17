@@ -249,7 +249,7 @@ for (const flags of [
       '--contract', 'PqvmCounter',
       '--keystore', 'input.json',
       ...flags,
-    ], { cwd: dir, encoding: 'utf8', env: { ...process.env, SHELL_CHAIN_ID: '1337', SHELL_KEYSTORE_PASSWORD: '' } });
+    ], { cwd: dir, encoding: 'utf8', env: { SHELL_CHAIN_ID: '1337', SHELL_KEYSTORE_PASSWORD: '' } });
 
     assert.equal(result.status, 1);
     assert.equal(await readFile(out, 'utf8'), 'original');
@@ -437,7 +437,7 @@ test('contract smoke preserves the keystore when the artifact points to it', asy
     const result = spawnSync(process.execPath, [...base, ...flags], {
       cwd: dir,
       encoding: 'utf8',
-      env: { ...process.env, SHELL_KEYSTORE_PATH: flags.length ? '' : keystore, SHELL_KEYSTORE_PASSWORD: '' },
+      env: { SHELL_KEYSTORE_PATH: flags.length ? '' : keystore, SHELL_KEYSTORE_PASSWORD: '' },
     });
     assert.equal(result.status, 1);
     assert.equal(await readFile(keystore, 'utf8'), 'placeholder');
