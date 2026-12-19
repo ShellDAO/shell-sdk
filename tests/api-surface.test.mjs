@@ -45,10 +45,11 @@ test('root type declarations re-export provider public types', async () => {
   assert.match(declarations, /type ShellPublicClient/);
 });
 
-test('TypeScript consumers can use provider types across public entry points', () => {
+test('TypeScript checks public provider types and API fixtures', () => {
   const result = spawnSync(process.execPath, [
     fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
     '--strict', '--noEmit', '--target', 'ES2022', '--module', 'NodeNext',
+    '--allowJs', '--checkJs', fileURLToPath(import.meta.url),
     fileURLToPath(new URL('./fixtures/provider-types.mts', import.meta.url)),
   ], { encoding: 'utf8' });
 
@@ -64,7 +65,7 @@ test('formatShellRpcTxType labels starkReward correctly', () => {
 });
 
 test('ShellRpcTransaction accepts decodedInput field (v0.22+ fixture)', () => {
-  /** @type {import('../dist/index.js').ShellRpcTransaction} */
+  /** @type {import('shell-sdk').ShellRpcTransaction} */
   const settlementTx = {
     hash: '0xabcdef01',
     from: '0x1111111111111111111111111111111111111111111111111111111111111111',
@@ -102,7 +103,7 @@ test('ShellRpcTransaction accepts decodedInput field (v0.22+ fixture)', () => {
 });
 
 test('ShellRpcTransaction allows null decodedInput for non-settlement txs', () => {
-  /** @type {import('../dist/index.js').ShellRpcTransaction} */
+  /** @type {import('shell-sdk').ShellRpcTransaction} */
   const transferTx = {
     hash: '0x1234',
     from: '0x2222222222222222222222222222222222222222222222222222222222222222',
@@ -170,6 +171,7 @@ test('HTTP factories reject WebSocket overrides without echoing the URL', () => 
   for (const rpcHttpUrl of ['ws://localhost:8546', 'wss://rpc.example.com/private-path']) {
     for (const create of [root.createShellPublicClient, root.createShellProvider]) {
       assert.throws(() => create({ rpcHttpUrl }), (error) => {
+        assert.ok(error instanceof Error);
         assert.match(error.message, /rpcHttpUrl must use http or https/);
         assert.doesNotMatch(error.message, /localhost|rpc\.example\.com|private-path/);
         return true;
