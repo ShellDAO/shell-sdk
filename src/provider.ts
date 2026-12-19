@@ -22,6 +22,7 @@ import {
   http,
   webSocket,
   type Chain,
+  type ChainFormatters,
   type PublicClient,
 } from "viem";
 
@@ -143,16 +144,7 @@ function validatorSnapshotOptions(options: ShellValidatorSnapshotOptions): {
   return { proposerWindow };
 }
 
-/**
- * Pre-configured viem chain definition for Shell local dev / testnet.
- *
- * - Chain ID: `1337` (shell-chain default — override via `chain` option for
- *   other deployments)
- * - HTTP RPC: `http://127.0.0.1:8545`
- * - WebSocket RPC: `ws://127.0.0.1:8546`
- * - Native currency: SHELL (18 decimals)
- */
-export const shellDevnet = defineChain({
+const devnetConfig = {
   id: 1337,
   name: "Shell Devnet",
   nativeCurrency: {
@@ -166,7 +158,19 @@ export const shellDevnet = defineChain({
       webSocket: ["ws://127.0.0.1:8546"],
     },
   },
-});
+} as const;
+
+/**
+ * Pre-configured viem chain definition for Shell local dev / testnet.
+ *
+ * - Chain ID: `1337` (shell-chain default — override via `chain` option for
+ *   other deployments)
+ * - HTTP RPC: `http://127.0.0.1:8545`
+ * - WebSocket RPC: `ws://127.0.0.1:8546`
+ * - Native currency: SHELL (18 decimals)
+ */
+export const shellDevnet: ReturnType<typeof defineChain<ChainFormatters, typeof devnetConfig>> =
+  defineChain(devnetConfig);
 
 /** Options accepted by the provider and client factory functions. */
 export interface CreateShellPublicClientOptions {
