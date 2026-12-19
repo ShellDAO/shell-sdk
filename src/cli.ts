@@ -70,6 +70,9 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
     if (key.startsWith("pqvm=") || (key === "pqvm" && hasValue)) {
       throw new Error("--pqvm does not take a value. Use --pqvm alone to select PQVM.");
     }
+    if (key.startsWith("help=") || (key === "help" && hasValue)) {
+      throw new Error("--help does not take a value. Use --help alone to show usage.");
+    }
     const equals = key.indexOf("=");
     if (equals !== -1) {
       throw new Error(`use --${key.slice(0, equals)} <value> with a space instead of '='`);
