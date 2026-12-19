@@ -155,6 +155,17 @@ test('validateRpcUrl blocks IPv6 link-local and unique-local addresses', () => {
   assert.throws(() => root.validateRpcUrl('https://[::ffff:169.254.169.254]'), /private IP/);
 });
 
+test('a custom HTTP-only chain needs an explicit WebSocket endpoint', () => {
+  const chain = {
+    ...root.shellDevnet,
+    rpcUrls: { default: { http: ['https://rpc.example.com', 'https://backup.example.com'] } },
+  };
+
+  assert.equal(root.createShellProvider({ chain }).rpcHttpUrl, 'https://rpc.example.com');
+  assert.throws(() => root.createShellWsClient({ chain }), /does not define a default WebSocket RPC URL/);
+  assert.doesNotThrow(() => root.createShellWsClient({ chain, rpcWsUrl: 'wss://rpc.example.com' }));
+});
+
 test('HTTP factories reject WebSocket overrides without echoing the URL', () => {
   for (const rpcHttpUrl of ['ws://localhost:8546', 'wss://rpc.example.com/private-path']) {
     for (const create of [root.createShellPublicClient, root.createShellProvider]) {
