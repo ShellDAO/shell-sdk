@@ -347,7 +347,7 @@ async function main(argv: string[]) {
   if (command === "write") return writeCommand(options);
   if (command === "read") return readCommand(options);
   if (command === "smoke") return smokeCommand(options);
-  throw new Error(`unknown command: ${command}\n\n${usage()}`);
+  throw new Error(`unknown command after 'contract'\n\n${usage()}`);
 }
 
 main(process.argv.slice(2)).catch((error) => {
