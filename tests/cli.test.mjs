@@ -41,6 +41,18 @@ test('cli still accepts top-level help without a contract command', () => {
   }
 });
 
+for (const flags of [['--help', 'false'], ['--help=false']]) {
+  test(`contract compile rejects ${flags.join(' ')} without reporting success`, () => {
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', 'compile', ...flags,
+    ], { encoding: 'utf8', env: {} });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--help does not take a value/);
+    assert.equal(result.stdout, '');
+  });
+}
+
 test('contract compile --help leaves an existing artifact untouched', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-help-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
