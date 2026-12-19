@@ -205,6 +205,17 @@ test('unexpected positional arguments report the position without echoing values
   assert.match(result.stderr, /quote values containing spaces/i);
 });
 
+test('unknown contract commands show usage without echoing the command argument', () => {
+  for (const input of ['--password=example=value', 'misplaced-value']) {
+    const result = spawnSync(process.execPath, [CLI, 'contract', input], { encoding: 'utf8', env: {} });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /unknown command/i);
+    assert.match(result.stderr, /shell-sdk contract <command>/);
+    assert.doesNotMatch(result.stdout + result.stderr, /example=value|misplaced-value/);
+  }
+});
+
 test('inline option errors omit the supplied value', () => {
   const result = spawnSync(process.execPath, [
     CLI, 'contract', 'smoke', '--password=example=value',
