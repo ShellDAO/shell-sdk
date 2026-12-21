@@ -4,9 +4,9 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import * as root from '../dist/index.js';
-import * as signer from '../dist/signer.js';
-import * as transactions from '../dist/transactions.js';
+import * as root from 'shell-sdk';
+import * as signer from 'shell-sdk/signer';
+import * as transactions from 'shell-sdk/transactions';
 
 test('stable root exports exclude low-level internals', () => {
   const stableExports = [
