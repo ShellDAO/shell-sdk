@@ -840,8 +840,8 @@ export class ShellProvider {
    *
    * Calls `shell_verifyWitnessRoot`.
    *
-   * @param blockNumberOrTag - Hex block number or `"latest"`.
-   * @returns Verification result object `{ block, witnessRoot, bundleRoot, match }`.
+   * @param blockNumberOrTag - Hex block number, block hash, or block tag.
+   * @returns The compared roots and verification status, or `verified: null` with a reason.
    */
   async verifyWitnessRoot(blockNumberOrTag: string): Promise<ShellWitnessRootResult> {
     return this.request("shell_verifyWitnessRoot", [blockNumberOrTag]);

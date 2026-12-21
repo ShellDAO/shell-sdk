@@ -403,6 +403,25 @@ const tx = txHash
 const validators = await provider.getValidatorSnapshot({ proposerWindow: 200 });
 ```
 
+**Witness root verification**
+
+Starting with `0.15.0-rc.0` (unreleased), `verifyWitnessRoot` types distinguish a
+mismatch (`false`) from a check the node could not perform (`null`).
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const result = await createShellProvider().verifyWitnessRoot("latest");
+if (result.verified === null) {
+  console.log("Verification unavailable", result.reason);
+} else if (!result.verified) {
+  console.log("Witness root mismatch", result.expectedRoot, result.computedRoot);
+} else {
+  console.log("Witness root verified", result.blockHash);
+}
+```
+
 **Protected validator RPC**
 
 In a Node.js process, set `SHELL_RPC_URL` to the validator endpoint and
