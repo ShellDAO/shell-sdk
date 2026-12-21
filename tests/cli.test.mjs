@@ -256,6 +256,27 @@ test('contract deploy validates constructor arguments before requesting credenti
   assert.match(valid.stderr, /missing --keystore/);
 });
 
+for (const command of ['deploy', 'write']) {
+  test(`contract ${command} validates chain ID and gas limit before requesting credentials`, () => {
+    const run = (...flags) => spawnSync(process.execPath, [
+      CLI, 'contract', command, '--artifact', 'missing.json', ...flags,
+    ], { encoding: 'utf8', env: { SHELL_CHAIN_ID: '0' } });
+
+    for (const result of [run(), run('--chain-id', 'invalid')]) {
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /--chain-id must be a positive integer/);
+    }
+
+    const badGas = run('--chain-id', '1337', '--gas-limit', '0');
+    assert.equal(badGas.status, 1);
+    assert.match(badGas.stderr, /--gas-limit must be a positive integer/);
+
+    const valid = run('--chain-id', '1337', '--gas-limit', '120000');
+    assert.equal(valid.status, 1);
+    assert.match(valid.stderr, /missing --keystore/);
+  });
+}
+
 for (const flag of ['--args', '--write-args', '--read-args']) {
   test(`contract smoke identifies malformed JSON in ${flag} without echoing the input`, () => {
     const result = spawnSync(process.execPath, [
