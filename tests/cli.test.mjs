@@ -237,6 +237,25 @@ test('inline option errors omit the supplied value', () => {
   assert.doesNotMatch(result.stderr, /example/);
 });
 
+test('contract deploy validates constructor arguments before requesting credentials', () => {
+  const run = (args) => spawnSync(process.execPath, [
+    CLI, 'contract', 'deploy', '--artifact', 'missing.json', '--args', args,
+  ], { encoding: 'utf8', env: {} });
+
+  const malformed = run('[sample]');
+  assert.equal(malformed.status, 1);
+  assert.equal(malformed.stderr.trim(), '--args must be a valid JSON array');
+  assert.doesNotMatch(malformed.stdout + malformed.stderr, /sample/);
+
+  const unsafe = run('[9007199254740993]');
+  assert.equal(unsafe.status, 1);
+  assert.match(unsafe.stderr, /--args contains an unsafe integer/);
+
+  const valid = run('["9007199254740993n"]');
+  assert.equal(valid.status, 1);
+  assert.match(valid.stderr, /missing --keystore/);
+});
+
 for (const flag of ['--args', '--write-args', '--read-args']) {
   test(`contract smoke identifies malformed JSON in ${flag} without echoing the input`, () => {
     const result = spawnSync(process.execPath, [

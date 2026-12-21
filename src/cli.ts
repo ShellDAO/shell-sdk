@@ -198,6 +198,7 @@ async function compileCommand(
 }
 
 async function deployCommand(options: CliOptions) {
+  const constructorArgs = parseJsonArgs(options);
   const provider = providerFromOptions(options);
   const signer = await loadSigner(options);
   const artifact = await loadContractArtifact(stringOption(options, "artifact"));
@@ -206,7 +207,7 @@ async function deployCommand(options: CliOptions) {
     signer,
     chainId: numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337")),
     artifact,
-    constructorArgs: parseJsonArgs(options),
+    constructorArgs,
     gasLimit: numberOption(options, "gas-limit", 1_500_000),
     includePublicKey: true,
     wait: true,
