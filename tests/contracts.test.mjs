@@ -764,6 +764,31 @@ for (const target of ['evm', 'pqvm']) {
   });
 }
 
+test('compileSolidity names unlinked libraries used by the selected EVM contract', async () => {
+  const sources = [
+    { path: 'Math.sol', content: 'library Math { function twice(uint x) external pure returns (uint) { return x * 2; } }' },
+    { path: 'Counter.sol', content: `
+      import "./Math.sol";
+      contract Counter {
+        function double(uint x) external pure returns (uint) { return Math.twice(x); }
+      }
+      contract Independent {}
+      interface Empty {}
+    ` },
+  ];
+
+  await assert.rejects(
+    compileSolidity({ sources, contractName: 'Counter' }),
+    /unlinked.*Counter.*Math[.]sol:Math/,
+  );
+  await assert.rejects(
+    compileSolidity({ sources, contractName: 'Empty' }),
+    /missing EVM bytecode/,
+  );
+  const artifact = await compileSolidity({ sources, contractName: 'Independent' });
+  assert.match(artifact.bytecode, /^0x[0-9a-f]+$/i);
+});
+
 test('compileSolidity returns normalized Shell contract artifact', async () => {
   const artifact = await compileSolidity({
     sources: [{

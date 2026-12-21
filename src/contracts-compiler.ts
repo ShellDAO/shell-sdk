@@ -50,7 +50,10 @@ interface SolcError {
 interface SolcCompiledContract {
   abi?: Abi;
   evm?: {
-    bytecode?: { object?: string };
+    bytecode?: {
+      object?: string;
+      linkReferences?: Record<string, Record<string, unknown>>;
+    };
     deployedBytecode?: { object?: string };
   };
   metadata?: string;
@@ -104,7 +107,7 @@ export async function compileSolidity(
       ...(evmVersion ? { evmVersion } : {}),
       outputSelection: {
         "*": {
-          "*": ["abi", "evm.bytecode.object", "evm.deployedBytecode.object"],
+          "*": ["abi", "evm.bytecode.object", "evm.bytecode.linkReferences", "evm.deployedBytecode.object"],
         },
       },
     },
@@ -134,6 +137,12 @@ export async function compileSolidity(
   const selectedContract: SolcCompiledContract = output.contracts[selectedSourcePath][contractName];
   if (!selectedSourcePath || !selectedContract?.abi) {
     throw new Error(`missing compiled contract ${contractName}`);
+  }
+
+  const libraries = Object.entries(selectedContract.evm?.bytecode?.linkReferences ?? {})
+    .flatMap(([path, refs]) => Object.keys(refs).map(name => `${path}:${name}`));
+  if (libraries.length > 0) {
+    throw new Error(`unlinked libraries in ${contractName}: ${libraries.join(", ")}`);
   }
 
   const artifact: ShellContractArtifact = {
