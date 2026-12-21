@@ -403,16 +403,26 @@ const tx = txHash
 const validators = await provider.getValidatorSnapshot({ proposerWindow: 200 });
 ```
 
-For a validator RPC listener protected by `--rpc-api-key`, configure the same
-key before calling signer-backed governance methods:
+**Protected validator RPC**
 
+In a Node.js process, set `SHELL_RPC_URL` to the validator endpoint and
+`SHELL_RPC_API_KEY` to the key configured with `--rpc-api-key`. Call
+`proposeValidatorAddition` only when you intend to submit a governance proposal.
+
+<!-- typecheck -->
 ```typescript
-const provider = createShellProvider({
-  rpcHttpUrl: process.env.SHELL_RPC_URL,
-  rpcApiKey: process.env.SHELL_RPC_API_KEY,
-});
+import { createShellProvider } from "shell-sdk/provider";
 
-await provider.proposeAddValidator(validatorAddress);
+export async function proposeValidatorAddition(validatorAddress: string) {
+  const rpcHttpUrl = process.env.SHELL_RPC_URL;
+  const rpcApiKey = process.env.SHELL_RPC_API_KEY;
+  if (!rpcHttpUrl || !rpcApiKey) {
+    throw new Error("Set SHELL_RPC_URL and SHELL_RPC_API_KEY");
+  }
+
+  const provider = createShellProvider({ rpcHttpUrl, rpcApiKey });
+  return provider.proposeAddValidator(validatorAddress);
+}
 ```
 
 RPC v2 list methods clamp page/range sizes to 100 items. The default
@@ -424,9 +434,14 @@ page. Cursor requests and ascending history require v2 support and fail clearly
 on legacy nodes. `getValidatorSnapshot` validates `proposerWindow` locally so
 clients do not send values outside the node's 1..1000 proposer stats window.
 
-**Custom endpoint:**
+**Custom endpoint**
 
+Replace the example URL with your node's HTTPS endpoint.
+
+<!-- typecheck -->
 ```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
 const provider = createShellProvider({ rpcHttpUrl: "https://rpc.shellchain.example" });
 ```
 
