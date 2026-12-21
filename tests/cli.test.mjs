@@ -256,6 +256,29 @@ for (const command of ['deploy', 'write', 'read']) {
   }
 }
 
+for (const command of ['read', 'write']) {
+  test(`contract ${command} validates the call target before loading files or credentials`, () => {
+    const run = (address, name) => spawnSync(process.execPath, [
+      CLI, 'contract', command, '--artifact', 'missing.json',
+      '--address', address, '--function', name,
+    ], { encoding: 'utf8', env: {} });
+
+    const invalid = run('invalid-address', 'count');
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, /--address must be a valid Shell address/);
+    assert.doesNotMatch(invalid.stderr, /invalid-address/);
+
+    const address = '0x' + 'aB'.repeat(32);
+    const blank = run(address, '   ');
+    assert.equal(blank.status, 1);
+    assert.equal(blank.stderr.trim(), '--function requires a nonblank function name');
+
+    const valid = run(address, 'count()');
+    assert.equal(valid.status, 1);
+    assert.match(valid.stderr, command === 'write' ? /missing --keystore/ : /ENOENT/);
+  });
+}
+
 test('contract deploy validates constructor arguments before requesting credentials', () => {
   const run = (args) => spawnSync(process.execPath, [
     CLI, 'contract', 'deploy', '--artifact', 'missing.json', '--args', args,

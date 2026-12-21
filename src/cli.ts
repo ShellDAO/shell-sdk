@@ -8,6 +8,7 @@ import {
   decryptKeystore,
   deployContract,
   encodeFunctionData,
+  isShellAddress,
   readContract,
   writeContract,
   type ShellContractArtifact,
@@ -219,11 +220,16 @@ async function deployCommand(options: CliOptions) {
 }
 
 function contractCallOptions(options: CliOptions) {
-  return {
-    artifactPath: stringOption(options, "artifact"),
-    address: stringOption(options, "address"),
-    functionName: stringOption(options, "function"),
-  };
+  const artifactPath = stringOption(options, "artifact");
+  const address = stringOption(options, "address");
+  const functionName = stringOption(options, "function");
+  if (!isShellAddress(address)) {
+    throw new Error("--address must be a valid Shell address (0x + 64 hex chars)");
+  }
+  if (functionName.trim() === "") {
+    throw new Error("--function requires a nonblank function name");
+  }
+  return { artifactPath, address, functionName };
 }
 
 async function writeCommand(options: CliOptions, args = parseJsonArgs(options)) {
