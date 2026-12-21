@@ -199,16 +199,18 @@ async function compileCommand(
 
 async function deployCommand(options: CliOptions) {
   const constructorArgs = parseJsonArgs(options);
+  const chainId = numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337"));
+  const gasLimit = numberOption(options, "gas-limit", 1_500_000);
   const provider = providerFromOptions(options);
   const signer = await loadSigner(options);
   const artifact = await loadContractArtifact(stringOption(options, "artifact"));
   const result = await deployContract({
     provider,
     signer,
-    chainId: numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337")),
+    chainId,
     artifact,
     constructorArgs,
-    gasLimit: numberOption(options, "gas-limit", 1_500_000),
+    gasLimit,
     includePublicKey: true,
     wait: true,
   });
@@ -216,18 +218,20 @@ async function deployCommand(options: CliOptions) {
 }
 
 async function writeCommand(options: CliOptions, args = parseJsonArgs(options)) {
+  const chainId = numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337"));
+  const gasLimit = numberOption(options, "gas-limit", 120_000);
   const provider = providerFromOptions(options);
   const signer = await loadSigner(options);
   const artifact = await loadContractArtifact(stringOption(options, "artifact"));
   const result = await writeContract({
     provider,
     signer,
-    chainId: numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337")),
+    chainId,
     address: stringOption(options, "address"),
     abi: artifact.abi,
     functionName: stringOption(options, "function"),
     args,
-    gasLimit: numberOption(options, "gas-limit", 120_000),
+    gasLimit,
     wait: true,
   });
   console.log(JSON.stringify(result));
