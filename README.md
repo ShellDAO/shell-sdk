@@ -780,19 +780,30 @@ with the complete artifact ABI.
 
 #### Calldata encoders
 
+Pass the new ML-DSA-65 public key as raw bytes and the validation contract's
+32-byte code hash as a hex string. Each field below holds calldata for a
+separate AccountManager call. Encoding happens offline.
+
 ```typescript
+import type { HexString } from "shell-sdk";
+import { SIGNATURE_TYPE_IDS } from "shell-sdk/signer";
 import {
+  accountManagerAddress,
   encodeRotateKeyCalldata,
   encodeSetValidationCodeCalldata,
   encodeClearValidationCodeCalldata,
   isSystemContractAddress,
 } from "shell-sdk/system-contracts";
 
-const data = encodeRotateKeyCalldata(newPublicKey, 1 /* MlDsa65 */);
-const data = encodeSetValidationCodeCalldata("0xcodehash…");
-const data = encodeClearValidationCodeCalldata(); // selector only
+export function encodeAccountCalls(newPublicKey: Uint8Array, codeHash: HexString) {
+  return {
+    rotateKey: encodeRotateKeyCalldata(newPublicKey, SIGNATURE_TYPE_IDS.MlDsa65),
+    setValidationCode: encodeSetValidationCodeCalldata(codeHash),
+    clearValidationCode: encodeClearValidationCodeCalldata(),
+  };
+}
 
-isSystemContractAddress("0x0000000000000000000000000000000000000000000000000000000000000002"); // true
+isSystemContractAddress(accountManagerAddress); // true
 ```
 
 ---
