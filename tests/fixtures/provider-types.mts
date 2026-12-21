@@ -23,3 +23,9 @@ export const witnessResults: ShellWitnessRootResult[] = [
   // @ts-expect-error A mismatch must include both roots.
   { blockHash, verified: false, expectedRoot },
 ];
+
+type BlockWitnesses = Awaited<ReturnType<ShellProvider['getBlockWitnesses']>>;
+export const unknownBlock: BlockWitnesses = null;
+export const emptyBlock: BlockWitnesses = {
+  blockHash, witnessRoot: null, witnessCount: 0, witnesses: [],
+};

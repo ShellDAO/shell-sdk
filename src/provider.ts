@@ -735,7 +735,8 @@ export class ShellProvider {
     return this.request("shell_getWitness", [blockNumberOrHash]);
   }
 
-  async getBlockWitnesses(blockNumberOrHash: string): Promise<ShellBlockWitnessesResult> {
+  /** Returns null for an unknown block. A known block can have an empty witness list. */
+  async getBlockWitnesses(blockNumberOrHash: string): Promise<ShellBlockWitnessesResult | null> {
     validateBlockIdentifier(blockNumberOrHash);
     return this.request("shell_getBlockWitnesses", [blockNumberOrHash]);
   }

@@ -350,6 +350,7 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `proposeSetValidatorStake(address, stake)` | `shell_proposeSetValidatorStake` → governance transaction hash; stake is a canonical hex quantity |
 | `getBlockReceipts(block)` | `eth_getBlockReceipts` → `ShellRpcReceipt[]` |
 | `getNodeInfo()` | `shell_getNodeInfo` → `ShellNodeInfo` (version, block height, peer count) |
+| `getBlockWitnesses(blockNumberOrHash)` | `shell_getBlockWitnesses` → `ShellBlockWitnessesResult` or `null` for an unknown block |
 | `getWitness(blockNumberOrHash)` | `shell_getWitness` → `ShellWitnessBundle` or `null` if pruned |
 | `getStorageProfile()` | `shell_getStorageProfile` → canonical `ShellStorageProfile \| undefined` |
 

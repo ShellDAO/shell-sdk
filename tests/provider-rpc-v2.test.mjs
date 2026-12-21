@@ -390,6 +390,18 @@ test('single-block queries support none detail without requesting full transacti
   ]);
 });
 
+test('getBlockWitnesses preserves null for an unknown block', async () => {
+  const hash = '0x' + 'ff'.repeat(32);
+  globalThis.fetch = async (_url, init) => {
+    const { method, params, id } = JSON.parse(init.body);
+    assert.equal(method, 'shell_getBlockWitnesses');
+    assert.deepEqual(params, [hash]);
+    return rpc({ jsonrpc: '2.0', id, result: null });
+  };
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  assert.equal(await provider.getBlockWitnesses(hash), null);
+});
+
 test('v0.25 Shell RPC wrappers call the matching node methods', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {

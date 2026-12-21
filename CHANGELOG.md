@@ -11,6 +11,9 @@
   `bundle_root`. The node identifies the block by `blockHash`. The old
   `block` field had no corresponding value in this response.
   The SDK still passes the RPC response through unchanged.
+- Check the result of `getBlockWitnesses` for `null` before reading its fields.
+  An unknown block returns `null`. A known block without a stored bundle
+  returns an object with an empty witness list when the store is available.
 
 ## [0.14.0-rc.3] — 2026-10-23
 
