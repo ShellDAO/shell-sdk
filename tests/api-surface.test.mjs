@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -45,12 +46,30 @@ test('root type declarations re-export provider public types', async () => {
   assert.match(declarations, /type ShellPublicClient/);
 });
 
-test('TypeScript checks public provider types and API fixtures', () => {
+test('TypeScript checks public provider types, API fixtures and README examples', async (t) => {
+  // Keep each marked example in its own module inside the package for self-referencing imports.
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const dir = await mkdtemp(fileURLToPath(new URL('./readme-', import.meta.url)));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const examples = [];
+  for (const marker of readme.matchAll(/<!-- typecheck -->/g)) {
+    const section = readme.slice(marker.index + marker[0].length);
+    const block = section.match(/^\s*```typescript\r?\n([\s\S]*?)\r?\n```/);
+    assert.ok(block, 'expected a TypeScript block after each typecheck marker');
+    const line = readme.slice(0, marker.index).split('\n').length;
+    const file = join(dir, `README-L${line}.mts`);
+    await writeFile(file, block[1]);
+    examples.push(file);
+  }
+
+  assert.ok(examples.length > 0, 'expected standalone TypeScript examples in README.md');
+
   const result = spawnSync(process.execPath, [
     fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
     '--strict', '--noEmit', '--target', 'ES2022', '--module', 'NodeNext',
     '--allowJs', '--checkJs', fileURLToPath(import.meta.url),
     fileURLToPath(new URL('./fixtures/provider-types.mts', import.meta.url)),
+    ...examples,
   ], { encoding: 'utf8' });
 
   if (result.error) throw result.error;

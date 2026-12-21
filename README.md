@@ -440,6 +440,7 @@ interface SignerAdapter {
 Both adapters support generating a fresh key pair or loading an existing one.
 These examples use temporary keys and print only public key lengths.
 
+<!-- typecheck -->
 ```typescript
 import { MlDsa65Adapter, generateMlDsa65KeyPair } from "shell-sdk/adapters";
 
@@ -458,6 +459,7 @@ corresponding adapters' `generate` methods use random seeds by default.
 For deterministic generation, pass a `Uint8Array` seed of 32 bytes for
 ML-DSA-65 or 96 bytes for SLH-DSA-SHA2-256f.
 
+<!-- typecheck -->
 ```typescript
 import { generateMlDsa65KeyPair, generateSlhDsaKeyPair } from "shell-sdk/adapters";
 
@@ -468,6 +470,7 @@ console.log(mlDsa.publicKey.length, slhDsa.publicKey.length); // 1952 64
 
 #### `generateAdapter` / `adapterFromKeyPair`
 
+<!-- typecheck -->
 ```typescript
 import { generateAdapter, adapterFromKeyPair, generateSlhDsaKeyPair } from "shell-sdk/adapters";
 
@@ -536,6 +539,7 @@ before signing.
 
 Build a type-2 SHELL transfer for 1.5 SHELL.
 
+<!-- typecheck -->
 ```typescript
 import { buildTransferTransaction } from "shell-sdk/transactions";
 import { parseEther } from "viem";
@@ -552,6 +556,7 @@ const tx = buildTransferTransaction({
 
 Pass encoded calldata to build a request for the AccountManager system contract.
 
+<!-- typecheck -->
 ```typescript
 import { encodeClearValidationCodeCalldata } from "shell-sdk/system-contracts";
 import { buildSystemTransaction } from "shell-sdk/transactions";
@@ -567,6 +572,7 @@ const tx = buildSystemTransaction({
 
 Pass the raw public key bytes of the replacement ML-DSA-65 key.
 
+<!-- typecheck -->
 ```typescript
 import { SIGNATURE_TYPE_IDS } from "shell-sdk/signer";
 import { buildRotateKeyTransaction } from "shell-sdk/transactions";
@@ -583,6 +589,7 @@ export function buildRotation(newPublicKey: Uint8Array) {
 
 #### `buildSetValidationCodeTransaction` / `buildClearValidationCodeTransaction`
 
+<!-- typecheck -->
 ```typescript
 import {
   buildSetValidationCodeTransaction,
@@ -810,6 +817,7 @@ Pass the new ML-DSA-65 public key as raw bytes and the validation contract's
 32-byte code hash as a hex string. Each field below holds calldata for a
 separate AccountManager call. Encoding happens offline.
 
+<!-- typecheck -->
 ```typescript
 import type { HexString } from "shell-sdk";
 import { SIGNATURE_TYPE_IDS } from "shell-sdk/signer";
