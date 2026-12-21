@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 
 import { createShellProvider } from '../dist/index.js';
 
 const RPC_URL = 'https://rpc.devnet.shell.local';
+
+const originalFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
 
 test('ShellProvider returns JSON-RPC results from raw Shell methods', async () => {
   globalThis.fetch = async (_url, init) => {

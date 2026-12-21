@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 
 import { createShellProvider } from '../dist/index.js';
+
+const originalFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
 
 test('getTransactionsByAddressV2 falls back to legacy only for the first page', async () => {
   const calls = [];
@@ -567,17 +572,12 @@ test('paymaster simulation preserves complete cost inputs and measured response'
     capability: 'paymaster_staticcall', validation_gas: '0x6000',
     paymaster_gas_cap: '0xc350', within_cap: true, max_gas_cost: '0x200b20',
   };
-  const originalFetch = globalThis.fetch;
   globalThis.fetch = async (_url, init) => {
     const body = JSON.parse(init.body);
     assert.equal(body.method, 'shell_estimatePaymasterGas');
     assert.deepEqual(body.params, [request]);
     return rpc({ jsonrpc: '2.0', id: body.id, result: response });
   };
-  try {
-    const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
-    assert.deepEqual(await provider.estimatePaymasterGas(request), response);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  assert.deepEqual(await provider.estimatePaymasterGas(request), response);
 });
