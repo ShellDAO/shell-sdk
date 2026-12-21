@@ -116,10 +116,14 @@ function toBlockNumberParam(value: string | number, fieldName: string): string {
   if (typeof value === "number") {
     return toRpcQuantity(value, fieldName);
   }
-  if (/^0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)$/.test(value) || /^(latest|earliest|pending|safe|finalized)$/.test(value)) {
+  // The node parses block numbers as u64. Keep hex strings exact above Number.MAX_SAFE_INTEGER.
+  if (
+    typeof value === "string" &&
+    (/^0x(?:0|[1-9a-fA-F][0-9a-fA-F]{0,15})$/.test(value) || /^(latest|earliest|pending|safe|finalized)$/.test(value))
+  ) {
     return value;
   }
-  throw new Error(`${fieldName} must be a block tag or canonical 0x-prefixed JSON-RPC quantity`);
+  throw new Error(`${fieldName} must be a block tag or canonical 0x-prefixed JSON-RPC quantity (at most 16 hex digits)`);
 }
 
 const MAX_VALIDATOR_SNAPSHOT_PROPOSER_WINDOW = 1000;

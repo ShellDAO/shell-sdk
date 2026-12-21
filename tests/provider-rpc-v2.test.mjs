@@ -455,6 +455,29 @@ test('v0.25 Shell RPC wrappers call the matching node methods', async () => {
   ]);
 });
 
+test('block lookups enforce u64 bounds without rounding hex quantities', async () => {
+  const calls = [];
+  globalThis.fetch = async (_url, init) => {
+    const { method, params, id } = JSON.parse(init.body);
+    calls.push([method, params[0]]);
+    return rpc({ jsonrpc: '2.0', id, result: resultFor(method) });
+  };
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const max = '0xffffffffffffffff';
+  for (const invalid of ['0x10000000000000000', [max], ['latest']]) {
+    await assert.rejects(provider.getShellBlockByNumber(invalid), /number must be a block tag/);
+    await assert.rejects(provider.getBlocksRange(invalid), /start must be a block tag/);
+  }
+  assert.deepEqual(calls, []);
+
+  await provider.getShellBlockByNumber(max);
+  await provider.getBlocksRange(max);
+  assert.deepEqual(calls, [
+    ['shell_getBlockByNumber', max],
+    ['shell_getBlocksRange', max],
+  ]);
+});
+
 test('block number parameters accept finality tags supported by shell-chain RPC', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
