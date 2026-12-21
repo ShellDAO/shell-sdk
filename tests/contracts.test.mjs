@@ -157,6 +157,35 @@ for (const [name, submit, build, transactionOptions] of [
     address: CONTRACT, abi: ABI, functionName: 'setNumber', args: [7n],
   })],
 ]) {
+  for (const [field, value] of [['timeoutMs', -1], ['pollIntervalMs', 0.5]]) {
+    test(`${name} rejects invalid ${field} before signing or sending RPC requests`, async () => {
+      const { provider, calls, fetchMock } = makeProvider();
+      const signer = makeSigner();
+      await withFetchMock(fetchMock, async () => {
+        await assert.rejects(submit({
+          provider, signer, chainId: 1337, ...transactionOptions(), wait: true, [field]: value,
+        }), new RegExp(`${field} must be a non-negative safe integer`));
+      });
+
+      assert.deepEqual(calls.map(call => call.method), []);
+      assert.equal(signer.signed.length, 0);
+    });
+  }
+
+  test(`${name} ignores receipt timing when not waiting`, async () => {
+    const { provider, calls, fetchMock } = makeProvider();
+    await withFetchMock(fetchMock, async () => {
+      const result = await submit({
+        provider, signer: makeSigner(), chainId: 1337, ...transactionOptions(),
+        wait: false, timeoutMs: -1, pollIntervalMs: 0.5,
+      });
+      assert.equal(result.receipt, undefined);
+    });
+
+    assert.equal(calls.filter(call => call.method === 'shell_sendTransaction').length, 1);
+    assert.ok(!calls.some(call => call.method === 'eth_getTransactionReceipt'));
+  });
+
   test(`${name} preserves submission inputs while the pending nonce is loading`, async () => {
     const { provider, calls, fetchMock } = makeProvider({ nonce: '0x7' });
     const signer = makeSigner();

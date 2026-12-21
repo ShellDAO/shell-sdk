@@ -366,16 +366,20 @@ export function buildContractCallTransaction(
 
 const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 
+function receiptTiming(options: Pick<WaitForTransactionReceiptOptions, "timeoutMs" | "pollIntervalMs">) {
+  const timeoutMs = options.timeoutMs ?? 120_000;
+  const pollIntervalMs = options.pollIntervalMs ?? 2_000;
+  validateNonNegativeInteger(timeoutMs, "timeoutMs");
+  validateNonNegativeInteger(pollIntervalMs, "pollIntervalMs");
+  return { timeoutMs, pollIntervalMs: Math.max(pollIntervalMs, 100) };
+}
+
 export async function waitForTransactionReceipt(
   options: WaitForTransactionReceiptOptions,
 ): Promise<ShellRpcReceipt> {
   const { provider, hash } = options;
   validateHash(hash, "hash");
-  const timeoutMs = options.timeoutMs ?? 120_000;
-  const requestedPollIntervalMs = options.pollIntervalMs ?? 2_000;
-  validateNonNegativeInteger(timeoutMs, "timeoutMs");
-  validateNonNegativeInteger(requestedPollIntervalMs, "pollIntervalMs");
-  const pollIntervalMs = Math.max(requestedPollIntervalMs, 100);
+  const { timeoutMs, pollIntervalMs } = receiptTiming(options);
 
   const deadline = Date.now() + timeoutMs;
   const timeoutError = new Error(`timeout waiting for transaction receipt: ${hash}`);
@@ -432,6 +436,7 @@ async function shouldIncludePublicKey(provider: ShellProvider, address: string):
 export async function deployContract(options: DeployContractOptions): Promise<DeployContractResult> {
   // Capture execution options and encode mutable ABI inputs before yielding.
   const request = { ...options };
+  if (request.wait) receiptTiming(request);
   const tx = buildDeployTransaction({
     ...request,
     nonce: request.nonce ?? 0,
@@ -474,6 +479,7 @@ export async function deployContract(options: DeployContractOptions): Promise<De
 export async function writeContract(options: ContractWriteOptions): Promise<ContractWriteResult> {
   // Capture execution options and encode mutable ABI inputs before yielding.
   const request = { ...options };
+  if (request.wait) receiptTiming(request);
   const tx = buildContractCallTransaction({
     ...request,
     nonce: request.nonce ?? 0,
