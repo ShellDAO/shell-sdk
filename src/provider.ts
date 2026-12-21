@@ -126,6 +126,18 @@ function toBlockNumberParam(value: string | number, fieldName: string): string {
   throw new Error(`${fieldName} must be a block tag or canonical 0x-prefixed JSON-RPC quantity (at most 16 hex digits)`);
 }
 
+function validateBlockIdentifier(block: string): void {
+  if (typeof block !== "string") {
+    throw new Error("block must be a string containing a block hash, hex number or tag");
+  }
+  // The node treats 0x plus 64 digits as a hash, even when it starts with zeroes.
+  if (block.startsWith("0x") && block.length === 66) {
+    validateHash(block, "block");
+  } else {
+    toBlockNumberParam(block, "block");
+  }
+}
+
 const MAX_VALIDATOR_SNAPSHOT_PROPOSER_WINDOW = 1000;
 
 function validatorSnapshotOptions(options: ShellValidatorSnapshotOptions): {
@@ -664,10 +676,11 @@ export class ShellProvider {
    *
    * Calls `eth_getBlockReceipts`.
    *
-   * @param block - Block identifier: `"latest"`, `"earliest"`, or a hex block number.
+   * @param block - Hex block number, block hash, or block tag.
    * @returns Array of transaction receipt objects.
    */
   async getBlockReceipts(block: string): Promise<ShellRpcReceipt[]> {
+    validateBlockIdentifier(block);
     return this.request("eth_getBlockReceipts", [block]);
   }
 
@@ -714,14 +727,16 @@ export class ShellProvider {
    * (the node is running with a `full` or `light` profile and the STARK proof
    * has already replaced the raw signatures).
    *
-   * @param blockNumberOrHash - Hex block number (`"0x1a"`) or block hash.
+   * @param blockNumberOrHash - Hex block number, block hash, or block tag.
    * @returns Witness bundle, or `null` if pruned.
    */
   async getWitness(blockNumberOrHash: string): Promise<ShellWitnessBundle | null> {
+    validateBlockIdentifier(blockNumberOrHash);
     return this.request("shell_getWitness", [blockNumberOrHash]);
   }
 
   async getBlockWitnesses(blockNumberOrHash: string): Promise<ShellBlockWitnessesResult> {
+    validateBlockIdentifier(blockNumberOrHash);
     return this.request("shell_getBlockWitnesses", [blockNumberOrHash]);
   }
 
@@ -844,6 +859,7 @@ export class ShellProvider {
    * @returns Verification result object `{ block, witnessRoot, bundleRoot, match }`.
    */
   async verifyWitnessRoot(blockNumberOrTag: string): Promise<ShellWitnessRootResult> {
+    validateBlockIdentifier(blockNumberOrTag);
     return this.request("shell_verifyWitnessRoot", [blockNumberOrTag]);
   }
 }
