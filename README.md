@@ -267,6 +267,7 @@ Legacy aliases (`bytesToPqAddress`, `pqAddressToBytes`, `normalizePqAddress`, `d
 This offline example uses a temporary ML-DSA-65 key pair. It keeps only the
 public key for address derivation.
 
+<!-- typecheck -->
 ```typescript
 import { MlDsa65Adapter } from "shell-sdk/adapters";
 import {
@@ -298,6 +299,7 @@ when checking user input.
 
 #### Chain config
 
+<!-- typecheck -->
 ```typescript
 import { shellDevnet } from "shell-sdk/provider";
 console.log(shellDevnet.id); // 1337
@@ -357,6 +359,7 @@ Use a local node with Shell RPC v2 enabled at `http://127.0.0.1:8545`.
 Replace the sample address with the account you want to inspect. If the
 account has no transactions, the example skips the receipt lookup.
 
+<!-- typecheck -->
 ```typescript
 import { createShellProvider } from "shell-sdk/provider";
 
@@ -497,6 +500,7 @@ console.log(fresh.getPublicKey().length, restored.getPublicKey().length); // 195
 
 #### `ShellSigner` class
 
+<!-- typecheck -->
 ```typescript
 import { ShellSigner } from "shell-sdk/signer";
 import { MlDsa65Adapter } from "shell-sdk/adapters";
@@ -700,6 +704,7 @@ addresses for this chain. Receipt polling defaults to 2 seconds and clamps
 custom `pollIntervalMs` values below 100ms to 100ms so clients do not spin on
 pending transactions.
 
+<!-- typecheck -->
 ```typescript
 import { readFile } from "node:fs/promises";
 import { createShellProvider, decryptKeystore } from "shell-sdk";
@@ -903,6 +908,7 @@ Plaintext layout after decryption: `[secret_key_bytes][public_key_bytes]`.
 
 **Examples:**
 
+<!-- typecheck -->
 ```typescript
 import { decryptKeystore, parseEncryptedKey } from "shell-sdk/keystore";
 import { readFileSync } from "fs";
@@ -925,6 +931,7 @@ console.log(signer.getAddress()); // 0x…
 
 ### Key generation → address → transfer → submit
 
+<!-- typecheck -->
 ```typescript
 import { MlDsa65Adapter } from "shell-sdk/adapters";
 import { createShellProvider, shellDevnet } from "shell-sdk/provider";
@@ -971,6 +978,7 @@ console.log("Transaction hash:", hash);
 
 ### Load from keystore and send
 
+<!-- typecheck -->
 ```typescript
 import { decryptKeystore } from "shell-sdk/keystore";
 import { createShellProvider, shellDevnet } from "shell-sdk/provider";
@@ -1046,6 +1054,7 @@ npm run test:e2e:testnet
 
 This is the recommended shape for a Chrome extension background worker: keep the decrypted signer only in memory, fetch the latest nonce from RPC, and use the stable root entrypoint for the common path.
 
+<!-- typecheck -->
 ```typescript
 import {
   createShellProvider, buildTransferTransaction, hashTransaction,
@@ -1083,6 +1092,7 @@ to look up. The provider defaults to a local node at `http://127.0.0.1:8545`.
 Pass `{ rpcHttpUrl }` to `createShellProvider` to use another endpoint.
 Delegate signing to an injected wallet or background bridge.
 
+<!-- typecheck -->
 ```typescript
 import { createShellProvider, normalizeShellAddress } from "shell-sdk";
 
@@ -1106,6 +1116,7 @@ to retain, load a securely persisted replacement key and keep the original accou
 address alongside it before rotating. Use a node compatible with this SDK's
 signing version and submit no concurrent transactions from the account.
 
+<!-- typecheck -->
 ```typescript
 import { readFile } from "node:fs/promises";
 import { MlDsa65Adapter, ShellSigner, createShellProvider, decryptKeystore,
@@ -1181,6 +1192,7 @@ A wrong password can cause `decryptKeystore` to reject without the word
 `mismatch`. Handle the rejection directly. This example preserves the original
 error as `cause` for diagnostics. Show users only the outer message.
 
+<!-- typecheck -->
 ```typescript
 import { decryptKeystore } from "shell-sdk/keystore";
 
@@ -1374,6 +1386,7 @@ original ABI declaration. Bare names with ambiguous parameter counts reject;
 reads with a unique parameter count retain the selected declaration for decoding.
 This helper support is in the unreleased source.
 
+<!-- typecheck -->
 ```typescript
 import { encodeFunctionData, decodeFunctionResult } from "shell-sdk";
 import { parseAbi } from "viem";
