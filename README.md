@@ -437,33 +437,44 @@ interface SignerAdapter {
 | `MlDsa65Adapter` | ML-DSA-65 (FIPS 204); also used as Dilithium3 stand-in | pk: 1952 B, sk: 4032 B |
 | `SlhDsaAdapter` | SLH-DSA-SHA2-256f (FIPS 205) | pk: 64 B, sk: 128 B |
 
-Both adapters expose the same API:
+Both adapters support generating a fresh key pair or loading an existing one.
+These examples use temporary keys and print only public key lengths.
 
 ```typescript
-// Generate a fresh key pair (optionally from a deterministic seed)
-const adapter = MlDsa65Adapter.generate();
-const adapter = MlDsa65Adapter.generate(seed /* Uint8Array(32) */);
+import { MlDsa65Adapter, generateMlDsa65KeyPair } from "shell-sdk/adapters";
 
-// Load from an existing key pair (e.g. from a keystore)
-const adapter = MlDsa65Adapter.fromKeyPair(publicKey, secretKey);
+const fresh = MlDsa65Adapter.generate();
+
+// Use a separate key pair to demonstrate loading an existing key.
+const pair = generateMlDsa65KeyPair();
+const restored = MlDsa65Adapter.fromKeyPair(pair.publicKey, pair.secretKey);
+console.log(fresh.getPublicKey().length, restored.getPublicKey().length); // 1952 1952
 ```
 
 #### Key-pair generators
 
+Each generator returns `{ publicKey, secretKey }`. The generators and the
+corresponding adapters' `generate` methods use random seeds by default.
+For deterministic generation, pass a `Uint8Array` seed of 32 bytes for
+ML-DSA-65 or 96 bytes for SLH-DSA-SHA2-256f.
+
 ```typescript
 import { generateMlDsa65KeyPair, generateSlhDsaKeyPair } from "shell-sdk/adapters";
 
-const { publicKey, secretKey } = generateMlDsa65KeyPair();
-const { publicKey, secretKey } = generateSlhDsaKeyPair(seed /* Uint8Array(96) */);
+const mlDsa = generateMlDsa65KeyPair();
+const slhDsa = generateSlhDsaKeyPair();
+console.log(mlDsa.publicKey.length, slhDsa.publicKey.length); // 1952 64
 ```
 
 #### `generateAdapter` / `adapterFromKeyPair`
 
 ```typescript
-import { generateAdapter, adapterFromKeyPair } from "shell-sdk/adapters";
+import { generateAdapter, adapterFromKeyPair, generateSlhDsaKeyPair } from "shell-sdk/adapters";
 
-const adapter = generateAdapter("MlDsa65");
-const adapter = adapterFromKeyPair("SphincsSha2256f", pk, sk);
+const fresh = generateAdapter("MlDsa65");
+const pair = generateSlhDsaKeyPair();
+const restored = adapterFromKeyPair("SphincsSha2256f", pair.publicKey, pair.secretKey);
+console.log(fresh.getPublicKey().length, restored.getPublicKey().length); // 1952 64
 ```
 
 #### `ShellSigner` class
