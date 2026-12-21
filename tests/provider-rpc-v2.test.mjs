@@ -156,6 +156,25 @@ for (const method of [
   });
 }
 
+test('isSponsored rejects malformed hashes locally and forwards unknown hashes unchanged', async () => {
+  const calls = [];
+  const result = { found: false, sponsored: false, location: null };
+  globalThis.fetch = async (_url, init) => {
+    const { id, method, params } = JSON.parse(init.body);
+    calls.push({ method, params });
+    return rpc({ jsonrpc: '2.0', id, result });
+  };
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const hash = '0x' + 'aB'.repeat(32);
+  for (const invalid of [null, hash.slice(2), '0x1234', '0x' + 'gg'.repeat(32), [hash]]) {
+    await assert.rejects(provider.isSponsored(invalid), /txHash must be a valid 32-byte hash/);
+  }
+  assert.deepEqual(calls, []);
+
+  assert.deepEqual(await provider.isSponsored(hash), result);
+  assert.deepEqual(calls, [{ method: 'shell_isSponsored', params: [hash] }]);
+});
+
 test('pagination rejects invalid page numbers and limits before RPC', async () => {
   globalThis.fetch = async () => assert.fail('unexpected RPC request');
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });

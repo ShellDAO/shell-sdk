@@ -815,18 +815,19 @@ export class ShellProvider {
    * Calls `shell_isSponsored`. Returns `{ found: false, … }` for unknown hashes
    * without throwing.
    *
-   * @param txHash - Transaction hash to query (`0x`-prefixed).
+   * @param txHash - Transaction hash to query (`0x` followed by 64 hex digits).
    * @returns Sponsorship details including found status, paymaster address, and inner call count.
    *
    * @example
    * ```typescript
-   * const result = await provider.isSponsored("0xabcd…");
+   * const result = await provider.isSponsored("0x" + "ab".repeat(32));
    * if (result.found && result.sponsored) {
    *   console.log("gas paid by", result.paymaster);
    * }
    * ```
    */
   async isSponsored(txHash: string): Promise<ShellIsSponsoredResult> {
+    validateHash(txHash, "txHash");
     return this.request("shell_isSponsored", [txHash]);
   }
 
