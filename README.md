@@ -139,24 +139,39 @@ network signing format before sending transactions.
 
 Shell PQ-HD v1 normalizes recovery phrases with NFKD, lowercase and single
 spaces. BIP-39 passphrases use NFKD while preserving their case and spaces.
-After securely collecting `recoveryPhrase` and `passphrase`, derive an account:
+Pass the securely collected recovery phrase and passphrase to this function.
+Use an empty string for the passphrase only if the wallet was created without one.
 
-```ts
-import { deriveAccount, mnemonicToSeed, mnemonicToSeedLegacy } from "shell-sdk";
+<!-- typecheck -->
+```typescript
+import { deriveAccount, mnemonicToSeed } from "shell-sdk";
 
-const seed = mnemonicToSeed(recoveryPhrase, passphrase);
-const account = deriveAccount(seed, "ml-dsa-65", 0, 0, 0);
-seed.fill(0);
+export function recoverAccount(recoveryPhrase: string, passphrase: string) {
+  const seed = mnemonicToSeed(recoveryPhrase, passphrase);
+  try {
+    return deriveAccount(seed, "ml-dsa-65", 0, 0, 0);
+  } finally {
+    seed.fill(0);
+  }
+}
 ```
 
 SDK 0.14.0-rc.2 and earlier retained boundary spaces in recovery phrases and
 did not normalize Unicode passphrases. If those inputs created an existing
 wallet, recover its previous address with the original input strings:
 
-```ts
-const previousSeed = mnemonicToSeedLegacy(originalPhrase, originalPassphrase);
-const previousAccount = deriveAccount(previousSeed, "ml-dsa-65", 0, 0, 0);
-previousSeed.fill(0);
+<!-- typecheck -->
+```typescript
+import { deriveAccount, mnemonicToSeedLegacy } from "shell-sdk";
+
+export function recoverLegacyAccount(originalPhrase: string, originalPassphrase: string) {
+  const seed = mnemonicToSeedLegacy(originalPhrase, originalPassphrase);
+  try {
+    return deriveAccount(seed, "ml-dsa-65", 0, 0, 0);
+  } finally {
+    seed.fill(0);
+  }
+}
 ```
 
 Match the known wallet address before using the recovered account. This
