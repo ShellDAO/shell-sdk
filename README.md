@@ -504,7 +504,7 @@ const signer = new ShellSigner("MlDsa65", MlDsa65Adapter.generate());
 | Field | Type | Description |
 |---|---|---|
 | `tx` | `ShellTransactionRequest` | The unsigned transaction |
-| `txHash` | `Uint8Array` | RLP-encoded hash to sign |
+| `txHash?` | `Uint8Array` | Signing hash. Omit it to let the signer compute the transaction or AA bundle hash. |
 | `includePublicKey?` | `boolean` | Embed `sender_pubkey` until the sender key is registered on-chain |
 
 #### Helper functions
@@ -607,18 +607,23 @@ const clearTx = buildClearValidationCodeTransaction({ chainId: 1337, nonce: 4 })
 
 #### `buildSignedTransaction`
 
-Assemble a `SignedShellTransaction` directly (use `ShellSigner.buildSignedTransaction` in practice):
+If you already have an ML-DSA-65 signature for a transfer, assemble the
+`SignedShellTransaction` with the same unsigned request and the corresponding
+public key. To sign and assemble in one step, use `ShellSigner.buildSignedTransaction` instead.
 
+<!-- typecheck -->
 ```typescript
+import type { AddressLike, ShellTransactionRequest } from "shell-sdk";
 import { buildSignedTransaction } from "shell-sdk/transactions";
 
-const signed = buildSignedTransaction({
-  from: "0x…",
-  tx,
-  signature: sigBytes,
-  signatureType: "MlDsa65",
-  senderPubkey: publicKey, // optional
-});
+export function assembleTransfer(
+  from: AddressLike,
+  tx: ShellTransactionRequest,
+  signature: Uint8Array,
+  senderPubkey: Uint8Array,
+) {
+  return buildSignedTransaction({ from, tx, signature, signatureType: "MlDsa65", senderPubkey });
+}
 ```
 
 #### `hashTransaction`
@@ -629,13 +634,18 @@ Compute the canonical shell-chain v0.27.5 signing hash as **BLAKE3** over the st
 
 For blob transactions (`tx_type === 3`), append `max_fee_per_blob_gas(8B BE)` and each 32-byte blob hash.
 
-```typescript
-import { buildTransferTransaction, hashTransaction } from "shell-sdk/transactions";
+For a transfer built with `buildTransferTransaction`, pass the signer's signature
+type to `hashTransaction`. You can also omit `txHash` and let the signer compute it.
 
-const tx     = buildTransferTransaction({ chainId: 1337, nonce: 0, to: "0x…", value: 1n });
-const txHash = hashTransaction(tx, signer.signatureType); // Uint8Array (32 bytes)
-const signed = await signer.buildSignedTransaction({ tx, txHash });
-// Or simply: await signer.buildSignedTransaction({ tx })
+<!-- typecheck -->
+```typescript
+import type { ShellSigner, ShellTransactionRequest } from "shell-sdk";
+import { hashTransaction } from "shell-sdk/transactions";
+
+export function signTransfer(signer: ShellSigner, tx: ShellTransactionRequest) {
+  const txHash = hashTransaction(tx, signer.signatureType);
+  return signer.buildSignedTransaction({ tx, txHash, includePublicKey: true });
+}
 ```
 
 ---
