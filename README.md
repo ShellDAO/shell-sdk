@@ -63,7 +63,7 @@
 - **Smart contract helpers** — compile Solidity, deploy Shell contracts, write transactions, read with `eth_call`, and wait for receipts
 - **Shell-specific RPC** — `shell_getPqPubkey`, `shell_sendTransaction`, RPC v2 snapshot/range/summary helpers, governance/status wrappers, and witness/STARK proof inspection
 - **Reward-aware history types** — block/address transaction summaries expose readable `shellType`, `rewardKind`, and STARK reward metadata (`rewardLayer`, `rewardSourceHash`, `originalSize`, `compressedSize`)
-- **Node introspection** — `getNodeInfo()` returns version, block height, peer count, and storage profile; `getWitness()` fetches raw PQ signatures for any block
+- **Node introspection** — `getNodeInfo()` returns version, block height, peer count, and storage profile; `getWitness()` fetches raw PQ signatures when the node has the witness bundle
 - **Encrypted keystore** — argon2id KDF + xchacha20-poly1305 cipher; compatible with the Shell CLI
 
 ---
@@ -351,7 +351,7 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `getBlockReceipts(block)` | `eth_getBlockReceipts` → `ShellRpcReceipt[]` |
 | `getNodeInfo()` | `shell_getNodeInfo` → `ShellNodeInfo` (version, block height, peer count) |
 | `getBlockWitnesses(blockNumberOrHash)` | `shell_getBlockWitnesses` → `ShellBlockWitnessesResult` or `null` for an unknown block |
-| `getWitness(blockNumberOrHash)` | `shell_getWitness` → `ShellWitnessBundle` or `null` if pruned |
+| `getWitness(blockNumberOrHash)` | `shell_getWitness` → `ShellWitnessBundle` or `null` if the block, store or bundle is unavailable |
 | `getStorageProfile()` | `shell_getStorageProfile` → canonical `ShellStorageProfile \| undefined` |
 
 **Read-only example**
@@ -422,6 +422,10 @@ if (result.verified === null) {
   console.log("Witness root verified", result.blockHash);
 }
 ```
+
+For `getWitness`, a `null` response means the bundle is unavailable. A stored
+bundle can still have a `null` root if the block header lacks one. Only
+`witness_root_verified === false` indicates a mismatch.
 
 **Protected validator RPC**
 

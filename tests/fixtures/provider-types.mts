@@ -29,3 +29,18 @@ export const unknownBlock: BlockWitnesses = null;
 export const emptyBlock: BlockWitnesses = {
   blockHash, witnessRoot: null, witnessCount: 0, witnesses: [],
 };
+
+type WitnessBundle = NonNullable<Awaited<ReturnType<ShellProvider['getWitness']>>>;
+export const rootlessBundle: WitnessBundle = {
+  block_hash: blockHash,
+  block_number: 0,
+  state_root: expectedRoot,
+  timestamp: 0,
+  witness_count: 0,
+  witnesses: [],
+  witness_root: null,
+  witness_root_verified: null,
+};
+export const mismatchedBundle: WitnessBundle = {
+  ...rootlessBundle, witness_root: expectedRoot, witness_root_verified: false,
+};

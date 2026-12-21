@@ -14,6 +14,10 @@
 - Check the result of `getBlockWitnesses` for `null` before reading its fields.
   An unknown block returns `null`. A known block without a stored bundle
   returns an object with an empty witness list when the store is available.
+- Handle `null` as well as an omitted `witness_root` in `ShellWitnessBundle`.
+  When the block header lacks a witness root, the node returns `null` for
+  both `witness_root` and `witness_root_verified`. The type also exposes the
+  header fields `state_root` and `timestamp`.
 
 ## [0.14.0-rc.3] — 2026-10-23
 
