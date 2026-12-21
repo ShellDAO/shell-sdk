@@ -64,6 +64,21 @@ test('formatShellRpcTxType labels starkReward correctly', () => {
   assert.equal(formatShellRpcTxType({ shellType: 'transfer' }), 'Transfer');
 });
 
+test('formatShellRpcTxType recognizes block rewards without Shell metadata', () => {
+  assert.equal(root.formatShellRpcTxType({ type: '0x80' }), 'Block Reward');
+  assert.equal(root.formatShellRpcTxType({ type: '0x80', to: null }), 'Block Reward');
+});
+
+test('formatShellRpcTxType recognizes STARK rewards even with proof input', () => {
+  assert.equal(root.formatShellRpcTxType({ type: '0x81', input: '0x01' }), 'STARK Reward');
+  assert.equal(root.formatShellRpcTxType({ type: '0x81', hasInput: true }), 'STARK Reward');
+});
+
+test('formatShellRpcTxType prefers explicit metadata to reward type codes', () => {
+  assert.equal(root.formatShellRpcTxType({ type: '0x80', rewardKind: 'starkReward' }), 'STARK Reward');
+  assert.equal(root.formatShellRpcTxType({ type: '0x81', shellType: 'transfer' }), 'Transfer');
+});
+
 test('ShellRpcTransaction accepts decodedInput field (v0.22+ fixture)', () => {
   /** @type {import('shell-sdk').ShellRpcTransaction} */
   const settlementTx = {

@@ -408,9 +408,10 @@ export function formatShellRpcTxType(tx: {
   if (shellType === "transfer") return "Transfer";
   if (shellType) return "System";
   if (tx.type === "0x7e") return "AA Batch";
+  if (tx.type === "0x80") return "Block Reward";
+  if (tx.type === "0x81") return "STARK Reward";
   if (tx.to === null) return "Contract Create";
   if (tx.hasInput || (tx.input && tx.input !== "0x")) return "Contract Call";
-  if (tx.type === "0x80") return "System";
   if (
     tx.type == null &&
     tx.to === undefined &&
