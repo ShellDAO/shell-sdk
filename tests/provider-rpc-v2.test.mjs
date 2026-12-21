@@ -478,6 +478,32 @@ test('block lookups enforce u64 bounds without rounding hex quantities', async (
   ]);
 });
 
+for (const [method, rpcMethod] of [
+  ['getBlockReceipts', 'eth_getBlockReceipts'],
+  ['getWitness', 'shell_getWitness'],
+  ['getBlockWitnesses', 'shell_getBlockWitnesses'],
+  ['verifyWitnessRoot', 'shell_verifyWitnessRoot'],
+]) {
+  test(`${method} accepts block hashes, quantities and tags and rejects invalid identifiers before RPC`, async () => {
+    const calls = [];
+    globalThis.fetch = async (_url, init) => {
+      const { id, method, params } = JSON.parse(init.body);
+      calls.push([method, params]);
+      return rpc({ jsonrpc: '2.0', id, result: null });
+    };
+    const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+    const hash = '0x00' + 'aB'.repeat(31);
+    for (const invalid of ['0x01', '0x10000000000000000', hash.slice(0, -1), hash.slice(0, -1) + 'g', ['latest'], null, 42]) {
+      await assert.rejects(provider[method](invalid), /block must be/);
+    }
+    assert.deepEqual(calls, []);
+
+    const valid = [hash, '0x0', '0xffffffffffffffff', 'latest', 'earliest', 'pending', 'safe', 'finalized'];
+    for (const block of valid) await provider[method](block);
+    assert.deepEqual(calls, valid.map((block) => [rpcMethod, [block]]));
+  });
+}
+
 test('block number parameters accept finality tags supported by shell-chain RPC', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
