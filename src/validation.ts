@@ -57,7 +57,7 @@ export function validateAddress(address: string | null, fieldName: string): void
  * @throws {Error} If the value is not a 32-byte hex hash.
  */
 export function validateHash(hash: string, fieldName: string): void {
-  if (!/^0x[0-9a-fA-F]{64}$/.test(hash)) {
+  if (typeof hash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(hash)) {
     throw new Error(`${fieldName} must be a valid 32-byte hash (0x + 64 hex chars), got ${hash}`);
   }
 }
