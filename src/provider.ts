@@ -68,7 +68,7 @@ import type {
 import { validateAddress, validateHash, validateNonNegativeInteger, validateRpcUrl } from "./validation.js";
 import { blake3 } from "@noble/hashes/blake3";
 import { hashTransaction, hashBatchTransaction, AA_BUNDLE_TX_TYPE } from "./transactions.js";
-import { shellAddressToBytes } from "./address.js";
+import { isShellAddress, shellAddressToBytes } from "./address.js";
 
 const TRANSACTION_ID_DOMAIN = new TextEncoder().encode("PQTX_IDENTITY_V1");
 
@@ -227,6 +227,13 @@ export interface ShellChainConfig {
 export type ShellPublicClient = PublicClient;
 
 export type ShellBlockRangeBound = number | `0x${string}`;
+
+function validateHistoryAddress(address: string): void {
+  // The node requires a lowercase prefix even when the hex digits use mixed case.
+  if (typeof address !== "string" || !address.startsWith("0x") || !isShellAddress(address)) {
+    throw new Error("address must be a valid Shell address (0x + 64 hex chars)");
+  }
+}
 
 // Address history returns hex bounds but accepts JSON integers on subsequent requests.
 function historyBlockBound(value: ShellBlockRangeBound | undefined, fieldName: string): number | null {
@@ -415,6 +422,7 @@ export class ShellProvider {
       limit?: number;
     } = {},
   ): Promise<ShellTxByAddressPage> {
+    validateHistoryAddress(address);
     return this.request("shell_getTransactionsByAddress", [
       address,
       historyBlockBound(options.fromBlock, "fromBlock"),
@@ -434,6 +442,7 @@ export class ShellProvider {
     address: string,
     options: ShellTxByAddressV2Options = {},
   ): Promise<ShellTxByAddressV2Page> {
+    validateHistoryAddress(address);
     // A caller may reuse the options object while the V2 request is in flight.
     const { fromBlock, toBlock, cursor = null, limit, direction, detail, includeTotal } = options;
     try {
