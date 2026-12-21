@@ -129,7 +129,14 @@ test('address history sends pinned hex block bounds as integers for both RPC ver
   assert.equal(calls[2].params[1].toBlock, 42);
 });
 
-for (const method of ['getTransactionsByAddress', 'getTransactionsByAddressV2']) {
+for (const method of [
+  'getTransactionsByAddress',
+  'getTransactionsByAddressV2',
+  'getPqPubkey',
+  'getAddressSummary',
+  'getValidatorStatus',
+  'getPaymasterPolicy',
+]) {
   test(`${method} validates the address before RPC and preserves mixed-case hex`, async () => {
     const addresses = [];
     globalThis.fetch = async (_url, init) => {
@@ -496,7 +503,7 @@ test('v0.25 mutating RPC wrappers validate inputs before sending', async () => {
   );
   await assert.rejects(
     () => provider.getAddressSummary('0x1234'),
-    /address must be null or a valid Shell address/,
+    /address must be a valid Shell address/,
   );
   await assert.rejects(
     () => provider.getShellBlockByHash('0x1234', 'summary'),
