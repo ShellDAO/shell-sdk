@@ -50,8 +50,15 @@ Arguments (JSON arrays, e.g. ["7n"] for a bigint):
 `;
 }
 
+function validateHelpFlag(token: string | undefined, next: string | undefined) {
+  if (token?.startsWith("--help=") || (token === "--help" && next !== undefined && !next.startsWith("--"))) {
+    throw new Error("--help does not take a value. Use --help alone to show usage.");
+  }
+}
+
 function parseOptions(argv: string[]): { command: string | undefined; options: CliOptions } {
   const [namespace, command, ...rest] = argv;
+  validateHelpFlag(namespace, command);
   if (!namespace || namespace === "help" || namespace === "--help") {
     return { command: undefined, options: {} };
   }
@@ -59,6 +66,7 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
     throw new Error("expected 'contract' before the subcommand. Use shell-sdk contract <command> [options]");
   }
 
+  validateHelpFlag(command, rest[0]);
   const options: CliOptions = {};
   for (let index = 0; index < rest.length; index += 1) {
     const token = rest[index];
@@ -71,9 +79,7 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
     if (key.startsWith("pqvm=") || (key === "pqvm" && hasValue)) {
       throw new Error("--pqvm does not take a value. Use --pqvm alone to select PQVM.");
     }
-    if (key.startsWith("help=") || (key === "help" && hasValue)) {
-      throw new Error("--help does not take a value. Use --help alone to show usage.");
-    }
+    validateHelpFlag(token, next);
     const equals = key.indexOf("=");
     if (equals !== -1) {
       throw new Error(`use --${key.slice(0, equals)} <value> with a space instead of '='`);

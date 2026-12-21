@@ -33,24 +33,25 @@ test('cli rejects a bare subcommand before checking contract options', () => {
   assert.doesNotMatch(result.stderr, /missing --source/);
 });
 
-test('cli still accepts top-level help without a contract command', () => {
-  for (const args of [[], ['help'], ['--help']]) {
+test('cli accepts help without a contract subcommand', () => {
+  for (const args of [[], ['help'], ['--help'], ['contract', '--help']]) {
     const result = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /shell-sdk contract <command>/);
   }
 });
 
-for (const flags of [['--help', 'false'], ['--help=false']]) {
-  test(`contract compile rejects ${flags.join(' ')} without reporting success`, () => {
-    const result = spawnSync(process.execPath, [
-      CLI, 'contract', 'compile', ...flags,
-    ], { encoding: 'utf8', env: {} });
+for (const prefix of [[], ['contract'], ['contract', 'compile']]) {
+  for (const flags of [['--help', 'false'], ['--help=false']]) {
+    const args = [...prefix, ...flags];
+    test(`shell-sdk ${args.join(' ')} rejects a value on the help flag`, () => {
+      const result = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: {} });
 
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /--help does not take a value/);
-    assert.equal(result.stdout, '');
-  });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /--help does not take a value/);
+      assert.equal(result.stdout, '');
+    });
+  }
 }
 
 test('contract compile --help leaves an existing artifact untouched', async (t) => {
