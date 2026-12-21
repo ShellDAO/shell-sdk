@@ -228,7 +228,7 @@ export type ShellPublicClient = PublicClient;
 
 export type ShellBlockRangeBound = number | `0x${string}`;
 
-function validateHistoryAddress(address: string): void {
+function validateLookupAddress(address: string): void {
   // The node requires a lowercase prefix even when the hex digits use mixed case.
   if (typeof address !== "string" || !address.startsWith("0x") || !isShellAddress(address)) {
     throw new Error("address must be a valid Shell address (0x + 64 hex chars)");
@@ -367,6 +367,7 @@ export class ShellProvider {
    * @returns Hex-encoded public key string, or `null` if unknown.
    */
   async getPqPubkey(address: string): Promise<string | null> {
+    validateLookupAddress(address);
     return this.request("shell_getPqPubkey", [address]);
   }
 
@@ -422,7 +423,7 @@ export class ShellProvider {
       limit?: number;
     } = {},
   ): Promise<ShellTxByAddressPage> {
-    validateHistoryAddress(address);
+    validateLookupAddress(address);
     return this.request("shell_getTransactionsByAddress", [
       address,
       historyBlockBound(options.fromBlock, "fromBlock"),
@@ -442,7 +443,7 @@ export class ShellProvider {
     address: string,
     options: ShellTxByAddressV2Options = {},
   ): Promise<ShellTxByAddressV2Page> {
-    validateHistoryAddress(address);
+    validateLookupAddress(address);
     // A caller may reuse the options object while the V2 request is in flight.
     const { fromBlock, toBlock, cursor = null, limit, direction, detail, includeTotal } = options;
     try {
@@ -549,7 +550,7 @@ export class ShellProvider {
     address: string,
     options: ShellAddressSummaryOptions = {},
   ): Promise<ShellAddressSummary> {
-    validateAddress(address, "address");
+    validateLookupAddress(address);
     return this.request("shell_getAddressSummary", [
       address,
       {
@@ -578,7 +579,7 @@ export class ShellProvider {
   }
 
   async getValidatorStatus(address: string): Promise<ShellValidatorStatus> {
-    validateAddress(address, "address");
+    validateLookupAddress(address);
     return this.request("shell_getValidatorStatus", [address]);
   }
 
@@ -804,6 +805,7 @@ export class ShellProvider {
    * @returns Paymaster policy object.
    */
   async getPaymasterPolicy(address: string): Promise<ShellPaymasterPolicy> {
+    validateLookupAddress(address);
     return this.request("shell_getPaymasterPolicy", [address]);
   }
 
