@@ -129,6 +129,26 @@ test('address history sends pinned hex block bounds as integers for both RPC ver
   assert.equal(calls[2].params[1].toBlock, 42);
 });
 
+for (const method of ['getTransactionsByAddress', 'getTransactionsByAddressV2']) {
+  test(`${method} validates the address before RPC and preserves mixed-case hex`, async () => {
+    const addresses = [];
+    globalThis.fetch = async (_url, init) => {
+      const { id, params } = JSON.parse(init.body);
+      addresses.push(params[0]);
+      return rpc({ jsonrpc: '2.0', id, result: {} });
+    };
+    const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+    const hex = 'aB'.repeat(32);
+    for (const invalid of [null, hex, '0X' + hex, '0x' + '11'.repeat(20), '0x' + 'gg'.repeat(32)]) {
+      await assert.rejects(provider[method](invalid), /valid Shell address/);
+    }
+    assert.deepEqual(addresses, []);
+
+    await provider[method]('0x' + hex);
+    assert.deepEqual(addresses, ['0x' + hex]);
+  });
+}
+
 test('pagination rejects invalid page numbers and limits before RPC', async () => {
   globalThis.fetch = async () => assert.fail('unexpected RPC request');
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
