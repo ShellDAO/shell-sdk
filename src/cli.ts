@@ -201,9 +201,10 @@ async function deployCommand(options: CliOptions) {
   const constructorArgs = parseJsonArgs(options);
   const chainId = numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337"));
   const gasLimit = numberOption(options, "gas-limit", 1_500_000);
+  const artifactPath = stringOption(options, "artifact");
   const provider = providerFromOptions(options);
   const signer = await loadSigner(options);
-  const artifact = await loadContractArtifact(stringOption(options, "artifact"));
+  const artifact = await loadContractArtifact(artifactPath);
   const result = await deployContract({
     provider,
     signer,
@@ -217,19 +218,28 @@ async function deployCommand(options: CliOptions) {
   console.log(JSON.stringify(result));
 }
 
+function contractCallOptions(options: CliOptions) {
+  return {
+    artifactPath: stringOption(options, "artifact"),
+    address: stringOption(options, "address"),
+    functionName: stringOption(options, "function"),
+  };
+}
+
 async function writeCommand(options: CliOptions, args = parseJsonArgs(options)) {
   const chainId = numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337"));
   const gasLimit = numberOption(options, "gas-limit", 120_000);
+  const { artifactPath, address, functionName } = contractCallOptions(options);
   const provider = providerFromOptions(options);
   const signer = await loadSigner(options);
-  const artifact = await loadContractArtifact(stringOption(options, "artifact"));
+  const artifact = await loadContractArtifact(artifactPath);
   const result = await writeContract({
     provider,
     signer,
     chainId,
-    address: stringOption(options, "address"),
+    address,
     abi: artifact.abi,
-    functionName: stringOption(options, "function"),
+    functionName,
     args,
     gasLimit,
     wait: true,
@@ -238,13 +248,14 @@ async function writeCommand(options: CliOptions, args = parseJsonArgs(options)) 
 }
 
 async function readCommand(options: CliOptions, args = parseJsonArgs(options)) {
+  const { artifactPath, address, functionName } = contractCallOptions(options);
   const provider = providerFromOptions(options);
-  const artifact = await loadContractArtifact(stringOption(options, "artifact"));
+  const artifact = await loadContractArtifact(artifactPath);
   const result = await readContract({
     provider,
-    address: stringOption(options, "address"),
+    address,
     abi: artifact.abi,
-    functionName: stringOption(options, "function"),
+    functionName,
     args,
   });
   console.log(JSON.stringify(result, (_key, value) => typeof value === "bigint" ? value.toString() : value));

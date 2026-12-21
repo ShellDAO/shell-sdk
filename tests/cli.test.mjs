@@ -237,6 +237,25 @@ test('inline option errors omit the supplied value', () => {
   assert.doesNotMatch(result.stderr, /example/);
 });
 
+for (const command of ['deploy', 'write', 'read']) {
+  const flags = { '--artifact': 'missing.json' };
+  if (command !== 'deploy') {
+    flags['--address'] = '0x' + '11'.repeat(32);
+    flags['--function'] = 'count';
+  }
+
+  for (const missing of Object.keys(flags)) {
+    test(`contract ${command} reports missing ${missing} before loading files or credentials`, () => {
+      const args = Object.entries(flags).filter(([key]) => key !== missing).flat();
+      const result = spawnSync(process.execPath, [CLI, 'contract', command, ...args], {
+        encoding: 'utf8', env: {},
+      });
+      assert.equal(result.status, 1);
+      assert.equal(result.stderr.trim(), `missing ${missing}`);
+    });
+  }
+}
+
 test('contract deploy validates constructor arguments before requesting credentials', () => {
   const run = (args) => spawnSync(process.execPath, [
     CLI, 'contract', 'deploy', '--artifact', 'missing.json', '--args', args,
@@ -259,7 +278,9 @@ test('contract deploy validates constructor arguments before requesting credenti
 for (const command of ['deploy', 'write']) {
   test(`contract ${command} validates chain ID and gas limit before requesting credentials`, () => {
     const run = (...flags) => spawnSync(process.execPath, [
-      CLI, 'contract', command, '--artifact', 'missing.json', ...flags,
+      CLI, 'contract', command, '--artifact', 'missing.json',
+      ...(command === 'write' ? ['--address', '0x' + '11'.repeat(32), '--function', 'count'] : []),
+      ...flags,
     ], { encoding: 'utf8', env: { SHELL_CHAIN_ID: '0' } });
 
     for (const result of [run(), run('--chain-id', 'invalid')]) {
