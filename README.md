@@ -530,57 +530,72 @@ const signer = new ShellSigner("MlDsa65", MlDsa65Adapter.generate());
 
 #### `buildTransferTransaction`
 
-Build a SHELL token transfer (type-2 EIP-1559 transaction):
+The next four examples build unsigned requests offline. They use sample
+nonces, a sample recipient and a sample code hash. Replace those values
+before signing.
+
+Build a type-2 SHELL transfer for 1.5 SHELL.
 
 ```typescript
-import { buildTransferTransaction, hashTransaction } from "shell-sdk/transactions";
+import { buildTransferTransaction } from "shell-sdk/transactions";
 import { parseEther } from "viem";
 
 const tx = buildTransferTransaction({
   chainId: 1337,
   nonce: 0,
-  to: "0x…",
+  to: `0x${"11".repeat(32)}`,
   value: parseEther("1.5"),
 });
 ```
 
 #### `buildSystemTransaction`
 
-Low-level builder for any call to the AccountManager system contract:
+Pass encoded calldata to build a request for the AccountManager system contract.
 
 ```typescript
+import { encodeClearValidationCodeCalldata } from "shell-sdk/system-contracts";
+import { buildSystemTransaction } from "shell-sdk/transactions";
+
 const tx = buildSystemTransaction({
   chainId: 1337,
   nonce: 1,
-  data: "0xdeadbeef…",
+  data: encodeClearValidationCodeCalldata(),
 });
 ```
 
 #### `buildRotateKeyTransaction`
 
-Rotate the signing key for the sender's account:
+Pass the raw public key bytes of the replacement ML-DSA-65 key.
 
 ```typescript
-import { buildRotateKeyTransaction, hashTransaction } from "shell-sdk/transactions";
+import { SIGNATURE_TYPE_IDS } from "shell-sdk/signer";
+import { buildRotateKeyTransaction } from "shell-sdk/transactions";
 
-const tx = buildRotateKeyTransaction({
-  chainId: 1337,
-  nonce: 2,
-  publicKey: newAdapter.getPublicKey(),
-  algorithmId: 1, // MlDsa65
-});
+export function buildRotation(newPublicKey: Uint8Array) {
+  return buildRotateKeyTransaction({
+    chainId: 1337,
+    nonce: 2,
+    publicKey: newPublicKey,
+    algorithmId: SIGNATURE_TYPE_IDS.MlDsa65,
+  });
+}
 ```
 
 #### `buildSetValidationCodeTransaction` / `buildClearValidationCodeTransaction`
 
 ```typescript
-const tx = buildSetValidationCodeTransaction({
+import {
+  buildSetValidationCodeTransaction,
+  buildClearValidationCodeTransaction,
+} from "shell-sdk/transactions";
+
+const setTx = buildSetValidationCodeTransaction({
   chainId: 1337,
   nonce: 3,
-  codeHash: "0xabc123…", // bytes32 hash of custom validation contract
+  codeHash: `0x${"ab".repeat(32)}`, // bytes32 hash of custom validation contract
 });
 
-const tx = buildClearValidationCodeTransaction({ chainId: 1337, nonce: 4 });
+const clearTx = buildClearValidationCodeTransaction({ chainId: 1337, nonce: 4 });
 ```
 
 #### `buildSignedTransaction`
