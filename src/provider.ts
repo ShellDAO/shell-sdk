@@ -780,7 +780,8 @@ export class ShellProvider {
   /**
    * Estimate gas for a native AA batch transaction.
    *
-   * Calls `shell_estimateBatch`.
+   * Calls `shell_estimateBatch`. Omit `gas_limit` to simulate an inner call.
+   * The example supplies a fixed limit, so the node skips simulation.
    *
    * @param request - Batch estimate request with inner calls and optional paymaster.
    * @returns Gas estimates including `total_gas`, `per_inner`, and breakdown fields.
@@ -788,9 +789,9 @@ export class ShellProvider {
    * @example
    * ```typescript
    * const estimate = await provider.estimateBatch({
-   *   inner_calls: [{ to: "0x…", value: "0x0", gas_limit: "0x5208" }],
+   *   inner_calls: [{ to: "0x" + "ab".repeat(32), value: "0x0", gas_limit: "0x5208" }],
    * });
-   * const totalGas = parseInt(estimate.total_gas, 16);
+   * const totalGas = BigInt(estimate.total_gas); // 42000n including outer gas
    * ```
    */
   async estimateBatch(request: ShellEstimateBatchRequest): Promise<ShellEstimateBatchResult> {
