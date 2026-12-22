@@ -9,8 +9,8 @@
  * import { createShellProvider } from "shell-sdk/provider";
  *
  * const provider = createShellProvider();
- * const block    = await provider.client.getBlockNumber();
- * const hash     = await provider.sendTransaction(signedTx);
+ * const block = await provider.client.getBlockNumber();
+ * const node = await provider.getNodeInfo();
  * ```
  *
  * @module provider
@@ -788,6 +788,9 @@ export class ShellProvider {
    *
    * @example
    * ```typescript
+   * import { createShellProvider } from "shell-sdk/provider";
+   *
+   * const provider = createShellProvider();
    * const estimate = await provider.estimateBatch({
    *   inner_calls: [{ to: "0x" + "ab".repeat(32), value: "0x0", gas_limit: "0x5208" }],
    * });
@@ -841,6 +844,9 @@ export class ShellProvider {
    *
    * @example
    * ```typescript
+   * import { createShellProvider } from "shell-sdk/provider";
+   *
+   * const provider = createShellProvider();
    * const result = await provider.isSponsored("0x" + "ab".repeat(32));
    * if (result.found && result.sponsored) {
    *   console.log("Paymaster", result.paymaster, "Location", result.location);
@@ -874,6 +880,8 @@ export class ShellProvider {
  *
  * @example
  * ```typescript
+ * import { createShellPublicClient } from "shell-sdk/provider";
+ *
  * const client = createShellPublicClient();
  * const blockNumber = await client.getBlockNumber();
  * ```
@@ -913,6 +921,8 @@ export function createShellPublicClient(
  *
  * @example
  * ```typescript
+ * import { createShellWsClient } from "shell-sdk/provider";
+ *
  * const wsClient = createShellWsClient();
  * const unwatch = wsClient.watchBlocks({ onBlock: (block) => console.log(block.number) });
  * ```

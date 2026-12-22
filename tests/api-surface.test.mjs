@@ -46,23 +46,29 @@ test('root type declarations re-export provider public types', async () => {
   assert.match(declarations, /type ShellPublicClient/);
 });
 
-test('TypeScript checks public provider types, API fixtures and README examples', async (t) => {
+test('TypeScript checks public API fixtures, README examples and provider JSDoc', async (t) => {
   // Keep each marked example in its own module inside the package for self-referencing imports.
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
-  const dir = await mkdtemp(fileURLToPath(new URL('./readme-', import.meta.url)));
+  const provider = await readFile(new URL('../dist/provider.d.ts', import.meta.url), 'utf8');
+  const dir = await mkdtemp(fileURLToPath(new URL('./examples-', import.meta.url)));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const examples = [];
-  for (const marker of readme.matchAll(/<!-- typecheck -->/g)) {
-    const section = readme.slice(marker.index + marker[0].length);
-    const block = section.match(/^\s*```typescript\r?\n([\s\S]*?)\r?\n```/);
-    assert.ok(block, 'expected a TypeScript block after each typecheck marker');
-    const line = readme.slice(0, marker.index).split('\n').length;
-    const file = join(dir, `README-L${line}.mts`);
-    await writeFile(file, block[1]);
-    examples.push(file);
+  for (const { name, source, marker } of [
+    { name: 'README', source: readme, marker: /<!-- typecheck -->/g },
+    { name: 'provider', source: provider.replace(/^[ \t]*\* ?/gm, ''), marker: /@example\b/g },
+  ]) {
+    const matches = [...source.matchAll(marker)];
+    assert.ok(matches.length > 0, `expected standalone TypeScript examples in ${name}`);
+    for (const match of matches) {
+      const line = source.slice(0, match.index).split('\n').length;
+      const section = source.slice(match.index + match[0].length);
+      const block = section.match(/^\s*```typescript\r?\n([\s\S]*?)\r?\n```/);
+      assert.ok(block, `expected a TypeScript block at ${name} line ${line}`);
+      const file = join(dir, `${name}-L${line}.mts`);
+      await writeFile(file, block[1]);
+      examples.push(file);
+    }
   }
-
-  assert.ok(examples.length > 0, 'expected standalone TypeScript examples in README.md');
 
   const result = spawnSync(process.execPath, [
     fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
