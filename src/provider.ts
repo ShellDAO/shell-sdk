@@ -831,8 +831,9 @@ export class ShellProvider {
   /**
    * Check whether a transaction is sponsored by a paymaster.
    *
-   * Calls `shell_isSponsored`. Returns `{ found: false, … }` for unknown hashes
-   * without throwing.
+   * Calls `shell_isSponsored` for pending and included transactions. An unknown
+   * hash returns `found: false`. A pending bundle can report `sponsored: true`
+   * before execution, so the flag does not confirm payment.
    *
    * @param txHash - Transaction hash to query (`0x` followed by 64 hex digits).
    * @returns Sponsorship details including found status, paymaster address, and inner call count.
@@ -841,7 +842,7 @@ export class ShellProvider {
    * ```typescript
    * const result = await provider.isSponsored("0x" + "ab".repeat(32));
    * if (result.found && result.sponsored) {
-   *   console.log("gas paid by", result.paymaster);
+   *   console.log("Paymaster", result.paymaster, "Location", result.location);
    * }
    * ```
    */

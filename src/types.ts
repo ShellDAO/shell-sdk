@@ -558,13 +558,13 @@ export interface ShellPaymasterPolicy {
 export interface ShellIsSponsoredResult {
   /** `true` if the transaction was found (mempool or chain). */
   found: boolean;
-  /** `true` if the transaction is sponsored by a paymaster. */
+  /** `true` when an AA bundle names a paymaster other than its sender. */
   sponsored: boolean;
   /** Where the transaction was found: `"mempool"`, `"chain"`, or `null`. */
   location: "mempool" | "chain" | null;
   /** `true` if the transaction is a native AA bundle. */
   is_aa_bundle: boolean;
-  /** Paymaster address, or `null` if not sponsored. */
+  /** Paymaster address if specified, otherwise `null`. It can equal the sender. */
   paymaster: AddressLike | null;
   /** Sender address. */
   sender: AddressLike | null;
