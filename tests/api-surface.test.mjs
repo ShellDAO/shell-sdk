@@ -46,17 +46,17 @@ test('root type declarations re-export provider public types', async () => {
   assert.match(declarations, /type ShellPublicClient/);
 });
 
-test('TypeScript checks public API fixtures, README examples and provider JSDoc', async (t) => {
+test('TypeScript checks public API fixtures, README examples, and JSDoc for providers and addresses', async (t) => {
   // Keep each marked example in its own module inside the package for self-referencing imports.
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
-  const provider = await readFile(new URL('../dist/provider.d.ts', import.meta.url), 'utf8');
   const dir = await mkdtemp(fileURLToPath(new URL('./examples-', import.meta.url)));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const examples = [];
-  for (const { name, source, marker } of [
-    { name: 'README', source: readme, marker: /<!-- typecheck -->/g },
-    { name: 'provider', source: provider.replace(/^[ \t]*\* ?/gm, ''), marker: /@example\b/g },
-  ]) {
+  for (const name of ['README', 'provider', 'address']) {
+    const isReadme = name === 'README';
+    const path = isReadme ? '../README.md' : `../dist/${name}.d.ts`;
+    const text = await readFile(new URL(path, import.meta.url), 'utf8');
+    const source = isReadme ? text : text.replace(/^[ \t]*\* ?/gm, '');
+    const marker = isReadme ? /<!-- typecheck -->/g : /@example\b/g;
     const matches = [...source.matchAll(marker)];
     assert.ok(matches.length > 0, `expected standalone TypeScript examples in ${name}`);
     for (const match of matches) {
