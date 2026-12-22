@@ -23,13 +23,15 @@ export const SHELL_ADDRESS_LENGTH = 32;
  * Encode 32 raw address bytes as a `0x`-prefixed hex string.
  *
  * @param bytes - Exactly 32 address bytes.
- * @returns The hex-encoded address string, e.g. `"0xabcdef…"`.
+ * @returns The `0x` prefix followed by 64 lowercase hex digits.
  * @throws {Error} If `bytes.length !== 32`.
  *
  * @example
  * ```typescript
- * const addr = bytesToShellAddress(hashBytes);
- * // → "0xabcdef…"
+ * import { bytesToShellAddress } from "shell-sdk";
+ *
+ * const address = bytesToShellAddress(new Uint8Array(32).fill(0xab));
+ * // address === "0x" + "ab".repeat(32)
  * ```
  */
 export function bytesToShellAddress(bytes: Uint8Array): string {
@@ -48,8 +50,10 @@ export function bytesToShellAddress(bytes: Uint8Array): string {
  *
  * @example
  * ```typescript
- * const bytes = shellAddressToBytes("0xabcdef…");
- * // bytes.length === 32
+ * import { shellAddressToBytes } from "shell-sdk";
+ *
+ * const bytes = shellAddressToBytes("0x" + "ab".repeat(32));
+ * // bytes.length === 32 and bytes[0] === 0xab
  * ```
  */
 export function shellAddressToBytes(address: string): Uint8Array {
@@ -93,8 +97,12 @@ export function normalizeShellAddress(address: string): string {
  *
  * @example
  * ```typescript
- * const address = deriveShellAddressFromPublicKey(publicKey, 1 /* MlDsa65 *\/);
- * // → "0xabcdef…"
+ * import { deriveShellAddressFromPublicKey, MlDsa65Adapter } from "shell-sdk";
+ *
+ * const adapter = MlDsa65Adapter.generate();
+ * const publicKey = adapter.getPublicKey();
+ * adapter.dispose();
+ * const address = deriveShellAddressFromPublicKey(publicKey, 1); // ML-DSA-65
  * ```
  */
 export function deriveShellAddressFromPublicKey(
@@ -123,9 +131,11 @@ export function deriveShellAddressFromPublicKey(
  *
  * @example
  * ```typescript
- * isShellAddress("0xabcdef…"); // true
- * isShellAddress("pq1qx3f…"); // false
- * isShellAddress("garbage");   // false
+ * import { isShellAddress } from "shell-sdk";
+ *
+ * isShellAddress("0x" + "ab".repeat(32)); // true
+ * isShellAddress("0xabcdef"); // false (too short)
+ * isShellAddress("garbage");  // false
  * ```
  */
 export function isShellAddress(address: string): boolean {
