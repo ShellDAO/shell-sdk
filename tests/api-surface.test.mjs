@@ -89,6 +89,15 @@ test('formatShellRpcTxType labels starkReward correctly', () => {
   assert.equal(formatShellRpcTxType({ shellType: 'transfer' }), 'Transfer');
 });
 
+test('formatShellRpcTxType recognizes both hex cases for AA batches without overriding metadata', () => {
+  for (const type of ['0x7e', '0x7E']) {
+    assert.equal(root.formatShellRpcTxType({ type }), 'AA Batch');
+    assert.equal(root.formatShellRpcTxType({ type, to: null }), 'AA Batch');
+    assert.equal(root.formatShellRpcTxType({ type, hasInput: true }), 'AA Batch');
+    assert.equal(root.formatShellRpcTxType({ type, shellType: 'transfer' }), 'Transfer');
+  }
+});
+
 test('formatShellRpcTxType recognizes block rewards without Shell metadata', () => {
   assert.equal(root.formatShellRpcTxType({ type: '0x80' }), 'Block Reward');
   assert.equal(root.formatShellRpcTxType({ type: '0x80', to: null }), 'Block Reward');
