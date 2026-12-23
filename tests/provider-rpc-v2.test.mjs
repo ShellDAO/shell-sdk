@@ -676,3 +676,26 @@ test('paymaster simulation preserves complete cost inputs and measured response'
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   assert.deepEqual(await provider.estimatePaymasterGas(request), response);
 });
+
+test('paymaster gas preserves a legacy cap-only response even when gas_limit is supplied', async () => {
+  const request = {
+    paymaster: '0x' + 'aa'.repeat(32), sender: '0x' + 'bb'.repeat(32),
+    inner_calls_data: '0xc0', gas_limit: '0x493e0', max_fee_per_gas: '0x7',
+  };
+  const response = {
+    paymaster: request.paymaster, sender: request.sender,
+    simulation_status: 'cap_only', simulation_version: 1,
+    capability: 'paymaster_cap_only', paymaster_gas_cap: '0xc350',
+    validation_gas: null, within_cap: null,
+    reason: 'Simulation unavailable on this node',
+  };
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    assert.equal(body.method, 'shell_estimatePaymasterGas');
+    assert.deepEqual(body.params, [request]);
+    return rpc({ jsonrpc: '2.0', id: body.id, result: response });
+  };
+
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  assert.deepEqual(await provider.estimatePaymasterGas(request), response);
+});
