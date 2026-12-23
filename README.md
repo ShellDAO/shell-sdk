@@ -1457,13 +1457,28 @@ its own runtime after success. Failed runtimes are retained for diagnosis.
 Genesis predeployment is used; native CREATE and public package acceptance
 remain separate.
 
-Unreleased `native-address-context-v1` nodes can also compile `msg.sender`,
+The unreleased `native-address-context-v1` profile supports `msg.sender`,
 `tx.origin`, `block.coinbase` and `address(this)` as full words. Set
-`nativeAddressContextHeight` to the node's immutable activation height:
+`nativeAddressContextHeight` to the node's immutable activation height.
 
+This Node.js example compiles the contract from a string. Install the optional
+compiler with `npm install solc@^0.8.30` first.
+
+<!-- typecheck -->
 ```typescript
+import { compileSolidity } from "shell-sdk/contracts/compiler";
+
+const content = `
+  pragma solidity ^0.8.20;
+  contract Context {
+    function sender() external view returns (address) {
+      return msg.sender;
+    }
+  }
+`;
+
 const artifact = await compileSolidity({
-  sources: [{ path: "Context.sol" }],
+  sources: [{ path: "Context.sol", content }],
   contractName: "Context",
   target: "pqvm",
   nativeAddressContextHeight: 2,
