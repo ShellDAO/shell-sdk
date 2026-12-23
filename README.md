@@ -1337,16 +1337,26 @@ For full chain documentation, validator setup, and the Shell CLI reference, see 
 
 ### Contract-paymaster validation gas (unreleased source builds)
 
-Use the bundle's actual outer gas limit and fee. `inner_calls_data` is its
-canonical RLP inner-call list and `paymaster_context` is the policy context:
+Pass the bundle's `paymaster` and `sender` addresses, canonical RLP inner-call
+list (`inner_calls_data`), and policy context (`paymaster_context`). Use the
+actual outer `gas_limit` and `max_fee_per_gas` in hex. For example, 300,000 gas
+at 7 wei per gas corresponds to `"0x493e0"` and `"0x7"`.
 
+<!-- typecheck -->
 ```typescript
-const estimate = await provider.estimatePaymasterGas({
-  paymaster, sender, inner_calls_data, paymaster_context,
-  gas_limit: "0x493e0", max_fee_per_gas: "0x7",
-});
-if (estimate.simulation_status === "simulated") {
-  console.log(estimate.validation_gas, estimate.max_gas_cost);
+import type { ShellEstimatePaymasterGasRequest, ShellProvider } from "shell-sdk";
+
+export async function showPaymasterGas(
+  provider: ShellProvider,
+  request: ShellEstimatePaymasterGasRequest,
+) {
+  const estimate = await provider.estimatePaymasterGas(request);
+  if (estimate.simulation_status === "cap_only") {
+    console.log("Validation gas cap", estimate.paymaster_gas_cap);
+    return;
+  }
+  console.log("Validation gas", estimate.validation_gas);
+  console.log("Max gas cost", estimate.max_gas_cost);
 }
 ```
 
