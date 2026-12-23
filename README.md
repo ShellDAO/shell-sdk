@@ -1224,15 +1224,19 @@ export async function unlockKeystore(json: string, password: string) {
 
 ## TypeScript types reference
 
+Import `SignedShellTransaction`, `ShellTransactionRequest`, and `ShellSignature`
+from `shell-sdk` in application code. The declarations below show their fields.
+See [Types](#types) for the accepted signature names.
+
+<!-- typecheck -->
 ```typescript
-// Branded hex string: "0x" + arbitrary hex chars
-type HexString = `0x${string}`;
-
-// Any value accepted as a Shell address (0x… 64-char hex)
-type AddressLike = string;
-
-// Post-quantum signature algorithm names
-type SignatureTypeName = "Dilithium3" | "MlDsa65" | "SphincsSha2256f";
+import type {
+  AaBundle,
+  AddressLike,
+  HexString,
+  ShellAccessListItem,
+  SignatureTypeName,
+} from "shell-sdk";
 
 // Wire format sent to shell_sendTransaction
 interface SignedShellTransaction {
@@ -1240,6 +1244,7 @@ interface SignedShellTransaction {
   tx: ShellTransactionRequest;
   signature: ShellSignature;
   sender_pubkey?: number[] | null;
+  aa_bundle?: AaBundle | null;  // Only for AA bundles (tx_type 0x7E)
 }
 
 interface ShellTransactionRequest {
