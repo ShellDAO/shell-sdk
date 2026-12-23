@@ -27,10 +27,11 @@ try {
       installSpec = new URL(spec, pathToFileURL(process.cwd() + path.sep)).href;
     }
   }
+  // npm can otherwise walk up from an empty consumer and install into a parent project.
+  const install = ['install', '--prefix', consumer, '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock'];
   for (let attempt = 0; ; attempt++) {
     try {
-      run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund',
-        '--no-package-lock', '--prefer-online', installSpec]);
+      run('npm', [...install, '--prefer-online', installSpec]);
       break;
     } catch (error) {
       const message = String(error?.message);
@@ -67,8 +68,7 @@ try {
       { path: 'Counter.sol', content: ${JSON.stringify(source)} }
     ] }), /requires the optional solc peer/);
   `]);
-  run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund',
-    '--no-package-lock', `solc@${installed.peerDependencies.solc}`]);
+  run('npm', [...install, `solc@${installed.peerDependencies.solc}`]);
   writeFileSync(path.join(consumer, 'Counter.sol'), source);
   for (const target of ['evm', 'pqvm']) {
     run(process.execPath, [path.join(consumer, 'node_modules', '.bin', 'shell-sdk'),
