@@ -937,10 +937,15 @@ export function createShellPublicClient(
  */
 export function createShellWsClient(options: CreateShellPublicClientOptions = {}): ShellPublicClient {
   const chain = options.chain ?? shellDevnet;
-  const rpcWsUrl = options.rpcWsUrl ?? chain.rpcUrls.default.webSocket?.[0];
+  const override = options.rpcWsUrl;
+  if (override === "") {
+    throw new Error("rpcWsUrl must not be empty. Omit it to use the chain's default WebSocket RPC URL.");
+  }
+
+  const rpcWsUrl = override ?? chain.rpcUrls.default.webSocket?.[0];
 
   if (!rpcWsUrl) {
-    throw new Error("chain does not define a default WebSocket RPC URL");
+    throw new Error("chain does not define a default WebSocket RPC URL. Pass rpcWsUrl explicitly.");
   }
 
   validateRpcUrl(rpcWsUrl);
