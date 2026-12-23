@@ -599,8 +599,9 @@ test('cli contract compile writes artifact', async () => {
 });
 
 
-for (const flags of [['--pqvm', 'true'], ['--pqvm=true']]) {
-  test(`contract compile rejects ${flags.join(' ')} instead of emitting EVM bytecode`, async (t) => {
+for (const flags of [['--pqvm', 'true'], ['--pqvm=true'], ['--pqvm', '']]) {
+  const label = flags.map((flag) => flag || '""').join(' ');
+  test(`contract compile rejects ${label} instead of emitting EVM bytecode`, async (t) => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-pqvm-flag-'));
     t.after(() => rm(dir, { recursive: true, force: true }));
     const out = path.join(dir, 'PqvmCounter.json');

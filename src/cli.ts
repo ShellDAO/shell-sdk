@@ -75,7 +75,7 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
     }
     const key = token.slice(2);
     const next = rest[index + 1];
-    const hasValue = !!next && !next.startsWith("--");
+    const hasValue = next !== undefined && !next.startsWith("--");
     if (key.startsWith("pqvm=") || (key === "pqvm" && hasValue)) {
       throw new Error("--pqvm does not take a value. Use --pqvm alone to select PQVM.");
     }
