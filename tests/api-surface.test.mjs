@@ -216,6 +216,20 @@ test('a custom HTTP-only chain needs an explicit WebSocket endpoint', () => {
   assert.doesNotThrow(() => root.createShellWsClient({ chain, rpcWsUrl: 'wss://rpc.example.com' }));
 });
 
+test('a chain without a default HTTP endpoint needs an explicit rpcHttpUrl', () => {
+  const chain = {
+    ...root.shellDevnet,
+    rpcUrls: { default: { http: [], webSocket: ['wss://rpc.example.com'] } },
+  };
+  const rpcHttpUrl = 'https://rpc.example.com';
+
+  for (const create of [root.createShellPublicClient, root.createShellProvider]) {
+    assert.throws(() => create({ chain }), /default HTTP RPC URL.*rpcHttpUrl/);
+  }
+  assert.equal(root.createShellPublicClient({ chain, rpcHttpUrl }).transport.url, rpcHttpUrl);
+  assert.equal(root.createShellProvider({ chain, rpcHttpUrl }).rpcHttpUrl, rpcHttpUrl);
+});
+
 test('HTTP factories reject WebSocket overrides without echoing the URL', () => {
   for (const rpcHttpUrl of ['ws://localhost:8546', 'wss://rpc.example.com/private-path']) {
     for (const create of [root.createShellPublicClient, root.createShellProvider]) {

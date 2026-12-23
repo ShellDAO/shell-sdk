@@ -872,6 +872,14 @@ export class ShellProvider {
   }
 }
 
+function defaultHttpUrl(chain: ShellChainConfig): string {
+  const url = chain.rpcUrls.default.http[0];
+  if (url === undefined) {
+    throw new Error("chain does not define a default HTTP RPC URL. Pass rpcHttpUrl explicitly.");
+  }
+  return url;
+}
+
 /**
  * Create a viem `PublicClient` connected to Shell Chain over HTTP.
  *
@@ -890,7 +898,7 @@ export function createShellPublicClient(
   options: CreateShellPublicClientOptions = {},
 ): ShellPublicClient {
   const chain = options.chain ?? shellDevnet;
-  const rpcHttpUrl = options.rpcHttpUrl ?? chain.rpcUrls.default.http[0];
+  const rpcHttpUrl = options.rpcHttpUrl ?? defaultHttpUrl(chain);
   const authorization = bearerAuthorization(options.rpcApiKey);
 
   validateRpcUrl(rpcHttpUrl);
@@ -964,7 +972,7 @@ export function createShellWsClient(options: CreateShellPublicClientOptions = {}
 export function createShellProvider(options: CreateShellPublicClientOptions = {}): ShellProvider {
   // Resolve dynamic options once so viem and Shell requests use the same endpoint.
   const chain = options.chain ?? shellDevnet;
-  const rpcHttpUrl = options.rpcHttpUrl ?? chain.rpcUrls.default.http[0];
+  const rpcHttpUrl = options.rpcHttpUrl ?? defaultHttpUrl(chain);
   const rpcApiKey = options.rpcApiKey;
   const client = createShellPublicClient({ chain, rpcHttpUrl, rpcApiKey });
 
