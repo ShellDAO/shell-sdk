@@ -63,7 +63,14 @@ try {
     '--noEmit', '--strict', '--module', 'NodeNext', '--target', 'ES2022', 'consumer.mts']);
   run(process.execPath, ['--input-type=module', '-e',
     `for (const entry of ${JSON.stringify(imports)}) await import(entry);`]);
-  const help = run(process.execPath, [path.join(consumer, 'node_modules', '.bin', 'shell-sdk'), '--help']);
+  function runCli(args) {
+    // On POSIX, launch the installed executable so a broken shebang fails the check.
+    if (process.platform === 'win32') {
+      return run(process.execPath, [path.join(root, installed.bin['shell-sdk']), ...args]);
+    }
+    return run(path.join(consumer, 'node_modules', '.bin', 'shell-sdk'), args);
+  }
+  const help = runCli(['--help']);
   assert.match(help, /shell-sdk contract <command>/);
   // Address storage exercises PQABI lowering while keeping the public ABI identical.
   const source = `pragma solidity ^0.8.30;
@@ -81,8 +88,7 @@ try {
   run('npm', [...install, `solc@${installed.peerDependencies.solc}`]);
   writeFileSync(path.join(consumer, 'Counter.sol'), source);
   const [evm, pqvm] = ['evm', 'pqvm'].map((target) => {
-    run(process.execPath, [path.join(consumer, 'node_modules', '.bin', 'shell-sdk'),
-      'contract', 'compile', '--source', 'Counter.sol', '--contract', 'Counter',
+    runCli(['contract', 'compile', '--source', 'Counter.sol', '--contract', 'Counter',
       '--out', `${target}.json`, ...(target === 'pqvm' ? ['--pqvm'] : [])]);
     const artifact = JSON.parse(readFileSync(path.join(consumer, `${target}.json`), 'utf8'));
     assert.equal(artifact.contractName, 'Counter');
