@@ -781,6 +781,10 @@ in your environment before running the example. The `--keystore` and
 `--password` flags override the corresponding environment variables for
 one command. Neither `compile` nor `read` requires a signer.
 
+These commands explicitly select the local node even if `SHELL_RPC_URL` or
+`SHELL_CHAIN_ID` is set. If you change networks, use the same `--rpc` endpoint
+for all three calls and the same `--chain-id` for both `deploy` and `write`.
+
 ```bash
 npx shell-sdk contract compile \
   --source contracts/PqvmCounter.sol \
@@ -796,12 +800,15 @@ npx shell-sdk contract deploy \
 # Replace 0x... in both commands with the deployed contract address.
 npx shell-sdk contract write \
   --artifact artifacts/PqvmCounter.json \
+  --rpc http://127.0.0.1:8545 \
+  --chain-id 1337 \
   --address 0x... \
   --function setNumber \
   --args '["7n"]'
 
 npx shell-sdk contract read \
   --artifact artifacts/PqvmCounter.json \
+  --rpc http://127.0.0.1:8545 \
   --address 0x... \
   --function getNumber
 ```
