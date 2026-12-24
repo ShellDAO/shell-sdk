@@ -533,6 +533,17 @@ test('contract smoke accepts matching ABI calls before requesting credentials', 
 });
 
 for (const source of ['--rpc', 'SHELL_RPC_URL']) {
+  test(`contract smoke rejects a malformed ${source} without printing the endpoint`, () => {
+    const invalid = 'https://rpc.example.com:invalid/private-path?key=example-value';
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', 'smoke', ...(source === '--rpc' ? ['--rpc', invalid] : []),
+    ], { encoding: 'utf8', env: source === '--rpc' ? {} : { SHELL_RPC_URL: invalid } });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Invalid RPC URL/);
+    assert.doesNotMatch(result.stdout + result.stderr, /rpc\.example\.com|private-path|example-value/);
+  });
+
   test(`contract smoke rejects an invalid ${source} before replacing the artifact`, async (t) => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
     t.after(() => rm(dir, { recursive: true, force: true }));
