@@ -179,13 +179,17 @@ function providerFromOptions(options: CliOptions) {
 
 async function compileCommand(
   options: CliOptions,
-  keystorePath?: string,
+  mode: "compile" | "smoke",
   validate?: (artifact: ShellContractArtifact) => void,
 ) {
   const nativeHeight = options["native-address-context-height"];
   const sources = [{ path: stringOption(options, "source") }];
   const contractName = stringOption(options, "contract");
+  if (contractName.trim() === "") {
+    throw new Error("--contract requires a nonblank contract name");
+  }
   const outputPath = stringOption(options, "out");
+  const keystorePath = mode === "smoke" ? getKeystorePath(options) : undefined;
   const artifact = await compileSolidity({
     sources,
     contractName,
@@ -294,7 +298,7 @@ async function smokeCommand(options: CliOptions) {
   const readArgs = parseJsonArgs(options, "read-args");
   const provider = providerFromOptions(options);
 
-  await compileCommand({ ...options, out }, getKeystorePath(options), (artifact) => {
+  await compileCommand({ ...options, out }, "smoke", (artifact) => {
     try {
       // Only check local encoding. The actual deployment resolves its own nonce.
       buildDeployTransaction({ artifact, constructorArgs, chainId, gasLimit, nonce: 0 });
@@ -379,7 +383,7 @@ async function main(argv: string[]) {
       throw new Error("--native-address-context-height requires a nonnegative safe integer");
     }
   }
-  if (command === "compile") return compileCommand(options);
+  if (command === "compile") return compileCommand(options, command);
   if (command === "deploy") return deployCommand(options);
   if (command === "write") return writeCommand(options);
   if (command === "read") return readCommand(options);
