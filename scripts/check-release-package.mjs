@@ -11,7 +11,7 @@ const consumer = mkdtempSync(path.join(tmpdir(), 'shell-sdk-package-'));
 
 function run(command, args) {
   const result = spawnSync(command, args, { cwd: consumer, encoding: 'utf8' });
-  assert.equal(result.status, 0, `${command} failed: ${result.error ?? result.stderr}`);
+  assert.equal(result.status, 0, `${command} failed: ${result.error ?? (result.stderr || result.stdout)}`);
   return result.stdout;
 }
 
@@ -31,7 +31,7 @@ try {
   const install = ['install', '--prefix', consumer, '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock'];
   for (let attempt = 0; ; attempt++) {
     try {
-      run('npm', [...install, '--prefer-online', installSpec]);
+      run('npm', [...install, '--prefer-online', installSpec, `typescript@${expected.devDependencies.typescript}`]);
       break;
     } catch (error) {
       const message = String(error?.message);
@@ -56,6 +56,11 @@ try {
   }
   const imports = Object.keys(installed.exports).map((entry) =>
     entry === '.' ? installed.name : installed.name + entry.slice(1));
+  // Resolve declarations from the installed package, including their transitive imports.
+  writeFileSync(path.join(consumer, 'consumer.mts'),
+    imports.map((entry) => `import {} from ${JSON.stringify(entry)};`).join('\n'));
+  run(process.execPath, [path.join(consumer, 'node_modules', 'typescript', 'bin', 'tsc'),
+    '--noEmit', '--strict', '--module', 'NodeNext', '--target', 'ES2022', 'consumer.mts']);
   run(process.execPath, ['--input-type=module', '-e',
     `for (const entry of ${JSON.stringify(imports)}) await import(entry);`]);
   const help = run(process.execPath, [path.join(consumer, 'node_modules', '.bin', 'shell-sdk'), '--help']);
