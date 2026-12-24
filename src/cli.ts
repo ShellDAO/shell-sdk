@@ -183,9 +183,6 @@ async function compileCommand(
   validate?: (artifact: ShellContractArtifact) => void,
 ) {
   const nativeHeight = options["native-address-context-height"];
-  if (nativeHeight !== undefined && (typeof nativeHeight !== "string" || !/^\d+$/.test(nativeHeight))) {
-    throw new Error("--native-address-context-height requires a nonnegative integer");
-  }
   const sources = [{ path: stringOption(options, "source") }];
   const contractName = stringOption(options, "contract");
   const outputPath = stringOption(options, "out");
@@ -373,8 +370,14 @@ async function main(argv: string[]) {
       throw new Error(`--${key} requires a value`);
     }
   }
-  if (allowedOptions && options["native-address-context-height"] !== undefined && options.pqvm !== true) {
-    throw new Error("--native-address-context-height requires --pqvm");
+  const nativeHeight = options["native-address-context-height"];
+  if (allowedOptions && nativeHeight !== undefined) {
+    if (options.pqvm !== true) {
+      throw new Error("--native-address-context-height requires --pqvm");
+    }
+    if (typeof nativeHeight !== "string" || !/^\d+$/.test(nativeHeight) || !Number.isSafeInteger(Number(nativeHeight))) {
+      throw new Error("--native-address-context-height requires a nonnegative safe integer");
+    }
   }
   if (command === "compile") return compileCommand(options);
   if (command === "deploy") return deployCommand(options);
