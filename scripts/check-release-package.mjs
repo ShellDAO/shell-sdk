@@ -80,7 +80,18 @@ try {
     }`;
   run(process.execPath, ['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
-    import { compileSolidity } from 'shell-sdk/contracts/compiler';
+    import { compileSolidity, loadContractArtifact, saveContractArtifact } from 'shell-sdk/contracts/compiler';
+
+    // Consumers can use precompiled artifacts without installing solc.
+    const artifact = {
+      contractName: 'Counter',
+      abi: [{ type: 'function', name: 'value', stateMutability: 'pure', inputs: [], outputs: [{ type: 'uint256' }] }],
+      bytecode: '0x6000',
+    };
+    const file = 'artifacts/Counter.json';
+    await saveContractArtifact(file, artifact);
+    assert.deepEqual(await loadContractArtifact(file), artifact);
+
     await assert.rejects(compileSolidity({ contractName: 'Counter', sources: [
       { path: 'Counter.sol', content: ${JSON.stringify(source)} }
     ] }), /requires the optional solc peer/);
