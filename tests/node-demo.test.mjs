@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import ts from 'typescript';
 
 test('the Node demo reads the balance from SHELL_RPC_URL without broadcasting', () => {
   const endpoint = 'http://127.0.0.1:19545/demo';
@@ -49,4 +50,57 @@ test('the README Quick start signs a transfer offline', async () => {
   assert.match(to, /^0x[0-9a-f]{64}$/);
   assert.notEqual(from, to);
   assert.ok(Number.isSafeInteger(signatureBytes) && signatureBytes > 0);
+});
+
+test('the README read-only example reuses the history range and skips empty lookups', async () => {
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const section = readme.split('**Read-only example**')[1]?.split(/^\*\*/m)[0];
+  const example = section?.match(/^```typescript\r?\n([\s\S]*?)\r?\n```\r?$/m);
+  assert.ok(example, 'expected a TypeScript example in the read-only section');
+  const code = ts.transpile(example[1], { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
+  const hash = '0x' + '55'.repeat(32);
+  const cursor = '0x000000000000002900000001';
+
+  for (const populated of [false, true]) {
+    const result = spawnSync(process.execPath, ['--input-type=module'], {
+      cwd: new URL('../', import.meta.url),
+      env: {},
+      encoding: 'utf8',
+      timeout: 10_000,
+      input: `
+        import { createJsonRpcFetchMock } from './tests/helpers.mjs';
+        const { fetchMock } = createJsonRpcFetchMock();
+        const history = [];
+        const summaries = [];
+        globalThis.fetch = async (url, init) => {
+          const { id, method, params } = JSON.parse(init.body);
+          if (method === 'eth_blockNumber' || method === 'eth_getBalance') {
+            return Response.json({ jsonrpc: '2.0', id, result: '0x2a' });
+          }
+          if (method === 'shell_getTransactionSummary') summaries.push(params);
+          if (method === 'shell_getTransactionsByAddressV2') {
+            history.push(params);
+            if (${populated} && history.length === 1) {
+              return Response.json({ jsonrpc: '2.0', id, result: {
+                fromBlock: '0x0', toBlock: '0x2a', items: [{ hash: '${hash}' }],
+                nextCursor: '${cursor}', hasMore: true,
+              } });
+            }
+          }
+          return fetchMock(url, init);
+        };
+        ${code}
+        console.log(JSON.stringify({ history, summaries }));
+      `,
+    });
+    if (result.error) throw result.error;
+    assert.equal(result.status, 0, result.stderr);
+    const { history, summaries } = JSON.parse(result.stdout);
+    assert.equal(history.length, populated ? 2 : 1);
+    assert.deepEqual(summaries, populated ? [[hash, { includeReceipt: true }]] : []);
+    if (populated) {
+      const [address, options] = history[0];
+      assert.deepEqual(history[1], [address, { ...options, cursor, fromBlock: 0, toBlock: 42 }]);
+    }
+  }
 });
