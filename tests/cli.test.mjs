@@ -92,7 +92,32 @@ test('contract compile rejects an unknown target option before replacing the art
   assert.equal(await readFile(out, 'utf8'), 'original');
 });
 
+test('contract smoke checks required compilation inputs before requesting a keystore', () => {
+  const run = (...flags) => spawnSync(process.execPath, [
+    CLI, 'contract', 'smoke', ...flags,
+  ], { encoding: 'utf8', env: {} });
+
+  for (const [flags, expected] of [
+    [['--contract', 'Counter'], 'missing --source'],
+    [['--source', 'missing.sol'], 'missing --contract'],
+    [['--source', 'missing.sol', '--contract', 'Counter'], 'missing --keystore'],
+  ]) {
+    const result = run(...flags);
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr.trim(), expected);
+  }
+});
+
 for (const command of ['compile', 'smoke']) {
+  test(`contract ${command} rejects blank contract names before reading files or requesting credentials`, () => {
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', command, '--source', 'missing.sol', '--contract', '   ', '--out', 'Counter.json',
+    ], { encoding: 'utf8', env: {} });
+
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr.trim(), '--contract requires a nonblank contract name');
+  });
+
   test(`contract ${command} requires --pqvm for native context before reading files or credentials`, async (t) => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-native-height-'));
     t.after(() => rm(dir, { recursive: true, force: true }));
