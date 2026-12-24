@@ -109,6 +109,20 @@ test('contract smoke checks required compilation inputs before requesting a keys
 });
 
 for (const command of ['compile', 'smoke']) {
+  test(`contract ${command} rejects blank paths before reading files or requesting credentials`, () => {
+    for (const [source, out, flag] of [
+      ['   ', 'Counter.json', '--source'],
+      ['missing.sol', ' \t ', '--out'],
+    ]) {
+      const result = spawnSync(process.execPath, [
+        CLI, 'contract', command, '--source', source, '--contract', 'Counter', '--out', out,
+      ], { encoding: 'utf8', env: {} });
+
+      assert.equal(result.status, 1);
+      assert.equal(result.stderr.trim(), `${flag} requires a nonblank path`);
+    }
+  });
+
   test(`contract ${command} rejects blank contract names before reading files or requesting credentials`, () => {
     const result = spawnSync(process.execPath, [
       CLI, 'contract', command, '--source', 'missing.sol', '--contract', '   ', '--out', 'Counter.json',

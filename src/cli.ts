@@ -111,6 +111,14 @@ function stringOption(options: CliOptions, key: string, fallback?: string): stri
   return value;
 }
 
+function pathOption(options: CliOptions, key: "source" | "out"): string {
+  const value = stringOption(options, key);
+  if (value.trim() === "") {
+    throw new Error(`--${key} requires a nonblank path`);
+  }
+  return value;
+}
+
 function optionalStringOption(options: CliOptions, key: string, fallback?: string): string | undefined {
   const value = options[key] ?? fallback;
   if (value == null || typeof value === "boolean") {
@@ -183,12 +191,12 @@ async function compileCommand(
   validate?: (artifact: ShellContractArtifact) => void,
 ) {
   const nativeHeight = options["native-address-context-height"];
-  const sources = [{ path: stringOption(options, "source") }];
+  const sources = [{ path: pathOption(options, "source") }];
   const contractName = stringOption(options, "contract");
   if (contractName.trim() === "") {
     throw new Error("--contract requires a nonblank contract name");
   }
-  const outputPath = stringOption(options, "out");
+  const outputPath = pathOption(options, "out");
   const keystorePath = mode === "smoke" ? getKeystorePath(options) : undefined;
   const artifact = await compileSolidity({
     sources,
