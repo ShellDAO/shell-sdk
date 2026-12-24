@@ -359,6 +359,10 @@ Use a local node with Shell RPC v2 enabled at `http://127.0.0.1:8545`.
 Replace the sample address with the account you want to inspect. If the
 account has no transactions, the example skips the receipt lookup.
 
+For each subsequent history page, pass the latest cursor and reuse the first
+page's `fromBlock` and `toBlock`. Otherwise, the node uses its current head
+as the upper bound, which can change between requests.
+
 <!-- typecheck -->
 ```typescript
 import { createShellProvider } from "shell-sdk/provider";
@@ -391,6 +395,8 @@ const firstPage = await provider.getTransactionsByAddressV2(address, historyOpti
 const nextPage = firstPage.nextCursor
   ? await provider.getTransactionsByAddressV2(address, {
       ...historyOptions,
+      fromBlock: firstPage.fromBlock,
+      toBlock: firstPage.toBlock,
       cursor: firstPage.nextCursor,
     })
   : null;
