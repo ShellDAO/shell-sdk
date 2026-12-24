@@ -78,7 +78,7 @@ export function validateRpcUrl(urlString: string): void {
   try {
     url = new URL(urlString);
   } catch {
-    throw new Error(`Invalid RPC URL: ${urlString}`);
+    throw new Error("Invalid RPC URL. Check the scheme, hostname and port.");
   }
 
   const protocol = url.protocol;

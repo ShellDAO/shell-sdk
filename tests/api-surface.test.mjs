@@ -174,6 +174,16 @@ test('ShellRpcTransaction allows null decodedInput for non-settlement txs', () =
 // validateRpcUrl — SSRF guard (IPv4 + IPv6)
 // ---------------------------------------------------------------------------
 
+test('validateRpcUrl rejects malformed endpoints without echoing the URL', () => {
+  const url = 'https://rpc.example.com:invalid/private-path?key=example-value';
+  assert.throws(() => root.validateRpcUrl(url), (error) => {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /Invalid RPC URL/);
+    assert.doesNotMatch(error.message, /rpc\.example\.com|private-path|example-value/);
+    return true;
+  });
+});
+
 test('validateRpcUrl accepts valid https URLs', () => {
   assert.doesNotThrow(() => root.validateRpcUrl('https://mainnet.shell.org'));
   assert.doesNotThrow(() => root.validateRpcUrl('https://rpc.example.com:8545'));
