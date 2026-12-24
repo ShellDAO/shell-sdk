@@ -946,13 +946,23 @@ console.log(signer.getAddress()); // 0x…
 
 ### Key generation → address → transfer → submit
 
+This example sends 0.5 SHELL on the local devnet. Set `SHELL_RECIPIENT` to the
+intended recipient's address (`0x` followed by 64 hex digits). Pause after
+step 1 to fund the printed sender address with devnet tokens before continuing.
+
 <!-- typecheck -->
 ```typescript
+import { isShellAddress } from "shell-sdk/address";
 import { MlDsa65Adapter } from "shell-sdk/adapters";
 import { createShellProvider, shellDevnet } from "shell-sdk/provider";
 import { ShellSigner } from "shell-sdk/signer";
 import { buildTransferTransaction, hashTransaction } from "shell-sdk/transactions";
 import { parseEther } from "viem";
+
+const to = process.env.SHELL_RECIPIENT;
+if (!to || !isShellAddress(to)) {
+  throw new Error("Set SHELL_RECIPIENT to 0x followed by 64 hex digits");
+}
 
 // 1. Generate keys
 const adapter = MlDsa65Adapter.generate();
@@ -971,7 +981,7 @@ const nonce = await provider.client.getTransactionCount({ address: from });
 const tx = buildTransferTransaction({
   chainId: shellDevnet.id,
   nonce,
-  to: "0x…",
+  to,
   value: parseEther("0.5"),
 });
 
@@ -993,13 +1003,23 @@ console.log("Transaction hash:", hash);
 
 ### Load from keystore and send
 
+This example sends 10 SHELL on the local devnet. Set `SHELL_RECIPIENT` to
+the intended recipient's address and `PASSPHRASE` to the password for the
+funded devnet account in `./key.json`.
+
 <!-- typecheck -->
 ```typescript
+import { isShellAddress } from "shell-sdk/address";
 import { decryptKeystore } from "shell-sdk/keystore";
 import { createShellProvider, shellDevnet } from "shell-sdk/provider";
 import { buildTransferTransaction, hashTransaction } from "shell-sdk/transactions";
 import { readFileSync } from "fs";
 import { parseEther } from "viem";
+
+const to = process.env.SHELL_RECIPIENT;
+if (!to || !isShellAddress(to)) {
+  throw new Error("Set SHELL_RECIPIENT to 0x followed by 64 hex digits");
+}
 
 const signer   = await decryptKeystore(readFileSync("./key.json", "utf8"), process.env.PASSPHRASE!);
 const provider = createShellProvider();
@@ -1008,7 +1028,7 @@ const nonce    = await provider.client.getTransactionCount({ address: signer.get
 const tx = buildTransferTransaction({
   chainId: shellDevnet.id,
   nonce,
-  to: "0x…",
+  to,
   value: parseEther("10"),
 });
 
