@@ -111,7 +111,7 @@ function stringOption(options: CliOptions, key: string, fallback?: string): stri
   return value;
 }
 
-function pathOption(options: CliOptions, key: "source" | "out"): string {
+function pathOption(options: CliOptions, key: "source" | "out" | "artifact"): string {
   const value = stringOption(options, key);
   if (value.trim() === "") {
     throw new Error(`--${key} requires a nonblank path`);
@@ -217,7 +217,7 @@ async function deployCommand(options: CliOptions) {
   const constructorArgs = parseJsonArgs(options);
   const chainId = numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337"));
   const gasLimit = numberOption(options, "gas-limit", 1_500_000);
-  const artifactPath = stringOption(options, "artifact");
+  const artifactPath = pathOption(options, "artifact");
   const provider = providerFromOptions(options);
   const signer = await loadSigner(options);
   const artifact = await loadContractArtifact(artifactPath);
@@ -235,7 +235,7 @@ async function deployCommand(options: CliOptions) {
 }
 
 function contractCallOptions(options: CliOptions) {
-  const artifactPath = stringOption(options, "artifact");
+  const artifactPath = pathOption(options, "artifact");
   const address = stringOption(options, "address");
   const functionName = stringOption(options, "function");
   if (!isShellAddress(address)) {

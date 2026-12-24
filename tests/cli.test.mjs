@@ -310,6 +310,15 @@ for (const command of ['deploy', 'write', 'read']) {
     flags['--function'] = 'count';
   }
 
+  test(`contract ${command} rejects blank artifact paths before loading files or credentials`, () => {
+    const args = Object.entries({ ...flags, '--artifact': ' \t ' }).flat();
+    const result = spawnSync(process.execPath, [CLI, 'contract', command, ...args], {
+      encoding: 'utf8', env: {},
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr.trim(), '--artifact requires a nonblank path');
+  });
+
   for (const missing of Object.keys(flags)) {
     test(`contract ${command} reports missing ${missing} before loading files or credentials`, () => {
       const args = Object.entries(flags).filter(([key]) => key !== missing).flat();
