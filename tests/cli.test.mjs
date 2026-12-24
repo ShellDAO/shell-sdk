@@ -485,6 +485,34 @@ test('contract smoke validates constructor arguments before replacing the artifa
   assert.equal(JSON.parse(await readFile(out, 'utf8')).contractName, 'Counter');
 });
 
+test('contract smoke keeps constructor, write and read arguments separate during ABI validation', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  // Different argument counts make any mix-up fail ABI validation.
+  await writeFile(path.join(dir, 'Grid.sol'), `
+    pragma solidity ^0.8.0;
+    contract Grid {
+      mapping(uint256 => mapping(uint256 => uint256)) public cells;
+      constructor(uint256 initial) { cells[0][0] = initial; }
+      function set(uint256 x, uint256 y, uint256 value) external { cells[x][y] = value; }
+    }
+  `);
+  await writeFile(path.join(dir, 'input.json'), 'placeholder');
+  const result = spawnSync(process.execPath, [
+    CLI, 'contract', 'smoke',
+    '--source', 'Grid.sol', '--contract', 'Grid', '--args', '["7n"]',
+    '--keystore', 'input.json', '--out', 'artifact.json',
+    '--write', 'set', '--write-args', '[1, 2, "9n"]',
+    '--read', 'cells', '--read-args', '[1, 2]',
+  ], { cwd: dir, encoding: 'utf8', env: { SHELL_KEYSTORE_PASSWORD: '' } });
+
+  // Stop after local validation, before signing or contacting a node.
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /missing --password/);
+  const artifact = JSON.parse(await readFile(path.join(dir, 'artifact.json'), 'utf8'));
+  assert.equal(artifact.contractName, 'Grid');
+});
+
 test('contract smoke accepts matching ABI calls before requesting credentials', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
