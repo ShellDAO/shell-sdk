@@ -106,6 +106,18 @@ for (const command of ['compile', 'smoke']) {
     assert.match(result.stderr, /--native-address-context-height requires --pqvm/);
   });
 
+  test(`contract ${command} rejects invalid native heights before reading files or credentials`, () => {
+    for (const height of ['1.5', '9007199254740992']) {
+      const result = spawnSync(process.execPath, [
+        CLI, 'contract', command, '--pqvm', '--native-address-context-height', height,
+        '--source', 'missing.sol', '--contract', 'Counter', '--out', 'Counter.json',
+      ], { encoding: 'utf8', env: {} });
+
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /--native-address-context-height requires a nonnegative safe integer/);
+    }
+  });
+
   test(`contract ${command} rejects duplicate --source flags before overwriting the first source`, async (t) => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-duplicate-source-'));
     t.after(() => rm(dir, { recursive: true, force: true }));
