@@ -15,6 +15,7 @@ test('cli prints contract help', () => {
   });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /contract compile/);
+  assert.match(result.stdout, /\[--pqvm \[--native-address-context-height <height>\]\]/);
   assert.match(result.stdout, /contract deploy .*\[--args <json>\]/);
   assert.match(result.stdout, /contract smoke .*\[--out <artifact\.json>\].*\[--args <json>\]/);
   assert.match(result.stdout, /--args .*constructor arguments.*deploy.*smoke/i);
@@ -92,6 +93,19 @@ test('contract compile rejects an unknown target option before replacing the art
 });
 
 for (const command of ['compile', 'smoke']) {
+  test(`contract ${command} requires --pqvm for native context before reading files or credentials`, async (t) => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-native-height-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', command,
+      '--source', 'missing.sol', '--contract', 'Counter', '--out', 'Counter.json',
+      '--native-address-context-height', '2',
+    ], { cwd: dir, encoding: 'utf8', env: {} });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--native-address-context-height requires --pqvm/);
+  });
+
   test(`contract ${command} rejects duplicate --source flags before overwriting the first source`, async (t) => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-duplicate-source-'));
     t.after(() => rm(dir, { recursive: true, force: true }));
