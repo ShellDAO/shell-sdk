@@ -111,8 +111,12 @@ function stringOption(options: CliOptions, key: string, fallback?: string): stri
   return value;
 }
 
-function pathOption(options: CliOptions, key: "source" | "out" | "artifact"): string {
-  const value = stringOption(options, key);
+function pathOption(
+  options: CliOptions,
+  key: "source" | "out" | "artifact" | "keystore",
+  fallback?: string,
+): string {
+  const value = stringOption(options, key, fallback);
   if (value.trim() === "") {
     throw new Error(`--${key} requires a nonblank path`);
   }
@@ -169,7 +173,7 @@ function parseJsonArgs(options: CliOptions, key = "args"): unknown[] {
 }
 
 function getKeystorePath(options: CliOptions): string {
-  return stringOption(options, "keystore", process.env.SHELL_KEYSTORE_PATH);
+  return pathOption(options, "keystore", process.env.SHELL_KEYSTORE_PATH);
 }
 
 async function loadSigner(options: CliOptions) {
