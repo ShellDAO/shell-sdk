@@ -60,7 +60,12 @@ try {
     `for (const entry of ${JSON.stringify(imports)}) await import(entry);`]);
   const help = run(process.execPath, [path.join(consumer, 'node_modules', '.bin', 'shell-sdk'), '--help']);
   assert.match(help, /shell-sdk contract <command>/);
-  const source = 'pragma solidity ^0.8.30; contract Counter { function value() public pure returns (uint256) { return 7; } }';
+  // Address storage exercises PQABI lowering while keeping the public ABI identical.
+  const source = `pragma solidity ^0.8.30;
+    contract Counter {
+      address public owner;
+      function value() public pure returns (uint256) { return 7; }
+    }`;
   run(process.execPath, ['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
     import { compileSolidity } from 'shell-sdk/contracts/compiler';
@@ -70,7 +75,7 @@ try {
   `]);
   run('npm', [...install, `solc@${installed.peerDependencies.solc}`]);
   writeFileSync(path.join(consumer, 'Counter.sol'), source);
-  for (const target of ['evm', 'pqvm']) {
+  const [evm, pqvm] = ['evm', 'pqvm'].map((target) => {
     run(process.execPath, [path.join(consumer, 'node_modules', '.bin', 'shell-sdk'),
       'contract', 'compile', '--source', 'Counter.sol', '--contract', 'Counter',
       '--out', `${target}.json`, ...(target === 'pqvm' ? ['--pqvm'] : [])]);
@@ -78,7 +83,13 @@ try {
     assert.equal(artifact.contractName, 'Counter');
     assert.match(artifact.bytecode, /^0x[0-9a-f]+$/i);
     assert.ok(artifact.abi.some((entry) => entry.type === 'function' && entry.name === 'value'));
-  }
+    assert.match(artifact.deployedBytecode, /^0x[0-9a-f]+$/i);
+    return artifact;
+  });
+  const owner = evm.abi.find((entry) => entry.type === 'function' && entry.name === 'owner');
+  assert.equal(owner?.outputs[0]?.type, 'address', 'Expected the public address getter');
+  assert.deepEqual(pqvm.abi, evm.abi, 'PQABI must preserve the public ABI');
+  assert.notEqual(pqvm.deployedBytecode, evm.deployedBytecode, '--pqvm must change the address getter runtime');
   console.log(`Verified ${installed.name}@${installed.version}: imports, declarations, CLI and EVM/PQABI compilation`);
 } finally {
   rmSync(consumer, { recursive: true, force: true });
