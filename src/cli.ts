@@ -24,12 +24,12 @@ function usage(): string {
   return `shell-sdk contract <command> [options]
 
 Commands:
-  contract compile  --source <path> --contract <name> --out <artifact.json> [--pqvm] [--native-address-context-height <height>]
+  contract compile  --source <path> --contract <name> --out <artifact.json> [--pqvm [--native-address-context-height <height>]]
   contract deploy   --artifact <artifact.json> [--args <json>]
   contract write    --artifact <artifact.json> --address <0x...> --function <name> [--args <json>]
   contract read     --artifact <artifact.json> --address <0x...> --function <name> [--args <json>] [--rpc <url>]
   contract smoke    --source <path> --contract <name> [--out <artifact.json>] [--args <json>]
-                    [--pqvm] [--native-address-context-height <height>]
+                    [--pqvm [--native-address-context-height <height>]]
                     [--write <name> [--write-args <json>]] [--read <name> [--read-args <json>]]
 
 Smoke deploys a new contract. Adding --write sends a second transaction.
@@ -372,6 +372,9 @@ async function main(argv: string[]) {
     if (value === true && key !== "pqvm") {
       throw new Error(`--${key} requires a value`);
     }
+  }
+  if (allowedOptions && options["native-address-context-height"] !== undefined && options.pqvm !== true) {
+    throw new Error("--native-address-context-height requires --pqvm");
   }
   if (command === "compile") return compileCommand(options);
   if (command === "deploy") return deployCommand(options);
