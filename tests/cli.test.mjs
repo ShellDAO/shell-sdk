@@ -634,6 +634,24 @@ test('contract read rejects a missing argument value before loading the artifact
   assert.match(result.stderr, /--args requires a value/);
 });
 
+for (const [command, ...args] of [
+  ['deploy', '--artifact', 'missing.json'],
+  ['write', '--artifact', 'missing.json', '--address', '0x' + '11'.repeat(32), '--function', 'set'],
+  ['smoke', '--source', 'missing.sol', '--contract', 'Counter'],
+]) {
+  for (const source of ['--keystore', 'SHELL_KEYSTORE_PATH']) {
+    test(`contract ${command} rejects a blank keystore path from ${source} before compilation or password lookup`, () => {
+      const flags = source === '--keystore' ? ['--keystore', ' \t '] : [];
+      const result = spawnSync(process.execPath, [CLI, 'contract', command, ...args, ...flags], {
+        encoding: 'utf8',
+        env: { SHELL_KEYSTORE_PATH: flags.length ? 'fallback.json' : ' \t ' },
+      });
+      assert.equal(result.status, 1);
+      assert.equal(result.stderr.trim(), '--keystore requires a nonblank path');
+    });
+  }
+}
+
 test('contract smoke rejects duplicate --keystore flags before writing either input', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-smoke-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
