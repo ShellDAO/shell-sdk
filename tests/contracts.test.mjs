@@ -450,6 +450,22 @@ test('Shell contract ABI decodes address returns as 32-byte addresses', () => {
   assert.equal(decoded, ADDRESS);
 });
 
+test('receipt polling rejects malformed results without another request', async (t) => {
+  for (const result of [false, 0, '', []]) {
+    await t.test(JSON.stringify(result), async () => {
+      const responses = [result, makeReceipt()];
+      const { provider, fetchMock, calls } = makeProvider({ receipt: () => responses.shift() });
+      await withFetchMock(fetchMock, async () => {
+        await assert.rejects(
+          waitForTransactionReceipt({ provider, hash: HASH, pollIntervalMs: 100 }),
+          /eth_getTransactionReceipt must return an object or null/,
+        );
+      });
+      assert.equal(calls.length, 1);
+    });
+  }
+});
+
 test('receipt polling rejects unrelated or missing transaction hashes', async (t) => {
   for (const [name, transactionHash] of [
     ['another transaction', '0x' + 'ab'.repeat(32)],
