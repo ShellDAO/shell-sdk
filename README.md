@@ -63,7 +63,7 @@
 - **Smart contract helpers** — compile Solidity, deploy Shell contracts, write transactions, read with `eth_call`, and wait for receipts
 - **Shell-specific RPC** — `shell_getPqPubkey`, `shell_sendTransaction`, RPC v2 snapshot/range/summary helpers, governance/status wrappers, and witness/STARK proof inspection
 - **Reward-aware history types** — block/address transaction summaries expose readable `shellType`, `rewardKind`, and STARK reward metadata (`rewardLayer`, `rewardSourceHash`, `originalSize`, `compressedSize`)
-- **Node introspection** — `getNodeInfo()` returns version, block height, peer count, and storage profile; `getWitness()` fetches raw PQ signatures when the node has the witness bundle
+- **Node introspection** — `getNodeInfo()` reports version, block height and peer count. Use `getStorageProfile()` for the storage profile and `getWitness()` for a stored witness bundle.
 - **Encrypted keystore** — argon2id KDF + xchacha20-poly1305 cipher; compatible with the Shell CLI
 
 ---
@@ -422,6 +422,12 @@ if (result.verified === null) {
   console.log("Witness root verified", result.blockHash);
 }
 ```
+
+For `getBlockWitnesses`, check the result before counting witnesses.
+An unknown block returns `null`. If the node lacks a witness store, the
+result includes an `error` message and both `witnessCount` and `witnesses`
+are `null`. If the store is available but has no bundle for the block, the
+node returns `witnessCount: 0` and `witnesses: []`.
 
 For `getWitness`, a `null` response means the bundle is unavailable. A stored
 bundle can still have a `null` root if the block header lacks one. Only

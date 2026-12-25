@@ -408,16 +408,25 @@ test('getWitness distinguishes a missing bundle from a bundle without a header r
   }
 });
 
-test('getBlockWitnesses preserves null for an unknown block', async () => {
+test('getBlockWitnesses distinguishes an unknown block, an unavailable store and a missing bundle', async () => {
   const hash = '0x' + 'ff'.repeat(32);
-  globalThis.fetch = async (_url, init) => {
-    const { method, params, id } = JSON.parse(init.body);
-    assert.equal(method, 'shell_getBlockWitnesses');
-    assert.deepEqual(params, [hash]);
-    return rpc({ jsonrpc: '2.0', id, result: null });
-  };
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
-  assert.equal(await provider.getBlockWitnesses(hash), null);
+  for (const result of [
+    null,
+    {
+      blockHash: hash, witnessRoot: null, witnessCount: null, witnesses: null,
+      error: 'witness store not available on this node',
+    },
+    { blockHash: hash, witnessRoot: null, witnessCount: 0, witnesses: [] },
+  ]) {
+    globalThis.fetch = async (_url, init) => {
+      const { method, params, id } = JSON.parse(init.body);
+      assert.equal(method, 'shell_getBlockWitnesses');
+      assert.deepEqual(params, [hash]);
+      return rpc({ jsonrpc: '2.0', id, result });
+    };
+    assert.deepEqual(await provider.getBlockWitnesses(hash), result);
+  }
 });
 
 test('v0.25 Shell RPC wrappers call the matching node methods', async () => {

@@ -26,6 +26,10 @@ export const witnessResults: ShellWitnessRootResult[] = [
 
 type BlockWitnesses = Awaited<ReturnType<ShellProvider['getBlockWitnesses']>>;
 export const unknownBlock: BlockWitnesses = null;
+export const unavailableStore: BlockWitnesses = {
+  blockHash, witnessRoot: null, witnessCount: null, witnesses: null,
+  error: 'witness store not available on this node',
+};
 export const emptyBlock: BlockWitnesses = {
   blockHash, witnessRoot: null, witnessCount: 0, witnesses: [],
 };
