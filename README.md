@@ -463,6 +463,26 @@ const second = first.total > first.limit
   : null;
 ```
 
+**Node runtime metrics**
+
+Older nodes may omit the pool size, uptime, mining flag and base fee. Keep
+zero and `false` distinct from missing values. Use `getStorageProfile()` to
+query the storage profile separately.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const node = await createShellProvider().getNodeInfo();
+console.log({
+  height: node.blockHeight ?? node.block_height,
+  pending: node.txPoolSize ?? "unknown",
+  uptimeSeconds: node.uptime ?? "unknown",
+  mining: node.isMining ?? "unknown",
+  baseFee: node.baseFee ?? "unknown",
+});
+```
+
 **Custom endpoint**
 
 Replace the example URL with your node's HTTPS endpoint.
