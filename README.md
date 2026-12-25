@@ -63,7 +63,7 @@
 - **Smart contract helpers** — compile Solidity, deploy Shell contracts, write transactions, read with `eth_call`, and wait for receipts
 - **Shell-specific RPC** — `shell_getPqPubkey`, `shell_sendTransaction`, RPC v2 snapshot/range/summary helpers, governance/status wrappers, and witness/STARK proof inspection
 - **Reward-aware history types** — block/address transaction summaries expose readable `shellType`, `rewardKind`, and STARK reward metadata (`rewardLayer`, `rewardSourceHash`, `originalSize`, `compressedSize`)
-- **Node introspection** — `getNodeInfo()` returns version, block height, peer count, and storage profile; `getWitness()` fetches raw PQ signatures for any block
+- **Node introspection** — `getNodeInfo()` returns the version, block height and peer count. Use `getStorageProfile()` for the storage profile and `getWitness()` for available block witnesses.
 - **Encrypted keystore** — argon2id KDF + xchacha20-poly1305 cipher; compatible with the Shell CLI
 
 ---
@@ -468,20 +468,26 @@ const second = first.total > first.limit
 **Node runtime metrics**
 
 Older nodes may omit the pool size, uptime, mining flag and base fee. Keep
-zero and `false` distinct from missing values. Use `getStorageProfile()` to
-query the storage profile separately.
+zero and `false` distinct from missing values. Query the storage profile
+separately with `getStorageProfile()`. It returns `undefined` if the node
+lacks the RPC method or has no storage profile configured.
 
 <!-- typecheck -->
 ```typescript
 import { createShellProvider } from "shell-sdk/provider";
 
-const node = await createShellProvider().getNodeInfo();
+const provider = createShellProvider();
+const [node, storageProfile] = await Promise.all([
+  provider.getNodeInfo(),
+  provider.getStorageProfile(),
+]);
 console.log({
   height: node.blockHeight ?? node.block_height,
   pending: node.txPoolSize ?? "unknown",
   uptimeSeconds: node.uptime ?? "unknown",
   mining: node.isMining ?? "unknown",
   baseFee: node.baseFee ?? "unknown",
+  storageProfile: storageProfile ?? "unknown",
 });
 ```
 
