@@ -702,6 +702,25 @@ test('contract smoke preserves the keystore when the artifact points to it', asy
   }
 });
 
+test('contract compile preserves the Solidity source when --out points to it', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-compile-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const source = path.join(dir, 'PqvmCounter.sol');
+  const alias = path.join(dir, 'artifact.json');
+  const original = await readFile(COUNTER_SOURCE);
+  await writeFile(source, original);
+  await link(source, alias);
+
+  for (const out of [source, alias]) {
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', 'compile', '--source', source, '--contract', 'PqvmCounter', '--out', out,
+    ], { encoding: 'utf8' });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /refusing to overwrite Solidity source/);
+    assert.deepEqual(await readFile(source), original);
+  }
+});
+
 test('cli contract compile writes artifact', async () => {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-cli-'));
   try {
