@@ -440,6 +440,29 @@ page. Cursor requests and ascending history require v2 support and fail clearly
 on legacy nodes. `getValidatorSnapshot` validates `proposerWindow` locally so
 clients do not send values outside the node's 1..1000 proposer stats window.
 
+**Paginating address history on older nodes**
+
+After a legacy fallback, `hasMore` can be `true` while `nextCursor` is `null`.
+Passing that null cursor back to `getTransactionsByAddressV2` fetches the first
+page again. For multiple pages on a legacy node, start with
+`getTransactionsByAddress` and use zero-based page numbers. Pin the upper
+block before page 0 because some older nodes omit it from the response.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const address = "0x0000000000000000000000000000000000000000000000000000000000000001";
+const toBlock = Number(await provider.client.getBlockNumber());
+const range = { fromBlock: 0, toBlock, limit: 50 };
+
+const first = await provider.getTransactionsByAddress(address, { ...range, page: 0 });
+const second = first.total > first.limit
+  ? await provider.getTransactionsByAddress(address, { ...range, page: 1 })
+  : null;
+```
+
 **Custom endpoint**
 
 Replace the example URL with your node's HTTPS endpoint.
