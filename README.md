@@ -343,6 +343,7 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `getChainSnapshot(opts?)` | `shell_getChainSnapshot` → compact chain/node/consensus dashboard snapshot |
 | `getNetworkStats()` | `shell_getNetworkStats` → `ShellNetworkStats` with peer count, listening address and protocols |
 | `getChainStats()` | `shell_getChainStats` → `ShellChainStats` with block height, transaction and gas totals, average block time and latest base fee |
+| `getShellBlockByNumber(number, txDetail?)` | `shell_getBlockByNumber` → `ShellRpcBlock` or `null`. Accepts a block height, hex quantity or tag. |
 | `getBlocksRange(start, opts?)` | `shell_getBlocksRange` → bounded block list with configurable transaction detail |
 | `getAddressSummary(address, opts?)` | `shell_getAddressSummary` → balance/nonce/code/pubkey state plus recent transaction page |
 | `getTransactionsByAddressV2(address, opts?)` | `shell_getTransactionsByAddressV2` cursor pagination; falls back to legacy first-page history on older nodes |
@@ -463,6 +464,27 @@ const first = await provider.getTransactionsByAddress(address, { ...range, page:
 const second = first.total > first.limit
   ? await provider.getTransactionsByAddress(address, { ...range, page: 1 })
   : null;
+```
+
+**Block receipts**
+
+Resolve `"latest"` once and pass the block hash to `getBlockReceipts`.
+The chain head can advance between the two requests. Shell nodes return
+an empty array for `"pending"` or an unknown block, so an empty result
+alone cannot tell you whether the block exists.
+
+The example reports `null` when there is no block hash to query and `0`
+when the node returns an empty receipt list.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const block = await provider.getShellBlockByNumber("latest", "summary");
+const blockHash = block?.hash ?? null;
+const receipts = blockHash ? await provider.getBlockReceipts(blockHash) : null;
+console.log({ blockHash, receiptCount: receipts?.length ?? null });
 ```
 
 **Node runtime metrics**

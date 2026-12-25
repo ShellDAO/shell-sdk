@@ -109,7 +109,7 @@ test('the README read-only example reuses the history range and skips empty look
   }
 });
 
-function runMetricsExample(code, responses) {
+function runProviderExample(code, responses) {
   const result = spawnSync(process.execPath, ['--input-type=module'], {
     cwd: new URL('../', import.meta.url),
     env: {},
@@ -121,8 +121,8 @@ function runMetricsExample(code, responses) {
       globalThis.fetch = async (_, init) => {
         const { id, method, params } = JSON.parse(init.body);
         assert.ok(replies.has(method), 'Unexpected RPC method ' + method);
-        assert.deepEqual(params, []);
-        const reply = replies.get(method);
+        const { params: expectedParams = [], ...reply } = replies.get(method);
+        assert.deepEqual(params, expectedParams);
         replies.delete(method);
         return Response.json({ jsonrpc: '2.0', id, ...reply });
       };
@@ -135,6 +135,23 @@ function runMetricsExample(code, responses) {
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout);
 }
+
+test('the README queries receipts by block hash and skips missing blocks', async () => {
+  const code = await readTypeScriptExample('Block receipts');
+  const hash = '0x' + 'ab'.repeat(32);
+  const params = ['latest', 'summary'];
+  for (const result of [null, { hash: null }]) {
+    assert.deepEqual(runProviderExample(code, {
+      shell_getBlockByNumber: { params, result },
+    }), { blockHash: null, receiptCount: null });
+  }
+  for (const receipts of [[], [{ blockHash: hash }]]) {
+    assert.deepEqual(runProviderExample(code, {
+      shell_getBlockByNumber: { params, result: { hash } },
+      eth_getBlockReceipts: { params: [hash], result: receipts },
+    }), { blockHash: hash, receiptCount: receipts.length });
+  }
+});
 
 test('the README node metrics example distinguishes missing values from zero and false', async () => {
   const code = await readTypeScriptExample('Node runtime metrics');
@@ -153,7 +170,7 @@ test('the README node metrics example distinguishes missing values from zero and
   ];
 
   for (const { node, profile, expected } of cases) {
-    assert.deepEqual(runMetricsExample(code, {
+    assert.deepEqual(runProviderExample(code, {
       shell_getNodeInfo: { result: node },
       shell_getStorageProfile: profile,
     }), expected);
@@ -162,12 +179,12 @@ test('the README node metrics example distinguishes missing values from zero and
 
 test('the README statistics example preserves large gas totals and legacy metrics', async () => {
   const code = await readTypeScriptExample('Network and chain statistics');
-  assert.deepEqual(runMetricsExample(code, {
+  assert.deepEqual(runProviderExample(code, {
     shell_getNetworkStats: { result: { peerCount: 0 } },
     shell_getChainStats: { result: { totalTransactions: 42, avgBlockTime: 2.5, gasUsedTotal: '0x20000000000001' } },
   }), { peers: 0, transactions: 42, averageBlockSeconds: 2.5, gasUsed: '9007199254740993' });
 
-  assert.deepEqual(runMetricsExample(code, {
+  assert.deepEqual(runProviderExample(code, {
     shell_getNetworkStats: { result: { peer_count: 3 } },
     shell_getChainStats: { result: { total_transactions: 0, avg_block_time: 0 } },
   }), { peers: 3, transactions: 0, averageBlockSeconds: 0, gasUsed: 'unknown' });
