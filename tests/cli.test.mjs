@@ -769,7 +769,7 @@ test('cli native context compile enforces explicit activation arguments', async 
 });
 
 
-test('cli preserves nested bigint arguments and results and refuses unsafe JSON integers', async () => {
+test('cli contract read emits JSON for empty and nested bigint results and refuses unsafe integers', async () => {
   const {createServer}=await import('node:http');
   const {spawn}=await import('node:child_process');
   const {once}=await import('node:events');
@@ -779,6 +779,7 @@ test('cli preserves nested bigint arguments and results and refuses unsafe JSON 
     type: 'tuple',
     components: [{ name: 'signed', type: 'int256' }, { name: 'values', type: 'uint256[]' }],
   };
+  const pingSelector = toFunctionSelector('ping()');
   const tupleSelector = toFunctionSelector('tuple((int256,uint256[]))');
   const tupleResult = encodeAbiParameters([tupleType], [{ signed: -value, values: [value, 7n] }]);
   const requests=[];
@@ -786,12 +787,16 @@ test('cli preserves nested bigint arguments and results and refuses unsafe JSON 
     let raw='';for await(const chunk of request)raw+=chunk;
     const body=JSON.parse(raw);requests.push(body);
     response.setHeader('Content-Type','application/json');
-    const result = body.params?.[0]?.data?.startsWith(tupleSelector) ? tupleResult : '0x' + '00'.repeat(32);
+    const data = body.params?.[0]?.data;
+    let result = '0x' + '00'.repeat(32);
+    if (data === pingSelector) result = '0x';
+    if (data?.startsWith(tupleSelector)) result = tupleResult;
     response.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }));
   });
   const directory=await mkdtemp(path.join(os.tmpdir(),'shell-sdk-cli-args-'));
   const artifact=path.join(directory,'Arguments.json');
   const abi=[
+    { type: 'function', name: 'ping', stateMutability: 'pure', inputs: [], outputs: [] },
     {type:'function',name:'array',stateMutability:'pure',inputs:[{name:'values',type:'uint256[]'}],outputs:[{type:'uint256'}]},
     {
       type: 'function', name: 'tuple', stateMutability: 'pure',
@@ -808,6 +813,10 @@ test('cli preserves nested bigint arguments and results and refuses unsafe JSON 
       let stdout='',stderr='';child.stdout.on('data',data=>stdout+=data);child.stderr.on('data',data=>stderr+=data);
       const [status]=await once(child,'close');return {status,stdout,stderr};
     }
+    const ping = await run('ping()', '[]');
+    assert.equal(ping.status, 0, ping.stderr);
+    assert.equal(requests.at(-1).params[0].data, pingSelector);
+    assert.equal(ping.stdout.trim(), 'null');
     const array=await run('array(uint256[])',JSON.stringify([[value.toString()+'n','7n']]));
     assert.equal(array.status,0,array.stderr);assert.equal(array.stdout.trim(),'"0"');
     assert.equal(requests.at(-1).params[0].data,toFunctionSelector('array(uint256[])')+word(32)+word(2)+word(value)+word(7));

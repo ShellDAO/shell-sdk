@@ -283,7 +283,7 @@ async function readCommand(options: CliOptions, args = parseJsonArgs(options)) {
     functionName,
     args,
   });
-  console.log(JSON.stringify(result, (_key, value) => typeof value === "bigint" ? value.toString() : value));
+  console.log(JSON.stringify(result ?? null, (_key, value) => typeof value === "bigint" ? value.toString() : value));
 }
 
 async function smokeCommand(options: CliOptions) {
