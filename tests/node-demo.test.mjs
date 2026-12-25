@@ -122,9 +122,9 @@ function runMetricsExample(code, responses) {
         const { id, method, params } = JSON.parse(init.body);
         assert.ok(replies.has(method), 'Unexpected RPC method ' + method);
         assert.deepEqual(params, []);
-        const result = replies.get(method);
+        const reply = replies.get(method);
         replies.delete(method);
-        return Response.json({ jsonrpc: '2.0', id, result });
+        return Response.json({ jsonrpc: '2.0', id, ...reply });
       };
       console.log = (value) => process.stdout.write(JSON.stringify(value));
       ${code}
@@ -142,28 +142,33 @@ test('the README node metrics example distinguishes missing values from zero and
   const cases = [
     {
       node: legacy,
-      expected: { height: 12, pending: 'unknown', uptimeSeconds: 'unknown', mining: 'unknown', baseFee: 'unknown' },
+      profile: { error: { code: -32003, message: 'storage profile not configured on this node' } },
+      expected: { height: 12, pending: 'unknown', uptimeSeconds: 'unknown', mining: 'unknown', baseFee: 'unknown', storageProfile: 'unknown' },
     },
     {
       node: { ...legacy, blockHeight: 12, txPoolSize: 0, uptime: 0, isMining: false, baseFee: '0x3b9aca00' },
-      expected: { height: 12, pending: 0, uptimeSeconds: 0, mining: false, baseFee: '0x3b9aca00' },
+      profile: { result: { profile: 'pruned' } },
+      expected: { height: 12, pending: 0, uptimeSeconds: 0, mining: false, baseFee: '0x3b9aca00', storageProfile: 'pruned' },
     },
   ];
 
-  for (const { node, expected } of cases) {
-    assert.deepEqual(runMetricsExample(code, { shell_getNodeInfo: node }), expected);
+  for (const { node, profile, expected } of cases) {
+    assert.deepEqual(runMetricsExample(code, {
+      shell_getNodeInfo: { result: node },
+      shell_getStorageProfile: profile,
+    }), expected);
   }
 });
 
 test('the README statistics example preserves large gas totals and legacy metrics', async () => {
   const code = await readTypeScriptExample('Network and chain statistics');
   assert.deepEqual(runMetricsExample(code, {
-    shell_getNetworkStats: { peerCount: 0 },
-    shell_getChainStats: { totalTransactions: 42, avgBlockTime: 2.5, gasUsedTotal: '0x20000000000001' },
+    shell_getNetworkStats: { result: { peerCount: 0 } },
+    shell_getChainStats: { result: { totalTransactions: 42, avgBlockTime: 2.5, gasUsedTotal: '0x20000000000001' } },
   }), { peers: 0, transactions: 42, averageBlockSeconds: 2.5, gasUsed: '9007199254740993' });
 
   assert.deepEqual(runMetricsExample(code, {
-    shell_getNetworkStats: { peer_count: 3 },
-    shell_getChainStats: { total_transactions: 0, avg_block_time: 0 },
+    shell_getNetworkStats: { result: { peer_count: 3 } },
+    shell_getChainStats: { result: { total_transactions: 0, avg_block_time: 0 } },
   }), { peers: 3, transactions: 0, averageBlockSeconds: 0, gasUsed: 'unknown' });
 });
