@@ -63,7 +63,7 @@
 - **Smart contract helpers** — compile Solidity, deploy Shell contracts, write transactions, read with `eth_call`, and wait for receipts
 - **Shell-specific RPC** — `shell_getPqPubkey`, `shell_sendTransaction`, RPC v2 snapshot/range/summary helpers, governance/status wrappers, and witness/STARK proof inspection
 - **Reward-aware history types** — block/address transaction summaries expose readable `shellType`, `rewardKind`, and STARK reward metadata (`rewardLayer`, `rewardSourceHash`, `originalSize`, `compressedSize`)
-- **Node introspection** — `getNodeInfo()` reports version, block height and peer count. Use `getStorageProfile()` for the storage profile and `getWitness()` for a stored witness bundle.
+- **Node introspection** — `getNodeInfo()` returns the version, block height and peer count. Use `getStorageProfile()` for the storage profile and `getWitness()` for available block witnesses.
 - **Encrypted keystore** — argon2id KDF + xchacha20-poly1305 cipher; compatible with the Shell CLI
 
 ---
