@@ -690,7 +690,8 @@ export class ShellProvider {
    *
    * Calls `shell_getNodeInfo`.
    *
-   * @returns Node info including version, block height, peer count, and storage profile.
+   * @returns Node version, block height, peer count and available runtime metrics.
+   * Use {@link ShellProvider.getStorageProfile} to query the storage profile.
    */
   async getNodeInfo(): Promise<ShellNodeInfo> {
     return this.request("shell_getNodeInfo", []);

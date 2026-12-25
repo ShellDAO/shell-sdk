@@ -756,7 +756,7 @@ export interface ShellStorageProfileInfo {
  * Contains runtime metadata about the connected Shell Chain node.
  */
 export interface ShellNodeInfo {
-  /** Node software version string, e.g. `"shell-node/0.18.0"`. */
+  /** Node software version string, e.g. `"ShellChain/v0.18.0/rust"`. */
   version: string;
   /** Chain ID as a decimal string. */
   chain_id: string;
@@ -766,6 +766,20 @@ export interface ShellNodeInfo {
   peer_id: string;
   /** Number of currently connected peers. */
   peer_count: number;
+  /** Numeric alias of chain_id. Use the decimal string for large IDs. */
+  chainId?: number;
+  /** Alias of block_height. */
+  blockHeight?: number;
+  /** Alias of peer_count. */
+  peerCount?: number;
+  /** Number of transactions in the local pool. */
+  txPoolSize?: number;
+  /** Whether the node has a proposer signer. */
+  isMining?: boolean;
+  /** Seconds since the node started. */
+  uptime?: number;
+  /** Base fee per gas as a hex quantity. */
+  baseFee?: HexString;
   /** Active storage profile. */
   storage_profile?: ShellStorageProfile;
   /** Oldest block number for which this node has full body data. */
