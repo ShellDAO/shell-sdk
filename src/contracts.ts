@@ -472,7 +472,7 @@ export async function deployContract(options: DeployContractOptions): Promise<De
   if (receipt.status !== "0x1") {
     throw new Error(`contract deploy reverted: ${hash}`);
   }
-  if (!receipt.contractAddress || !isShellAddress(receipt.contractAddress)) {
+  if (typeof receipt.contractAddress !== "string" || !isShellAddress(receipt.contractAddress)) {
     throw new Error(`missing or invalid Shell contract address for deploy tx: ${hash}`);
   }
 
