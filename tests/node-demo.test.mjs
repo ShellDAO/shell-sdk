@@ -109,6 +109,33 @@ test('the README read-only example reuses the history range and skips empty look
   }
 });
 
+function runMetricsExample(code, responses) {
+  const result = spawnSync(process.execPath, ['--input-type=module'], {
+    cwd: new URL('../', import.meta.url),
+    env: {},
+    encoding: 'utf8',
+    timeout: 10_000,
+    input: `
+      import assert from 'node:assert/strict';
+      const replies = new Map(Object.entries(${JSON.stringify(responses)}));
+      globalThis.fetch = async (_, init) => {
+        const { id, method, params } = JSON.parse(init.body);
+        assert.ok(replies.has(method), 'Unexpected RPC method ' + method);
+        assert.deepEqual(params, []);
+        const result = replies.get(method);
+        replies.delete(method);
+        return Response.json({ jsonrpc: '2.0', id, result });
+      };
+      console.log = (value) => process.stdout.write(JSON.stringify(value));
+      ${code}
+      assert.deepEqual([...replies.keys()], []);
+    `,
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
+
 test('the README node metrics example distinguishes missing values from zero and false', async () => {
   const code = await readTypeScriptExample('Node runtime metrics');
   const legacy = { version: 'ShellChain/v0.18.0/rust', chain_id: '42', block_height: 12, peer_id: '', peer_count: 3 };
@@ -124,25 +151,19 @@ test('the README node metrics example distinguishes missing values from zero and
   ];
 
   for (const { node, expected } of cases) {
-    const result = spawnSync(process.execPath, ['--input-type=module'], {
-      cwd: new URL('../', import.meta.url),
-      env: {},
-      encoding: 'utf8',
-      timeout: 10_000,
-      input: `
-        import assert from 'node:assert/strict';
-        globalThis.fetch = async (_, init) => {
-          const { id, method, params } = JSON.parse(init.body);
-          assert.equal(method, 'shell_getNodeInfo');
-          assert.deepEqual(params, []);
-          return Response.json({ jsonrpc: '2.0', id, result: ${JSON.stringify(node)} });
-        };
-        console.log = (value) => process.stdout.write(JSON.stringify(value));
-        ${code}
-      `,
-    });
-    if (result.error) throw result.error;
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), expected);
+    assert.deepEqual(runMetricsExample(code, { shell_getNodeInfo: node }), expected);
   }
+});
+
+test('the README statistics example preserves large gas totals and legacy metrics', async () => {
+  const code = await readTypeScriptExample('Network and chain statistics');
+  assert.deepEqual(runMetricsExample(code, {
+    shell_getNetworkStats: { peerCount: 0 },
+    shell_getChainStats: { totalTransactions: 42, avgBlockTime: 2.5, gasUsedTotal: '0x20000000000001' },
+  }), { peers: 0, transactions: 42, averageBlockSeconds: 2.5, gasUsed: '9007199254740993' });
+
+  assert.deepEqual(runMetricsExample(code, {
+    shell_getNetworkStats: { peer_count: 3 },
+    shell_getChainStats: { total_transactions: 0, avg_block_time: 0 },
+  }), { peers: 3, transactions: 0, averageBlockSeconds: 0, gasUsed: 'unknown' });
 });
