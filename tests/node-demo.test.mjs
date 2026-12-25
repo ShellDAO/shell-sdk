@@ -52,12 +52,16 @@ test('the README Quick start signs a transfer offline', async () => {
   assert.ok(Number.isSafeInteger(signatureBytes) && signatureBytes > 0);
 });
 
-test('the README read-only example reuses the history range and skips empty lookups', async () => {
+async function readTypeScriptExample(heading) {
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
-  const section = readme.split('**Read-only example**')[1]?.split(/^\*\*/m)[0];
+  const section = readme.split(`**${heading}**`)[1]?.split(/^\*\*/m)[0];
   const example = section?.match(/^```typescript\r?\n([\s\S]*?)\r?\n```\r?$/m);
-  assert.ok(example, 'expected a TypeScript example in the read-only section');
-  const code = ts.transpile(example[1], { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
+  assert.ok(example, `expected a TypeScript example in the ${heading} section`);
+  return ts.transpile(example[1], { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
+}
+
+test('the README read-only example reuses the history range and skips empty lookups', async () => {
+  const code = await readTypeScriptExample('Read-only example');
   const hash = '0x' + '55'.repeat(32);
   const cursor = '0x000000000000002900000001';
 
@@ -102,5 +106,43 @@ test('the README read-only example reuses the history range and skips empty look
       const [address, options] = history[0];
       assert.deepEqual(history[1], [address, { ...options, cursor, fromBlock: 0, toBlock: 42 }]);
     }
+  }
+});
+
+test('the README node metrics example distinguishes missing values from zero and false', async () => {
+  const code = await readTypeScriptExample('Node runtime metrics');
+  const legacy = { version: 'ShellChain/v0.18.0/rust', chain_id: '42', block_height: 12, peer_id: '', peer_count: 3 };
+  const cases = [
+    {
+      node: legacy,
+      expected: { height: 12, pending: 'unknown', uptimeSeconds: 'unknown', mining: 'unknown', baseFee: 'unknown' },
+    },
+    {
+      node: { ...legacy, blockHeight: 12, txPoolSize: 0, uptime: 0, isMining: false, baseFee: '0x3b9aca00' },
+      expected: { height: 12, pending: 0, uptimeSeconds: 0, mining: false, baseFee: '0x3b9aca00' },
+    },
+  ];
+
+  for (const { node, expected } of cases) {
+    const result = spawnSync(process.execPath, ['--input-type=module'], {
+      cwd: new URL('../', import.meta.url),
+      env: {},
+      encoding: 'utf8',
+      timeout: 10_000,
+      input: `
+        import assert from 'node:assert/strict';
+        globalThis.fetch = async (_, init) => {
+          const { id, method, params } = JSON.parse(init.body);
+          assert.equal(method, 'shell_getNodeInfo');
+          assert.deepEqual(params, []);
+          return Response.json({ jsonrpc: '2.0', id, result: ${JSON.stringify(node)} });
+        };
+        console.log = (value) => process.stdout.write(JSON.stringify(value));
+        ${code}
+      `,
+    });
+    if (result.error) throw result.error;
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), expected);
   }
 });
