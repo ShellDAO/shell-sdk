@@ -296,6 +296,21 @@ test('deployContract sends, waits, and validates 32-byte contract address', asyn
   ]);
 });
 
+test('deployContract rejects a receipt with an address wrapped in an array', async () => {
+  const { provider, fetchMock } = makeProvider({
+    receipt: hash => makeReceipt({ transactionHash: hash, contractAddress: [CONTRACT] }),
+  });
+  await withFetchMock(fetchMock, async () => {
+    await assert.rejects(deployContract({
+      provider,
+      signer: makeSigner(),
+      chainId: 1337,
+      artifact: { contractName: 'Counter', abi: NO_CONSTRUCTOR_ABI, bytecode: '0x60006000' },
+      wait: true,
+    }), /missing or invalid Shell contract address/);
+  });
+});
+
 test('deployContract rejects malformed pending nonce quantities before signing', async () => {
   const { provider, fetchMock } = makeProvider({ nonce: '0x01' });
   const signer = makeSigner();
