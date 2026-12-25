@@ -341,6 +341,8 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `getTransactionsByAddress(address, opts)` | `shell_getTransactionsByAddress` with optional `fromBlock/toBlock/page/limit`; pin `toBlock` from page 0 for stable full-history pagination |
 | `rpcCapabilities()` | `shell_rpcCapabilities` → supported Shell RPC v2 methods and node limits |
 | `getChainSnapshot(opts?)` | `shell_getChainSnapshot` → compact chain/node/consensus dashboard snapshot |
+| `getNetworkStats()` | `shell_getNetworkStats` → `ShellNetworkStats` with peer count, listening address and protocols |
+| `getChainStats()` | `shell_getChainStats` → `ShellChainStats` with block height, transaction and gas totals, average block time and latest base fee |
 | `getBlocksRange(start, opts?)` | `shell_getBlocksRange` → bounded block list with configurable transaction detail |
 | `getAddressSummary(address, opts?)` | `shell_getAddressSummary` → balance/nonce/code/pubkey state plus recent transaction page |
 | `getTransactionsByAddressV2(address, opts?)` | `shell_getTransactionsByAddressV2` cursor pagination; falls back to legacy first-page history on older nodes |
@@ -480,6 +482,33 @@ console.log({
   uptimeSeconds: node.uptime ?? "unknown",
   mining: node.isMining ?? "unknown",
   baseFee: node.baseFee ?? "unknown",
+});
+```
+
+**Network and chain statistics**
+
+Use `getNetworkStats()` for the connected node's peer count. In
+`getChainStats()`, `totalTransactions` and `gasUsedTotal` cover the canonical
+chain from genesis through the current head. `avgBlockTime` averages the
+most recent 10 block intervals, or fewer on a new chain.
+
+Convert the hex gas total directly to a decimal string with `BigInt` to
+preserve values above `Number.MAX_SAFE_INTEGER`.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const [network, chain] = await Promise.all([
+  provider.getNetworkStats(),
+  provider.getChainStats(),
+]);
+console.log({
+  peers: network.peerCount ?? network.peer_count ?? "unknown",
+  transactions: chain.totalTransactions ?? chain.total_transactions ?? "unknown",
+  averageBlockSeconds: chain.avgBlockTime ?? chain.avg_block_time ?? "unknown",
+  gasUsed: chain.gasUsedTotal == null ? "unknown" : BigInt(chain.gasUsedTotal).toString(),
 });
 ```
 
