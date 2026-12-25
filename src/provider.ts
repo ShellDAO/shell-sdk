@@ -495,8 +495,9 @@ export class ShellProvider {
       });
       return {
         address: legacy.address,
-        fromBlock: legacy.fromBlock ?? legacy.from_block ?? "0x0",
-        toBlock: legacy.toBlock ?? legacy.to_block ?? "0x0",
+        // Older nodes may omit either bound. Reuse the validated range sent with the request.
+        fromBlock: legacy.fromBlock ?? legacy.from_block ?? toRpcQuantity(Number(fromBlock ?? 0), "fromBlock"),
+        toBlock: legacy.toBlock ?? legacy.to_block ?? toRpcQuantity(Number(toBlock ?? 0), "toBlock"),
         limit: legacy.limit,
         direction: "desc",
         total: legacy.total,
