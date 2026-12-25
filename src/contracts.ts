@@ -409,7 +409,10 @@ export async function waitForTransactionReceipt(
     if (Date.now() >= deadline) {
       throw timeoutError;
     }
-    if (receipt) {
+    if (receipt !== null) {
+      if (typeof receipt !== "object" || Array.isArray(receipt)) {
+        throw new Error("eth_getTransactionReceipt must return an object or null");
+      }
       if (
         typeof receipt.transactionHash !== "string"
         || receipt.transactionHash.toLowerCase() !== hash.toLowerCase()
