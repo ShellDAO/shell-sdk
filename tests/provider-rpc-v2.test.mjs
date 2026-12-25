@@ -107,7 +107,34 @@ test('legacy history fallback preserves the original range, limit and detail whe
     'shell_getTransactionsByAddress',
   ]);
   assert.deepEqual(calls[1].params, [address, 16, 42, 0, 1]);
+  assert.equal(page.fromBlock, '0x10');
+  assert.equal(page.toBlock, '0x2a');
   assert.deepEqual(page.items, [hash]);
+});
+
+test('legacy history fallback fills only missing bounds from the request', async (t) => {
+  const address = '0x' + '44'.repeat(32);
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const bounds = [{ from_block: '0x11' }, { toBlock: '0x29' }, {}];
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const { method, id } = JSON.parse(init.body);
+    if (method === 'shell_getTransactionsByAddressV2') {
+      return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+    }
+    assert.equal(method, 'shell_getTransactionsByAddress');
+    return rpc({
+      jsonrpc: '2.0', id,
+      result: { address, limit: 20, total: 0, transactions: [], ...bounds.shift() },
+    });
+  });
+
+  const options = { fromBlock: 16, toBlock: '0x002A' };
+  const first = await provider.getTransactionsByAddressV2(address, options);
+  assert.deepEqual([first.fromBlock, first.toBlock], ['0x11', '0x2a']);
+  const second = await provider.getTransactionsByAddressV2(address, options);
+  assert.deepEqual([second.fromBlock, second.toBlock], ['0x10', '0x29']);
+  const defaults = await provider.getTransactionsByAddressV2(address);
+  assert.deepEqual([defaults.fromBlock, defaults.toBlock], ['0x0', '0x0']);
 });
 
 test('address history sends pinned hex block bounds as integers for both RPC versions', async () => {
