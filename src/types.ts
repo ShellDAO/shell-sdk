@@ -846,6 +846,20 @@ export interface ShellTxByAddressV2Options {
   includeTotal?: boolean;
 }
 
+/**
+ * A hash or transaction from address history. Legacy pages can omit the
+ * timestamp and cursor. Receipt fields are present only when a receipt exists.
+ */
+export type ShellTxByAddressV2Item =
+  | HexString
+  | ((ShellRpcTransactionSummary | ShellRpcTransaction) & {
+      timestamp?: HexString;
+      cursor?: string;
+      status?: HexString;
+      gasUsed?: HexString;
+      logCount?: number;
+    });
+
 /** Cursor-paginated response from `shell_getTransactionsByAddressV2`. */
 export interface ShellTxByAddressV2Page {
   address: AddressLike;
@@ -856,7 +870,7 @@ export interface ShellTxByAddressV2Page {
   total?: number | null;
   nextCursor?: string | null;
   hasMore: boolean;
-  items: Array<ShellRpcTransactionSummary | ShellRpcTransaction | HexString>;
+  items: ShellTxByAddressV2Item[];
 }
 
 export type ShellRpcListDirection = "asc" | "desc";
