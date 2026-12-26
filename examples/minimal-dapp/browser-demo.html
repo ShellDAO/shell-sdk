@@ -12,19 +12,17 @@
   </head>
   <body>
     <h1>Shell SDK — Minimal Browser dApp</h1>
-    <p>This page runs entirely in the browser using ES modules from a CDN (or local build).</p>
+    <p>Key generation and signing run locally. Only the balance query needs an RPC endpoint.</p>
 
     <button onclick="generateKey()">1. Generate Key</button>
     <button onclick="queryBalance()">2. Query Balance</button>
     <button onclick="buildTx()">3. Build &amp; Sign Tx</button>
 
-    <pre id="log">Click a button to start…</pre>
+    <pre id="log">Click Generate Key to start…
+</pre>
 
     <script type="module">
-      // Adjust the import path to your local build or CDN URL.
-      // e.g. import { MlDsa65Adapter, ... } from "./shell-sdk.esm.js";
-      // For local dev: `cd shell-sdk && npm run build` then serve this folder.
-      const SDK_URL = "./../../dist/index.js";
+      import { MlDsa65Adapter, ShellSigner, buildTransferTransaction, createShellProvider } from "./shell-sdk.js";
 
       let signer = null;
 
@@ -33,19 +31,8 @@
         el.textContent += args.map(String).join(" ") + "\n";
       }
 
-      async function loadSdk() {
-        try {
-          return await import(SDK_URL);
-        } catch (e) {
-          log("Failed to load SDK:", e.message);
-          log("Make sure you have run `npm run build` in the shell-sdk directory");
-          log("and are serving this file from an HTTP server (not file://).");
-          throw e;
-        }
-      }
-
-      window.generateKey = async function () {
-        const { MlDsa65Adapter, ShellSigner } = await loadSdk();
+      window.generateKey = function () {
+        signer?.dispose();
         const adapter = MlDsa65Adapter.generate();
         signer = new ShellSigner("MlDsa65", adapter);
         log("=== Key Generated ===");
@@ -55,12 +42,11 @@
 
       window.queryBalance = async function () {
         if (!signer) { log("Generate a key first!"); return; }
-        const { createShellProvider } = await loadSdk();
         const rpc = prompt("RPC URL?", "http://127.0.0.1:8545");
         if (!rpc) return;
-        const provider = createShellProvider({ url: rpc });
         try {
-          const bal = await provider.getBalance({ address: signer.getHexAddress() });
+          const provider = createShellProvider({ rpcHttpUrl: rpc });
+          const bal = await provider.client.getBalance({ address: signer.getAddress() });
           log("Balance:", bal.toString(), "wei");
         } catch (e) {
           log("getBalance error:", e.message);
@@ -69,28 +55,21 @@
 
       window.buildTx = async function () {
         if (!signer) { log("Generate a key first!"); return; }
-        const { hashTransaction } = await loadSdk();
-        const tx = {
-          from: signer.getHexAddress(),
-          chain_id: 1337,
+        const tx = buildTransferTransaction({
+          chainId: 1337,
           nonce: 0,
-          to: "0x0000000000000000000000000000000000000001",
-          value: "0x1",
-          data: "0x",
-          gas_limit: 21000,
-          max_fee_per_gas: 1_000_000_000,
-          max_priority_fee_per_gas: 1_000_000_000,
-        };
-        const txHash = hashTransaction(tx);
-        const signed = await signer.buildSignedTransaction({ tx, txHash, includePublicKey: true });
+          to: "0x0000000000000000000000000000000000000000000000000000000000000001",
+          value: 1n,
+        });
+        const signed = await signer.buildSignedTransaction({ tx, includePublicKey: true });
         log("=== Signed Transaction ===");
-        log("Type:", signed.type);
+        log("Type:", signed.tx.tx_type);
         log("From:", signed.from);
-        log("To:", signed.to);
-        log("Value:", signed.value.toString());
+        log("To:", signed.tx.to);
+        log("Value:", signed.tx.value);
         log("Sig length:", signed.signature.data.length, "bytes");
         log("Has pubkey:", signed.sender_pubkey != null);
-        log("\nCall provider.sendTransaction(signed) to broadcast to a live node.");
+        log("\nSigned locally. Nothing was broadcast.");
       };
     </script>
   </body>
