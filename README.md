@@ -366,6 +366,11 @@ For each subsequent history page, pass the latest cursor and reuse the first
 page's `fromBlock` and `toBlock`. Otherwise, the node uses its current head
 as the upper bound, which can change between requests.
 
+A `ShellTxByAddressV2Item` can be a hash or a transaction object. V2 objects
+include a hex block timestamp and an item cursor. When a receipt is available,
+they also include hex `status` and `gasUsed` values and a numeric `logCount`.
+Legacy pages can omit these fields. Use the page's `nextCursor` to continue.
+
 <!-- typecheck -->
 ```typescript
 import { createShellProvider } from "shell-sdk/provider";
@@ -405,6 +410,7 @@ const nextPage = firstPage.nextCursor
   : null;
 
 const first = firstPage.items[0];
+const logCount = typeof first === "string" ? undefined : first?.logCount;
 const txHash = typeof first === "string" ? first : first?.hash;
 const tx = txHash
   ? await provider.getTransactionSummary(txHash, { includeReceipt: true })

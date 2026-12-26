@@ -1,9 +1,12 @@
 import {
   createShellProvider,
   shellDevnet,
+  type HexString,
   type ShellNodeInfo,
   type ShellChainConfig,
   type ShellPublicClient,
+  type ShellTxByAddressV2Item,
+  type ShellTxByAddressV2Page,
 } from 'shell-sdk';
 import { createShellPublicClient, type ShellProvider } from 'shell-sdk/provider';
 
@@ -20,4 +23,22 @@ export function readHeights(chain: ShellChainConfig = shellDevnet): Promise<bigi
   const client: ShellPublicClient = createShellPublicClient({ chain });
   const provider: ShellProvider = createShellProvider({ chain });
   return [client.getBlockNumber(), provider.client.getBlockNumber()];
+}
+
+const hash = `0x${'55'.repeat(32)}` as const;
+export const historyItems: ShellTxByAddressV2Page['items'] = [
+  hash,
+  { hash },
+  { hash, timestamp: '0x2a', cursor: '0x000000000000002900000001' },
+  { hash, timestamp: '0x2a', status: '0x1', gasUsed: '0x5208', logCount: 0 },
+];
+
+export function readHistoryItem(item: ShellTxByAddressV2Item) {
+  if (typeof item === 'string') return item;
+  const timestamp: HexString | undefined = item.timestamp;
+  const cursor: string | undefined = item.cursor;
+  const status: HexString | undefined = item.status;
+  const gasUsed: HexString | undefined = item.gasUsed;
+  const logCount: number | undefined = item.logCount;
+  return { timestamp, cursor, status, gasUsed, logCount };
 }

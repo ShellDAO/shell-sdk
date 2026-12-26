@@ -178,6 +178,7 @@ export type {
   ShellStorageProfileInfo,
   ShellTransactionRequest,
   ShellTxByAddressPage,
+  ShellTxByAddressV2Item,
   ShellTxByAddressV2Options,
   ShellTxByAddressV2Page,
   ShellTxWitness,
