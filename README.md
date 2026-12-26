@@ -466,6 +466,25 @@ const second = first.total > first.limit
   : null;
 ```
 
+**Paginating block ranges**
+
+Start at `"latest"` once. For the next page, pass `nextStart` directly to
+`getBlocksRange`. It identifies the first block of that page, including
+`"0x0"` for the genesis block. Keeping the hex string avoids rounding large
+heights. Stop when `nextStart` is null or absent, even if the page is full.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const options = { direction: "desc", limit: 2, txDetail: "none" } as const;
+const first = await provider.getBlocksRange("latest", options);
+const second = first.nextStart == null
+  ? null
+  : await provider.getBlocksRange(first.nextStart, options);
+```
+
 **Block receipts**
 
 Resolve `"latest"` once and pass the block hash to `getBlockReceipts`.
