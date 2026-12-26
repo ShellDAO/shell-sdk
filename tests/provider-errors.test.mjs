@@ -242,6 +242,22 @@ test('ShellProvider rejects malformed RPC error responses', async () => {
   );
 });
 
+test('getStorageProfile rejects malformed results instead of reporting an unavailable profile', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+  for (const result of [{}, null, [], 'full', { profile: null }, { profile: ['full'] }, { profile: 'unknown' }]) {
+    globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+    await assert.rejects(provider.getStorageProfile(), /shell_getStorageProfile returned an invalid profile/);
+  }
+});
+
+test('getStorageProfile accepts canonical names and the legacy light alias', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+  for (const profile of ['archive', 'full', 'pruned', 'light']) {
+    globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result: { profile } });
+    assert.equal(await provider.getStorageProfile(), profile);
+  }
+});
+
 test('getStorageProfile preserves RPC errors outside the supported fallbacks', async (t) => {
   const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
   let error = { code: -32603, message: 'storage profile not configured on this node' };
