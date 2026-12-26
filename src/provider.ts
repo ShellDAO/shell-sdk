@@ -53,7 +53,6 @@ import type {
   ShellRpcV2TxDetail,
   ShellRpcReceipt,
   ShellStorageProfile,
-  ShellStorageProfileInfo,
   ShellTxByAddressPage,
   ShellTxByAddressV2Options,
   ShellTxByAddressV2Page,
@@ -760,15 +759,18 @@ export class ShellProvider {
   /**
    * Fetch the active storage profile of the connected node.
    *
-   * Calls `shell_getStorageProfile` and returns its canonical profile name.
-   *
-   * @returns Storage profile string (`"archive"`, `"full"`, or `"pruned"`), or
-   *   `undefined` if the node does not report it.
+   * @returns The profile name, including the legacy `"light"` alias, or
+   *   `undefined` if the method is unavailable or the profile is not configured.
+   * @throws If the node returns a malformed descriptor or an unknown profile name.
    */
   async getStorageProfile(): Promise<ShellStorageProfile | undefined> {
     try {
-      const info = await this.request<ShellStorageProfileInfo>("shell_getStorageProfile", []);
-      return info.profile;
+      const info = await this.request<unknown>("shell_getStorageProfile", []);
+      const profile = isRecord(info) ? info.profile : undefined;
+      if (profile === "archive" || profile === "full" || profile === "pruned" || profile === "light") {
+        return profile;
+      }
+      throw new Error("shell_getStorageProfile returned an invalid profile");
     } catch (error) {
       if (isStorageProfileUnavailableError(error)) {
         return undefined;
