@@ -110,6 +110,7 @@ test('the README read-only example reuses the history range and skips empty look
 });
 
 function runProviderExample(code, responses) {
+  const queues = Object.entries(responses).map(([method, reply]) => [method, Array.isArray(reply) ? reply : [reply]]);
   const result = spawnSync(process.execPath, ['--input-type=module'], {
     cwd: new URL('../', import.meta.url),
     env: {},
@@ -117,13 +118,15 @@ function runProviderExample(code, responses) {
     timeout: 10_000,
     input: `
       import assert from 'node:assert/strict';
-      const replies = new Map(Object.entries(${JSON.stringify(responses)}));
+      const replies = new Map(${JSON.stringify(queues)});
       globalThis.fetch = async (_, init) => {
         const { id, method, params } = JSON.parse(init.body);
         assert.ok(replies.has(method), 'Unexpected RPC method ' + method);
-        const { params: expectedParams = [], ...reply } = replies.get(method);
+        const queue = replies.get(method);
+        // viem omits params for eth_blockNumber. The SDK sends [] for its no-argument methods.
+        const { params: expectedParams = method === 'eth_blockNumber' ? undefined : [], ...reply } = queue.shift();
         assert.deepEqual(params, expectedParams);
-        replies.delete(method);
+        if (!queue.length) replies.delete(method);
         return Response.json({ jsonrpc: '2.0', id, ...reply });
       };
       console.log = (value) => process.stdout.write(JSON.stringify(value));
@@ -135,6 +138,27 @@ function runProviderExample(code, responses) {
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout);
 }
+
+test('the README pins the legacy history range and requests page one only when needed', async () => {
+  const code = await readTypeScriptExample('Paginating address history on older nodes');
+  const address = '0x' + '0'.repeat(63) + '1';
+  for (const [total, pages] of [[0, [0]], [50, [0]], [51, [0, 1]]]) {
+    // Older nodes can omit both block bounds from the response.
+    const history = pages.map((page) => ({
+      params: [address, 0, 42, page, 50],
+      result: {
+        address, page, limit: 50, total,
+        transactions: Array.from({ length: Math.min(50, total - page * 50) }, (_, i) => ({
+          hash: '0x' + (page * 50 + i).toString(16).padStart(64, '0'),
+        })),
+      },
+    }));
+    assert.equal(runProviderExample(code + '\nconsole.log(second?.page ?? null);', {
+      eth_blockNumber: { result: '0x2a' },
+      shell_getTransactionsByAddress: history,
+    }), pages[1] ?? null);
+  }
+});
 
 test('the README queries receipts by block hash and skips missing blocks', async () => {
   const code = await readTypeScriptExample('Block receipts');
