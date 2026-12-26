@@ -725,19 +725,22 @@ export class ShellProvider {
   /**
    * Fetch the PQ witness bundle for a block.
    *
-   * Calls `shell_getWitness`. Returns `null` if the witness has been pruned
-   * (the node is running with a `full` or `light` profile and the STARK proof
-   * has already replaced the raw signatures).
+   * Calls `shell_getWitness`. A stored bundle can have a null `witness_root`
+   * and `witness_root_verified` when the block header lacks a witness root.
    *
    * @param blockNumberOrHash - Hex block number, block hash, or block tag.
-   * @returns Witness bundle, or `null` if pruned.
+   * @returns Witness bundle, or `null` if the block, store or bundle is unavailable.
    */
   async getWitness(blockNumberOrHash: string): Promise<ShellWitnessBundle | null> {
     validateBlockIdentifier(blockNumberOrHash);
     return this.request("shell_getWitness", [blockNumberOrHash]);
   }
 
-  async getBlockWitnesses(blockNumberOrHash: string): Promise<ShellBlockWitnessesResult> {
+  /**
+   * Returns null for an unknown block. An unavailable store yields an error
+   * field and null witnesses. An available store without a bundle yields [].
+   */
+  async getBlockWitnesses(blockNumberOrHash: string): Promise<ShellBlockWitnessesResult | null> {
     validateBlockIdentifier(blockNumberOrHash);
     return this.request("shell_getBlockWitnesses", [blockNumberOrHash]);
   }
@@ -865,8 +868,8 @@ export class ShellProvider {
    *
    * Calls `shell_verifyWitnessRoot`.
    *
-   * @param blockNumberOrTag - Hex block number or `"latest"`.
-   * @returns Verification result object `{ block, witnessRoot, bundleRoot, match }`.
+   * @param blockNumberOrTag - Hex block number, block hash, or block tag.
+   * @returns The compared roots and verification status, or `verified: null` with a reason.
    */
   async verifyWitnessRoot(blockNumberOrTag: string): Promise<ShellWitnessRootResult> {
     validateBlockIdentifier(blockNumberOrTag);

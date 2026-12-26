@@ -572,19 +572,22 @@ export interface ShellIsSponsoredResult {
   inner_call_count: number | null;
 }
 
-/**
- * Result returned by `shell_verifyWitnessRoot`.
- */
-export interface ShellWitnessRootResult {
-  /** The block number that was verified (as hex string). */
-  block: string;
-  /** The witness root stored in the block header (hex). */
-  witness_root: string;
-  /** The recomputed root from the bundle signatures (hex). */
-  bundle_root: string;
-  /** `true` if `witness_root === bundle_root`. */
-  match: boolean;
-}
+/** Result returned by `shell_verifyWitnessRoot`. */
+export type ShellWitnessRootResult =
+  | {
+      blockHash: HexString;
+      /** False means the node computed a root that differs from the header. */
+      verified: boolean;
+      expectedRoot: HexString;
+      computedRoot: HexString;
+    }
+  | {
+      /** Null when the block was not found. */
+      blockHash: HexString | null;
+      /** The node could not compare the roots. */
+      verified: null;
+      reason: string;
+    };
 
 /** Result returned by `shell_getBlockWitnesses`. */
 export interface ShellBlockWitnessesResult {
@@ -787,7 +790,7 @@ export interface ShellNodeInfo {
 }
 
 /**
- * A single PQ transaction witness from `shell_getBlockWitnesses` / `shell_getWitness`.
+ * A single PQ transaction witness from `shell_getWitness`.
  */
 export interface ShellTxWitness {
   /** Zero-based transaction index within the block. */
@@ -808,15 +811,18 @@ export interface ShellWitnessBundle {
   block_hash: string;
   /** Block number. */
   block_number: number;
+  /** State root from the block header. */
+  state_root?: HexString;
+  /** Timestamp from the block header. */
+  timestamp?: number;
   /** Number of witnesses in this bundle. */
   witness_count: number;
   /** Individual transaction witnesses. */
   witnesses: ShellTxWitness[];
-  /**
-   * Merkle root of the witness bundle (stored in the block header).
-   * Present on archive/full nodes.
-   */
-  witness_root?: string;
+  /** Header witness root, or null if the header has none. */
+  witness_root?: string | null;
+  /** Whether the bundle matches the header root, or null if there is no root to compare. */
+  witness_root_verified?: boolean | null;
 }
 
 /** Paginated response from `shell_getTransactionsByAddress`. */

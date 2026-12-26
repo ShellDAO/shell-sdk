@@ -353,7 +353,8 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `proposeSetValidatorStake(address, stake)` | `shell_proposeSetValidatorStake` → governance transaction hash; stake is a canonical hex quantity |
 | `getBlockReceipts(block)` | `eth_getBlockReceipts` → `ShellRpcReceipt[]` |
 | `getNodeInfo()` | `shell_getNodeInfo` → `ShellNodeInfo` (version, block height, peer count) |
-| `getWitness(blockNumberOrHash)` | `shell_getWitness` → `ShellWitnessBundle` or `null` if pruned |
+| `getBlockWitnesses(blockNumberOrHash)` | `shell_getBlockWitnesses` → `ShellBlockWitnessesResult` or `null` for an unknown block |
+| `getWitness(blockNumberOrHash)` | `shell_getWitness` → `ShellWitnessBundle` or `null` if the block, store or bundle is unavailable |
 | `getStorageProfile()` | `shell_getStorageProfile` → canonical `ShellStorageProfile \| undefined` |
 
 **Read-only example**
@@ -411,6 +412,35 @@ const tx = txHash
   : null;
 const validators = await provider.getValidatorSnapshot({ proposerWindow: 200 });
 ```
+
+**Witness root verification**
+
+Starting with `0.15.0-rc.0` (unreleased), `verifyWitnessRoot` types distinguish a
+mismatch (`false`) from a check the node could not perform (`null`).
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const result = await createShellProvider().verifyWitnessRoot("latest");
+if (result.verified === null) {
+  console.log("Verification unavailable", result.reason);
+} else if (!result.verified) {
+  console.log("Witness root mismatch", result.expectedRoot, result.computedRoot);
+} else {
+  console.log("Witness root verified", result.blockHash);
+}
+```
+
+For `getBlockWitnesses`, check the result before counting witnesses.
+An unknown block returns `null`. If the node lacks a witness store, the
+result includes an `error` message and both `witnessCount` and `witnesses`
+are `null`. If the store is available but has no bundle for the block, the
+node returns `witnessCount: 0` and `witnesses: []`.
+
+For `getWitness`, a `null` response means the bundle is unavailable. A stored
+bundle can still have a `null` root if the block header lacks one. Only
+`witness_root_verified === false` indicates a mismatch.
 
 **Protected validator RPC**
 

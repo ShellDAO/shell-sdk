@@ -417,6 +417,45 @@ test('single-block queries support none detail without requesting full transacti
   ]);
 });
 
+test('getWitness distinguishes a missing bundle from a bundle without a header root', async () => {
+  const hash = '0x' + '11'.repeat(32);
+  const bundle = {
+    block_hash: hash, block_number: 0, state_root: '0x' + '22'.repeat(32), timestamp: 0,
+    witness_count: 0, witnesses: [], witness_root: null, witness_root_verified: null,
+  };
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  for (const result of [null, bundle]) {
+    globalThis.fetch = async (_url, init) => {
+      const { method, params, id } = JSON.parse(init.body);
+      assert.equal(method, 'shell_getWitness');
+      assert.deepEqual(params, [hash]);
+      return rpc({ jsonrpc: '2.0', id, result });
+    };
+    assert.deepEqual(await provider.getWitness(hash), result);
+  }
+});
+
+test('getBlockWitnesses distinguishes an unknown block, an unavailable store and a missing bundle', async () => {
+  const hash = '0x' + 'ff'.repeat(32);
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  for (const result of [
+    null,
+    {
+      blockHash: hash, witnessRoot: null, witnessCount: null, witnesses: null,
+      error: 'witness store not available on this node',
+    },
+    { blockHash: hash, witnessRoot: null, witnessCount: 0, witnesses: [] },
+  ]) {
+    globalThis.fetch = async (_url, init) => {
+      const { method, params, id } = JSON.parse(init.body);
+      assert.equal(method, 'shell_getBlockWitnesses');
+      assert.deepEqual(params, [hash]);
+      return rpc({ jsonrpc: '2.0', id, result });
+    };
+    assert.deepEqual(await provider.getBlockWitnesses(hash), result);
+  }
+});
+
 test('v0.25 Shell RPC wrappers call the matching node methods', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
