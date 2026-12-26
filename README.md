@@ -1253,9 +1253,12 @@ async function submitTransfer({ signer, to, value, chain }: {
 
 ### Minimal dApp flow
 
-This example reads the first ten transactions from the newest blocks. Page
-numbers start at zero. Replace the sample address with the account you want
-to look up. The provider defaults to a local node at `http://127.0.0.1:8545`.
+This example requests up to ten recent transactions on page zero.
+`history.total` counts all matching transactions across pages, so it can
+exceed `history.transactions.length` even on the first page.
+
+Replace the sample address with the account you want to look up.
+The provider defaults to a local node at `http://127.0.0.1:8545`.
 Pass `{ rpcHttpUrl }` to `createShellProvider` to use another endpoint.
 Delegate signing to an injected wallet or background bridge.
 
@@ -1267,8 +1270,7 @@ const provider = createShellProvider();
 const account = normalizeShellAddress("0x" + "9A3F".repeat(16));
 const history = await provider.getTransactionsByAddress(account, { page: 0, limit: 10 });
 
-console.log("recent txs:", history.transactions);
-console.log("total:", history.total);
+console.log({ recent: history.transactions, total: history.total });
 ```
 
 ---

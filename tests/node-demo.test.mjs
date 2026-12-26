@@ -54,7 +54,10 @@ test('the README Quick start signs a transfer offline', async () => {
 
 async function readTypeScriptExample(heading) {
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
-  const section = readme.split(`**${heading}**`)[1]?.split(/^\*\*/m)[0];
+  const section = readme.split(/^(?=#|\*\*)/m).find((part) => {
+    const title = part.split('\n', 1)[0].trim();
+    return title === `**${heading}**` || title === `### ${heading}`;
+  });
   const example = section?.match(/^```typescript\r?\n([\s\S]*?)\r?\n```\r?$/m);
   assert.ok(example, `expected a TypeScript example in the ${heading} section`);
   return ts.transpile(example[1], { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
@@ -138,6 +141,22 @@ function runProviderExample(code, responses) {
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout);
 }
+
+test('the README minimal dApp requests only the first page and reports the full total', async () => {
+  const code = await readTypeScriptExample('Minimal dApp flow');
+  const address = '0x' + '9a3f'.repeat(16);
+  for (const total of [0, 12]) {
+    const transactions = Array.from({ length: Math.min(total, 10) }, (_, i) => ({
+      hash: '0x' + (total - i).toString(16).padStart(64, '0'),
+    }));
+    assert.deepEqual(runProviderExample(code, {
+      shell_getTransactionsByAddress: {
+        params: [address, null, null, 0, 10],
+        result: { address, page: 0, limit: 10, total, transactions },
+      },
+    }), { recent: transactions, total });
+  }
+});
 
 test('the README pins the legacy history range and requests page one only when needed', async () => {
   const code = await readTypeScriptExample('Paginating address history on older nodes');
