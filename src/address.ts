@@ -41,6 +41,10 @@ export function bytesToShellAddress(bytes: Uint8Array): string {
   return "0x" + Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+function addressPreview(value: unknown): string {
+  return typeof value === "string" ? `"${value.slice(0, 12)}…"` : typeof value;
+}
+
 /**
  * Decode a `0x`-prefixed hex address to its raw 32 bytes.
  *
@@ -58,7 +62,7 @@ export function bytesToShellAddress(bytes: Uint8Array): string {
  */
 export function shellAddressToBytes(address: string): Uint8Array {
   if (!isShellAddress(address)) {
-    throw new Error(`expected 0x + 64-char hex address, got: "${address.slice(0, 12)}…"`);
+    throw new Error(`expected 0x + 64-char hex address, got: ${addressPreview(address)}`);
   }
   const hex = address.slice(2);
   const bytes = new Uint8Array(32);
@@ -77,7 +81,7 @@ export function shellAddressToBytes(address: string): Uint8Array {
  */
 export function normalizeShellAddress(address: string): string {
   if (!isShellAddress(address)) {
-    throw new Error(`expected a 0x + 64-char hex address, got: "${address.slice(0, 12)}…"`);
+    throw new Error(`expected a 0x + 64-char hex address, got: ${addressPreview(address)}`);
   }
   return address.toLowerCase();
 }
@@ -139,7 +143,7 @@ export function deriveShellAddressFromPublicKey(
  * ```
  */
 export function isShellAddress(address: string): boolean {
-  return /^0x[0-9a-f]{64}$/i.test(address);
+  return typeof address === "string" && /^0x[0-9a-f]{64}$/i.test(address);
 }
 
 // ---------------------------------------------------------------------------
