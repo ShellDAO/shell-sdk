@@ -461,6 +461,10 @@ export class ShellProvider {
     validateLookupAddress(address);
     // A caller may reuse the options object while the V2 request is in flight.
     const { fromBlock, toBlock, cursor = null, limit, direction, detail, includeTotal } = options;
+    // JSON.stringify turns non-finite numbers into null, which requests the first page.
+    if (cursor !== null && typeof cursor !== "string") {
+      throw new TypeError("cursor must be a string or null");
+    }
     try {
       return await this.request("shell_getTransactionsByAddressV2", [
         address,
