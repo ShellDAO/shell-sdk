@@ -956,7 +956,10 @@ export interface ShellRpcCapabilities {
 }
 
 export interface ShellTransactionSummaryResult {
-  transaction?: ShellRpcTransactionSummary | ShellRpcTransaction | null;
+  transaction?: ((ShellRpcTransactionSummary | ShellRpcTransaction) & {
+    /** Block timestamp as a hex quantity when included by the node. */
+    timestamp?: HexString;
+  }) | null;
   receipt?: ShellRpcReceipt | null;
   status?: HexString | null;
   gasUsed?: HexString | null;

@@ -97,12 +97,13 @@ test('the README read-only example reuses the history range and skips empty look
           return fetchMock(url, init);
         };
         ${code}
-        console.log(JSON.stringify({ history, summaries }));
+        console.log(JSON.stringify({ history, summaries, blockTimestamp }));
       `,
     });
     if (result.error) throw result.error;
     assert.equal(result.status, 0, result.stderr);
-    const { history, summaries } = JSON.parse(result.stdout);
+    const { history, summaries, blockTimestamp } = JSON.parse(result.stdout);
+    assert.equal(blockTimestamp, populated ? '0x1' : null);
     assert.equal(history.length, populated ? 2 : 1);
     assert.deepEqual(summaries, populated ? [[hash, { includeReceipt: true }]] : []);
     if (populated) {
