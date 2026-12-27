@@ -509,17 +509,23 @@ const second = first.nextStart == null
 
 **Loading a block by hash**
 
-Request transaction hashes for the ten most recent blocks, then fetch full
-transactions only for the newest nonempty block with a hash. The hash pins
-the lookup even if the chain head advances. The example prints `null` if no
-block qualifies or the node can no longer find it.
+Use `limit: 10` to scan the ten most recent blocks and `txLimit: 1` to
+request at most one transaction hash per block. One hash is enough to tell
+whether a block is nonempty. The separate lookup by block hash returns all
+transactions for the selected block even if the chain head advances.
+The example prints `null` if no block qualifies or the node can no longer
+find it.
 
 <!-- typecheck -->
 ```typescript
 import { createShellProvider } from "shell-sdk/provider";
 
 const provider = createShellProvider();
-const page = await provider.getBlocksRange("latest", { limit: 10, txDetail: "hashes" });
+const page = await provider.getBlocksRange("latest", {
+  limit: 10,
+  txDetail: "hashes",
+  txLimit: 1,
+});
 const hash = page.blocks.find((block) => block.hash && block.transactions?.length)?.hash;
 const block = hash ? await provider.getShellBlockByHash(hash, "full") : null;
 console.log(block?.transactions ?? null);

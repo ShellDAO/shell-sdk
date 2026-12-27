@@ -203,7 +203,7 @@ test('the README follows nextStart exactly and stops without a continuation', as
 
 test('the README loads full transactions only for the newest nonempty block with a hash', async () => {
   const code = await readTypeScriptExample('Loading a block by hash');
-  const params = ['latest', { direction: 'desc', limit: 10, txDetail: 'hashes', txLimit: null }];
+  const params = ['latest', { direction: 'desc', limit: 10, txDetail: 'hashes', txLimit: 1 }];
   const hash = '0x' + 'ab'.repeat(32);
   const txHash = '0x' + '55'.repeat(32);
   const empty = { hash: '0x' + 'cc'.repeat(32), transactions: [] };
@@ -217,7 +217,8 @@ test('the README loads full transactions only for the newest nonempty block with
     { hash, transactions: [txHash] },
     { hash: '0x' + 'dd'.repeat(32), transactions: ['0x' + '66'.repeat(32)] },
   ];
-  for (const result of [null, { hash, transactions: [{ hash: txHash }] }]) {
+  const fullBlock = { hash, transactions: [{ hash: txHash }, { hash: '0x' + '77'.repeat(32) }] };
+  for (const result of [null, fullBlock]) {
     assert.deepEqual(runProviderExample(code, {
       shell_getBlocksRange: { params, result: { blocks } },
       shell_getBlockByHash: { params: [hash, 'full'], result },
