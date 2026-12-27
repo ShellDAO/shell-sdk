@@ -7,6 +7,7 @@ import {
   type ShellChainConfig,
   type ShellChainSnapshot,
   type ShellPublicClient,
+  type ShellRpcBlock,
   type ShellRpcReceipt,
   type ShellRpcReceiptLog,
   type ShellTxByAddressV2Item,
@@ -40,6 +41,16 @@ readSnapshotHeights({ head: null, finalized: null });
 readSnapshotHeights({ head: { number: '0x2a' }, finalized: { number: '0x29' } });
 
 const hash = `0x${'55'.repeat(32)}` as const;
+export function readBlockRoots(block: ShellRpcBlock) {
+  const stateRoot: HexString | null | undefined = block.stateRoot;
+  const transactionsRoot: HexString | null | undefined = block.transactionsRoot;
+  const receiptsRoot: HexString | null | undefined = block.receiptsRoot;
+  return { stateRoot, transactionsRoot, receiptsRoot };
+}
+
+readBlockRoots({});
+readBlockRoots({ stateRoot: hash, transactionsRoot: hash, receiptsRoot: hash });
+
 export const historyItems: ShellTxByAddressV2Page['items'] = [
   hash,
   { hash },
