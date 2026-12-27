@@ -554,6 +554,10 @@ export class ShellProvider {
     identifier: string,
     txDetail: ShellRpcV2TxDetail,
   ): Promise<ShellRpcBlock | null> {
+    // Non-finite numbers serialize as null, which selects hashes. Leave string aliases to the node.
+    if (txDetail !== null && typeof txDetail !== "string") {
+      throw new TypeError("txDetail must be a string or null");
+    }
     // Only the range RPC accepts "none". Match its empty list using the lightest single-block mode.
     const detail = txDetail === "none" ? "hashes" : txDetail;
     const block = await this.request<ShellRpcBlock | null>(method, [identifier, detail]);

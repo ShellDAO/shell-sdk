@@ -439,6 +439,31 @@ test('getStorageProfile returns undefined when the node has no profile descripto
   assert.deepEqual(calls.map((call) => call.method), ['shell_getStorageProfile']);
 });
 
+test('single-block queries reject malformed detail values before serialization', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => assert.fail('unexpected RPC request'));
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const hash = '0x' + '22'.repeat(32);
+  for (const detail of [NaN, Infinity, false, ['summary'], () => 'summary', { toJSON: () => 'full' }]) {
+    await assert.rejects(provider.getShellBlockByNumber(42, detail), /txDetail must be a string/);
+    await assert.rejects(provider.getShellBlockByHash(hash, detail), /txDetail must be a string/);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('single-block queries preserve node aliases and explicit null alongside the SDK default', async () => {
+  const details = [];
+  globalThis.fetch = async (_url, init) => {
+    const { id, params } = JSON.parse(init.body);
+    details.push(params[1]);
+    return rpc({ jsonrpc: '2.0', id, result: null });
+  };
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  await provider.getShellBlockByNumber(42);
+  await provider.getShellBlockByNumber(42, null);
+  await provider.getShellBlockByHash('0x' + '22'.repeat(32), 'lite');
+  assert.deepEqual(details, ['summary', null, 'lite']);
+});
+
 test('single-block queries support none detail without requesting full transactions', async () => {
   const calls = [];
   const hash = '0x' + '22'.repeat(32);
