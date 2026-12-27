@@ -255,6 +255,19 @@ test('address history rejects non-string cursors before they can serialize as nu
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+test('address history rejects invalid directions before RPC or legacy fallback', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => assert.fail('unexpected RPC request'));
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  for (const direction of ['ASC', '', 'ascending', false, ['asc'], { toJSON: () => 'asc' }]) {
+    await assert.rejects(
+      provider.getTransactionsByAddressV2(address, { direction }),
+      /direction must be "asc" or "desc"/,
+    );
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
 test('getTransactionsByAddressV2 with a cursor does not fall back to page offset', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
