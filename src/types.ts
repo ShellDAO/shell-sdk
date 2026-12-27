@@ -905,6 +905,10 @@ export interface ShellRpcBlock {
   gasUsed?: HexString | null;
   gasLimit?: HexString | null;
   baseFeePerGas?: HexString | null;
+  /** Highest compression layer known to the responding node for this block. */
+  compressionLayer?: number;
+  /** Node-local witness retention status, such as "pruned" or "unpruned". */
+  pruningStatus?: string;
   transactionCount?: number;
   transactions?: Array<ShellRpcTransactionSummary | ShellRpcTransaction | HexString>;
   [key: string]: unknown;
