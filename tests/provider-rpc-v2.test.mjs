@@ -292,6 +292,36 @@ test('address history rejects invalid output options before RPC or legacy fallba
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+test('summary queries reject invalid boolean flags before RPC', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => assert.fail('unexpected RPC request'));
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  const hash = '0x' + '55'.repeat(32);
+  for (const flag of ['false', 0, 1, NaN, () => false, { toJSON: () => true }]) {
+    await assert.rejects(provider.getAddressSummary(address, { includeTotal: flag }), /includeTotal must be a boolean/);
+    await assert.rejects(provider.getTransactionSummary(hash, { includeReceipt: flag }), /includeReceipt must be a boolean/);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('summary queries preserve explicit flags and their wire defaults', async () => {
+  const options = [];
+  globalThis.fetch = async (_url, init) => {
+    const { id, params } = JSON.parse(init.body);
+    options.push(params[1]);
+    return rpc({ jsonrpc: '2.0', id, result: {} });
+  };
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  const hash = '0x' + '55'.repeat(32);
+  for (const flag of [true, false, undefined, null]) {
+    await provider.getAddressSummary(address, { includeTotal: flag });
+    await provider.getTransactionSummary(hash, { includeReceipt: flag });
+    assert.deepEqual(options.shift(), { recentLimit: null, includeTotal: flag ?? false });
+    assert.deepEqual(options.shift(), flag === undefined ? {} : { includeReceipt: flag });
+  }
+});
+
 test('getTransactionsByAddressV2 with a cursor does not fall back to page offset', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {

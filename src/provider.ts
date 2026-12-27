@@ -273,6 +273,12 @@ function paginationInteger(value: number | undefined, fieldName: string): number
   return value;
 }
 
+function validateOptionalBoolean(value: unknown, field: string): void {
+  if (value != null && typeof value !== "boolean") {
+    throw new TypeError(`${field} must be a boolean`);
+  }
+}
+
 function listDirection(value: ShellRpcListDirection | undefined): ShellRpcListDirection {
   const direction = value ?? "desc";
   if (direction !== "asc" && direction !== "desc") {
@@ -482,9 +488,7 @@ export class ShellProvider {
     const direction = listDirection(options.direction);
     const detail = transactionDetail(options.detail, "detail");
     const includeTotal = options.includeTotal ?? false;
-    if (typeof includeTotal !== "boolean") {
-      throw new TypeError("includeTotal must be a boolean");
-    }
+    validateOptionalBoolean(includeTotal, "includeTotal");
     // JSON.stringify turns non-finite numbers into null, which requests the first page.
     if (cursor !== null && typeof cursor !== "string") {
       throw new TypeError("cursor must be a string or null");
@@ -599,11 +603,13 @@ export class ShellProvider {
     options: ShellAddressSummaryOptions = {},
   ): Promise<ShellAddressSummary> {
     validateLookupAddress(address);
+    const includeTotal = options.includeTotal ?? false;
+    validateOptionalBoolean(includeTotal, "includeTotal");
     return this.request("shell_getAddressSummary", [
       address,
       {
         recentLimit: paginationInteger(options.recentLimit, "recentLimit"),
-        includeTotal: options.includeTotal ?? false,
+        includeTotal,
       },
     ]);
   }
@@ -613,6 +619,7 @@ export class ShellProvider {
     options: { includeReceipt?: boolean } = {},
   ): Promise<ShellTransactionSummaryResult> {
     validateHash(txHash, "txHash");
+    validateOptionalBoolean(options?.includeReceipt, "includeReceipt");
     return this.request("shell_getTransactionSummary", [txHash, options]);
   }
 
