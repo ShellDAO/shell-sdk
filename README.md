@@ -429,6 +429,7 @@ const txHash = typeof first === "string" ? first : first?.hash;
 const tx = txHash
   ? await provider.getTransactionSummary(txHash, { includeReceipt: true })
   : null;
+const blockTimestamp = tx?.transaction?.timestamp ?? tx?.timestamp ?? null;
 const validators = await provider.getValidatorSnapshot({ proposerWindow: 200 });
 ```
 

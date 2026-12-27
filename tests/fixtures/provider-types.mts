@@ -10,6 +10,7 @@ import {
   type ShellRpcBlock,
   type ShellRpcReceipt,
   type ShellRpcReceiptLog,
+  type ShellTransactionSummaryResult,
   type ShellTxByAddressV2Item,
   type ShellTxByAddressV2Page,
 } from 'shell-sdk';
@@ -60,6 +61,15 @@ export function readBlockStorage(block: ShellRpcBlock) {
 readBlockStorage({});
 readBlockStorage({ compressionLayer: 0, pruningStatus: 'unpruned' });
 readBlockStorage({ compressionLayer: 2, pruningStatus: 'pruned' });
+
+export function readTransactionTime(result: ShellTransactionSummaryResult) {
+  const timestamp: HexString | undefined = result.transaction?.timestamp;
+  return timestamp ?? result.timestamp ?? null;
+}
+
+readTransactionTime({ transaction: null });
+readTransactionTime({ transaction: { hash }, timestamp: '0x2a' });
+readTransactionTime({ transaction: { hash, timestamp: '0x2a' } });
 
 export const historyItems: ShellTxByAddressV2Page['items'] = [
   hash,
