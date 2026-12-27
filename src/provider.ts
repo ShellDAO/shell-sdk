@@ -50,6 +50,7 @@ import type {
   ShellProofAmendmentResult,
   ShellRpcBlock,
   ShellRpcCapabilities,
+  ShellRpcListDirection,
   ShellRpcV2TxDetail,
   ShellRpcReceipt,
   ShellStorageProfile,
@@ -272,6 +273,22 @@ function paginationInteger(value: number | undefined, fieldName: string): number
   return value;
 }
 
+function listDirection(value: ShellRpcListDirection | undefined): ShellRpcListDirection {
+  const direction = value ?? "desc";
+  if (direction !== "asc" && direction !== "desc") {
+    throw new TypeError('direction must be "asc" or "desc"');
+  }
+  return direction;
+}
+
+function transactionDetail(value: ShellRpcV2TxDetail | undefined, field: "detail" | "txDetail"): ShellRpcV2TxDetail {
+  const detail = value ?? "summary";
+  if (detail !== "summary" && detail !== "full" && detail !== "hashes" && detail !== "none") {
+    throw new TypeError(`${field} must be "summary", "full", "hashes" or "none"`);
+  }
+  return detail;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -461,15 +478,9 @@ export class ShellProvider {
     validateLookupAddress(address);
     // A caller may reuse the options object while the V2 request is in flight.
     const { fromBlock, toBlock, cursor = null, limit } = options;
-    const direction = options.direction ?? "desc";
     // A legacy node would otherwise silently serve descending history for an invalid direction.
-    if (direction !== "asc" && direction !== "desc") {
-      throw new TypeError('direction must be "asc" or "desc"');
-    }
-    const detail = options.detail ?? "summary";
-    if (detail !== "summary" && detail !== "full" && detail !== "hashes" && detail !== "none") {
-      throw new TypeError('detail must be "summary", "full", "hashes" or "none"');
-    }
+    const direction = listDirection(options.direction);
+    const detail = transactionDetail(options.detail, "detail");
     const includeTotal = options.includeTotal ?? false;
     if (typeof includeTotal !== "boolean") {
       throw new TypeError("includeTotal must be a boolean");
@@ -571,9 +582,9 @@ export class ShellProvider {
     return this.request("shell_getBlocksRange", [
       toBlockNumberParam(start, "start"),
       {
-        direction: options.direction ?? "desc",
+        direction: listDirection(options.direction),
         limit: paginationInteger(options.limit, "limit"),
-        txDetail: options.txDetail ?? "summary",
+        txDetail: transactionDetail(options.txDetail, "txDetail"),
         txLimit: paginationInteger(options.txLimit, "txLimit"),
       },
     ]);

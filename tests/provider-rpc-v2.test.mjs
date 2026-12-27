@@ -216,6 +216,18 @@ test('pagination rejects invalid page numbers and limits before RPC', async () =
   }
 });
 
+test('block ranges reject invalid direction and transaction detail before RPC', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => assert.fail('unexpected RPC request'));
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  for (const direction of [() => 'asc', 'ASC', false, { toJSON: () => 'asc' }]) {
+    await assert.rejects(provider.getBlocksRange('latest', { direction }), /direction must be "asc" or "desc"/);
+  }
+  for (const txDetail of [() => 'none', 'hash', ['summary'], { toJSON: () => 'full' }]) {
+    await assert.rejects(provider.getBlocksRange('latest', { txDetail }), /txDetail must be/);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
 test('pagination preserves zero values and leaves limit clamping to the node', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
@@ -226,12 +238,11 @@ test('pagination preserves zero values and leaves limit clamping to the node', a
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const address = '0x' + '44'.repeat(32);
   await provider.getTransactionsByAddress(address, { page: 0, limit: 101 });
-  await provider.getBlocksRange('latest', { txLimit: 0 });
+  await provider.getBlocksRange('latest', { direction: 'asc', txDetail: 'none', txLimit: 0 });
   await provider.getAddressSummary(address, { recentLimit: 0 });
 
   assert.deepEqual(calls[0], [address, null, null, 0, 101]);
-  assert.equal(calls[1][1].limit, null);
-  assert.equal(calls[1][1].txLimit, 0);
+  assert.deepEqual(calls[1][1], { direction: 'asc', limit: null, txDetail: 'none', txLimit: 0 });
   assert.equal(calls[2][1].recentLimit, 0);
 });
 
