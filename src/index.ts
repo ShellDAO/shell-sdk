@@ -167,6 +167,7 @@ export type {
   ShellRpcCapabilities,
   ShellRpcListDirection,
   ShellRpcReceipt,
+  ShellRpcReceiptLog,
   ShellRpcTransaction,
   ShellRpcTransactionSummary,
   ShellRpcTxType,

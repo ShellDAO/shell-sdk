@@ -502,7 +502,9 @@ an empty array for `"pending"` or an unknown block, so an empty result
 alone cannot tell you whether the block exists.
 
 The example reports `null` when there is no block hash to query and `0`
-when the node returns an empty receipt list.
+when the node returns an empty receipt list. It also shows the emitting
+address and first topic of the first log, if present. A receipt log
+(`ShellRpcReceiptLog`) can have an empty `topics` array.
 
 <!-- typecheck -->
 ```typescript
@@ -512,7 +514,13 @@ const provider = createShellProvider();
 const block = await provider.getShellBlockByNumber("latest", "summary");
 const blockHash = block?.hash ?? null;
 const receipts = blockHash ? await provider.getBlockReceipts(blockHash) : null;
-console.log({ blockHash, receiptCount: receipts?.length ?? null });
+const firstLog = receipts?.find((receipt) => receipt.logs.length > 0)?.logs[0];
+console.log({
+  blockHash,
+  receiptCount: receipts?.length ?? null,
+  emitter: firstLog?.address ?? null,
+  firstTopic: firstLog?.topics[0] ?? null,
+});
 ```
 
 **Node runtime metrics**

@@ -208,13 +208,22 @@ test('the README queries receipts by block hash and skips missing blocks', async
   for (const result of [null, { hash: null }]) {
     assert.deepEqual(runProviderExample(code, {
       shell_getBlockByNumber: { params, result },
-    }), { blockHash: null, receiptCount: null });
+    }), { blockHash: null, receiptCount: null, emitter: null, firstTopic: null });
   }
-  for (const receipts of [[], [{ blockHash: hash }]]) {
+  const address = '0x' + '44'.repeat(32);
+  const topic = '0x' + '55'.repeat(32);
+  const empty = { blockHash: hash, logs: [] };
+  const withLog = (topics) => ({ blockHash: hash, logs: [{ address, topics, data: '0x' }] });
+  for (const [receipts, emitter, firstTopic] of [
+    [[], null, null],
+    [[empty], null, null],
+    [[withLog([])], address, null],
+    [[empty, withLog([topic])], address, topic],
+  ]) {
     assert.deepEqual(runProviderExample(code, {
       shell_getBlockByNumber: { params, result: { hash } },
       eth_getBlockReceipts: { params: [hash], result: receipts },
-    }), { blockHash: hash, receiptCount: receipts.length });
+    }), { blockHash: hash, receiptCount: receipts.length, emitter, firstTopic });
   }
 });
 

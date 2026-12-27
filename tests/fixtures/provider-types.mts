@@ -1,11 +1,14 @@
 import {
   createShellProvider,
   shellDevnet,
+  type AddressLike,
   type HexString,
   type ShellNodeInfo,
   type ShellChainConfig,
   type ShellChainSnapshot,
   type ShellPublicClient,
+  type ShellRpcReceipt,
+  type ShellRpcReceiptLog,
   type ShellTxByAddressV2Item,
   type ShellTxByAddressV2Page,
 } from 'shell-sdk';
@@ -52,4 +55,13 @@ export function readHistoryItem(item: ShellTxByAddressV2Item) {
   const gasUsed: HexString | undefined = item.gasUsed;
   const logCount: number | undefined = item.logCount;
   return { timestamp, cursor, status, gasUsed, logCount };
+}
+
+export function readReceiptLogs(receipt: ShellRpcReceipt): ShellRpcReceiptLog[] {
+  return receipt.logs.map((log) => {
+    const address: AddressLike = log.address;
+    const topics: HexString[] = log.topics;
+    const data: HexString = log.data;
+    return { address, topics, data };
+  });
 }
