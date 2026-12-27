@@ -460,11 +460,19 @@ export class ShellProvider {
   ): Promise<ShellTxByAddressV2Page> {
     validateLookupAddress(address);
     // A caller may reuse the options object while the V2 request is in flight.
-    const { fromBlock, toBlock, cursor = null, limit, detail, includeTotal } = options;
+    const { fromBlock, toBlock, cursor = null, limit } = options;
     const direction = options.direction ?? "desc";
     // A legacy node would otherwise silently serve descending history for an invalid direction.
     if (direction !== "asc" && direction !== "desc") {
       throw new TypeError('direction must be "asc" or "desc"');
+    }
+    const detail = options.detail ?? "summary";
+    if (detail !== "summary" && detail !== "full" && detail !== "hashes" && detail !== "none") {
+      throw new TypeError('detail must be "summary", "full", "hashes" or "none"');
+    }
+    const includeTotal = options.includeTotal ?? false;
+    if (typeof includeTotal !== "boolean") {
+      throw new TypeError("includeTotal must be a boolean");
     }
     // JSON.stringify turns non-finite numbers into null, which requests the first page.
     if (cursor !== null && typeof cursor !== "string") {
@@ -479,8 +487,8 @@ export class ShellProvider {
           cursor,
           limit: paginationInteger(limit, "limit"),
           direction,
-          detail: detail ?? "summary",
-          includeTotal: includeTotal ?? false,
+          detail,
+          includeTotal,
         },
       ]);
     } catch (error) {
