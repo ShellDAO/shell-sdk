@@ -896,6 +896,9 @@ export interface ShellRpcBlock {
   number?: HexString | null;
   hash?: HexString | null;
   parentHash?: HexString | null;
+  stateRoot?: HexString | null;
+  transactionsRoot?: HexString | null;
+  receiptsRoot?: HexString | null;
   timestamp?: HexString | null;
   miner?: AddressLike | null;
   proposer?: AddressLike | null;

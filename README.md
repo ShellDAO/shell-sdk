@@ -391,6 +391,11 @@ const snapshot = await provider.getChainSnapshot();
 // Either block may be unavailable. Keep the heights as exact hex quantities.
 const headHeight = snapshot.head?.number ?? null;
 const finalizedHeight = snapshot.finalized?.number ?? null;
+const finalizedRoots = snapshot.finalized && {
+  state: snapshot.finalized.stateRoot,
+  transactions: snapshot.finalized.transactionsRoot,
+  receipts: snapshot.finalized.receiptsRoot,
+};
 const latestBlocks = await provider.getBlocksRange("latest", {
   direction: "desc",
   limit: 20,
