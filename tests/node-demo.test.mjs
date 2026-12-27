@@ -287,3 +287,11 @@ test('the README statistics example preserves large gas totals and legacy metric
     shell_getChainStats: { result: { total_transactions: 0, avg_block_time: 0 } },
   }), { peers: 3, transactions: 0, averageBlockSeconds: 0, gasUsed: 'unknown' });
 });
+
+test('the README distinguishes pending transactions from exact chain totals', async () => {
+  const code = await readTypeScriptExample('Transaction counts');
+  assert.deepEqual(runProviderExample(code, {
+    shell_pendingCount: { result: '0x0' },
+    shell_transactionCount: { result: '0x20000000000001' },
+  }), { pending: '0', included: '9007199254740993' });
+});

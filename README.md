@@ -343,6 +343,8 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `getChainSnapshot(opts?)` | `shell_getChainSnapshot` → compact chain/node/consensus dashboard snapshot |
 | `getNetworkStats()` | `shell_getNetworkStats` → `ShellNetworkStats` with peer count, listening address and protocols |
 | `getChainStats()` | `shell_getChainStats` → `ShellChainStats` with block height, transaction and gas totals, average block time and latest base fee |
+| `pendingCount()` | `shell_pendingCount` → transaction count in the connected node's pool (hex string) |
+| `transactionCount()` | `shell_transactionCount` → total transactions on the canonical chain through the current head (hex string) |
 | `getShellBlockByNumber(number, txDetail?)` | `shell_getBlockByNumber` → `ShellRpcBlock` or `null`. Accepts a block height, hex quantity or tag. |
 | `getShellBlockByHash(hash, txDetail?)` | `shell_getBlockByHash` → `ShellRpcBlock` or `null`. Pass a `0x`-prefixed 32-byte block hash. |
 | `getBlocksRange(start, opts?)` | `shell_getBlocksRange` → bounded block list with configurable transaction detail |
@@ -602,6 +604,28 @@ console.log({
   transactions: chain.totalTransactions ?? chain.total_transactions ?? "unknown",
   averageBlockSeconds: chain.avgBlockTime ?? chain.avg_block_time ?? "unknown",
   gasUsed: chain.gasUsedTotal == null ? "unknown" : BigInt(chain.gasUsedTotal).toString(),
+});
+```
+
+**Transaction counts**
+
+Use `pendingCount()` to check the local pool and `transactionCount()` to
+count transactions already included on chain. The two calls can observe
+different moments. Convert each hex string directly with `BigInt` to keep
+counts above `Number.MAX_SAFE_INTEGER` exact.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const [pending, included] = await Promise.all([
+  provider.pendingCount(),
+  provider.transactionCount(),
+]);
+console.log({
+  pending: BigInt(pending).toString(),
+  included: BigInt(included).toString(),
 });
 ```
 
