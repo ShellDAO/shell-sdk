@@ -394,6 +394,9 @@ const snapshot = await provider.getChainSnapshot();
 // Either block may be unavailable. Keep the heights as exact hex quantities.
 const headHeight = snapshot.head?.number ?? null;
 const finalizedHeight = snapshot.finalized?.number ?? null;
+// Storage metadata is local to this node. A compression layer of zero is valid.
+const compressionLayer = snapshot.head?.compressionLayer ?? null;
+const pruningStatus = snapshot.head?.pruningStatus ?? "unknown";
 const finalizedRoots = snapshot.finalized && {
   state: snapshot.finalized.stateRoot,
   transactions: snapshot.finalized.transactionsRoot,

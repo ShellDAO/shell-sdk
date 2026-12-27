@@ -51,6 +51,16 @@ export function readBlockRoots(block: ShellRpcBlock) {
 readBlockRoots({});
 readBlockRoots({ stateRoot: hash, transactionsRoot: hash, receiptsRoot: hash });
 
+export function readBlockStorage(block: ShellRpcBlock) {
+  const compressionLayer: number | undefined = block.compressionLayer;
+  const pruningStatus: string | undefined = block.pruningStatus;
+  return { compressionLayer, pruningStatus };
+}
+
+readBlockStorage({});
+readBlockStorage({ compressionLayer: 0, pruningStatus: 'unpruned' });
+readBlockStorage({ compressionLayer: 2, pruningStatus: 'pruned' });
+
 export const historyItems: ShellTxByAddressV2Page['items'] = [
   hash,
   { hash },
