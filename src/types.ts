@@ -952,8 +952,8 @@ export interface ShellTransactionSummaryResult {
 
 export interface ShellChainSnapshot {
   chainId: HexString;
-  head?: unknown;
-  finalized?: unknown;
+  head?: ShellRpcBlock | null;
+  finalized?: ShellRpcBlock | null;
   finalityLag: number;
   pendingTransactions: HexString;
   peerCount: number;
