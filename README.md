@@ -344,6 +344,7 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `getNetworkStats()` | `shell_getNetworkStats` → `ShellNetworkStats` with peer count, listening address and protocols |
 | `getChainStats()` | `shell_getChainStats` → `ShellChainStats` with block height, transaction and gas totals, average block time and latest base fee |
 | `getShellBlockByNumber(number, txDetail?)` | `shell_getBlockByNumber` → `ShellRpcBlock` or `null`. Accepts a block height, hex quantity or tag. |
+| `getShellBlockByHash(hash, txDetail?)` | `shell_getBlockByHash` → `ShellRpcBlock` or `null`. Pass a `0x`-prefixed 32-byte block hash. |
 | `getBlocksRange(start, opts?)` | `shell_getBlocksRange` → bounded block list with configurable transaction detail |
 | `getAddressSummary(address, opts?)` | `shell_getAddressSummary` → balance/nonce/code/pubkey state plus recent transaction page |
 | `getTransactionsByAddressV2(address, opts?)` | `shell_getTransactionsByAddressV2` cursor pagination; falls back to legacy first-page history on older nodes |
@@ -450,8 +451,13 @@ export async function proposeValidatorAddition(validatorAddress: string) {
 
 RPC v2 list methods clamp page/range sizes to 100 items. The default
 transaction detail is `summary`, which omits calldata, signatures, proof bytes,
-and full logs. Request `detail: "full"` or `includeReceipt: true` only when the
-client needs the larger payload. `getTransactionsByAddressV2` falls back only
+and full logs. For full transactions, use `detail: "full"` with
+`getTransactionsByAddressV2`, `txDetail: "full"` with `getBlocksRange`, or
+`"full"` as the second argument to `getShellBlockByNumber` or
+`getShellBlockByHash`. To fetch a receipt with `getTransactionSummary`, set
+`includeReceipt: true`.
+
+`getTransactionsByAddressV2` falls back only
 when an older node returns `method not found`, and only for the first descending
 page. Cursor requests and ascending history require v2 support and fail clearly
 on legacy nodes. `getValidatorSnapshot` validates `proposerWindow` locally so
@@ -497,6 +503,24 @@ const first = await provider.getBlocksRange("latest", options);
 const second = first.nextStart == null
   ? null
   : await provider.getBlocksRange(first.nextStart, options);
+```
+
+**Loading a block by hash**
+
+Request transaction hashes for the ten most recent blocks, then fetch full
+transactions only for the newest nonempty block with a hash. The hash pins
+the lookup even if the chain head advances. The example prints `null` if no
+block qualifies or the node can no longer find it.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const page = await provider.getBlocksRange("latest", { limit: 10, txDetail: "hashes" });
+const hash = page.blocks.find((block) => block.hash && block.transactions?.length)?.hash;
+const block = hash ? await provider.getShellBlockByHash(hash, "full") : null;
+console.log(block?.transactions ?? null);
 ```
 
 **Block receipts**
