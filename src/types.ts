@@ -370,6 +370,13 @@ export interface ShellRpcTransactionSummary {
   compressedSize?: HexString | null;
 }
 
+/** A log embedded in a transaction receipt, without the metadata added by eth_getLogs. */
+export interface ShellRpcReceiptLog {
+  address: AddressLike;
+  topics: HexString[];
+  data: HexString;
+}
+
 /** Shell Chain transaction receipt shape, including system reward metadata. */
 export interface ShellRpcReceipt {
   transactionHash: HexString;
@@ -383,7 +390,7 @@ export interface ShellRpcReceipt {
   cumulativeGasUsed: HexString;
   effectiveGasPrice: HexString;
   contractAddress?: AddressLike | null;
-  logs: unknown[];
+  logs: ShellRpcReceiptLog[];
   logsBloom: HexString;
   type: HexString;
   shellType?: ShellRpcTxType | null;
