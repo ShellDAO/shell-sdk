@@ -54,6 +54,11 @@ try {
       assert.ok(statSync(path.join(root, file)).isFile(), `Missing public file: ${file}`);
     }
   }
+  for (const file of ['README.md', 'node-demo.mjs', 'browser-demo.html']) {
+    const example = path.join('examples', 'minimal-dapp', file);
+    const info = statSync(path.join(root, example), { throwIfNoEntry: false });
+    assert.ok(info?.isFile() && info.size > 0, `Missing or empty example: ${example}`);
+  }
   const imports = Object.keys(installed.exports).map((entry) =>
     entry === '.' ? installed.name : installed.name + entry.slice(1));
   // Resolve declarations from the installed package, including their transitive imports.
@@ -112,7 +117,7 @@ try {
   assert.equal(owner?.outputs[0]?.type, 'address', 'Expected the public address getter');
   assert.deepEqual(pqvm.abi, evm.abi, 'PQABI must preserve the public ABI');
   assert.notEqual(pqvm.deployedBytecode, evm.deployedBytecode, '--pqvm must change the address getter runtime');
-  console.log(`Verified ${installed.name}@${installed.version}: imports, declarations, CLI and EVM/PQABI compilation`);
+  console.log(`Verified ${installed.name}@${installed.version}: imports, declarations, examples, CLI and EVM/PQABI compilation`);
 } finally {
   rmSync(consumer, { recursive: true, force: true });
 }
