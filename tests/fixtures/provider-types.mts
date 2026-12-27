@@ -4,6 +4,7 @@ import {
   type HexString,
   type ShellNodeInfo,
   type ShellChainConfig,
+  type ShellChainSnapshot,
   type ShellPublicClient,
   type ShellTxByAddressV2Item,
   type ShellTxByAddressV2Page,
@@ -24,6 +25,16 @@ export function readHeights(chain: ShellChainConfig = shellDevnet): Promise<bigi
   const provider: ShellProvider = createShellProvider({ chain });
   return [client.getBlockNumber(), provider.client.getBlockNumber()];
 }
+
+export function readSnapshotHeights(snapshot: Pick<ShellChainSnapshot, 'head' | 'finalized'>) {
+  const head: HexString | null | undefined = snapshot.head?.number;
+  const finalized: HexString | null | undefined = snapshot.finalized?.number;
+  return { head, finalized };
+}
+
+readSnapshotHeights({});
+readSnapshotHeights({ head: null, finalized: null });
+readSnapshotHeights({ head: { number: '0x2a' }, finalized: { number: '0x29' } });
 
 const hash = `0x${'55'.repeat(32)}` as const;
 export const historyItems: ShellTxByAddressV2Page['items'] = [

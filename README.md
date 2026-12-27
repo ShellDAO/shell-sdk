@@ -388,6 +388,9 @@ const pubkeyHex = await provider.getPqPubkey(address);
 // Shell RPC v2 aggregate methods reduce fan-out for explorer, wallet and ops UI.
 const capabilities = await provider.rpcCapabilities();
 const snapshot = await provider.getChainSnapshot();
+// Either block may be unavailable. Keep the heights as exact hex quantities.
+const headHeight = snapshot.head?.number ?? null;
+const finalizedHeight = snapshot.finalized?.number ?? null;
 const latestBlocks = await provider.getBlocksRange("latest", {
   direction: "desc",
   limit: 20,
