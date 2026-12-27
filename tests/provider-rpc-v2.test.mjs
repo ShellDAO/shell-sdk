@@ -268,6 +268,19 @@ test('address history rejects invalid directions before RPC or legacy fallback',
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+test('address history rejects invalid output options before RPC or legacy fallback', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => assert.fail('unexpected RPC request'));
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  for (const detail of ['HASHES', '', ['hashes'], { toJSON: () => 'hashes' }]) {
+    await assert.rejects(provider.getTransactionsByAddressV2(address, { detail }), /detail must be/);
+  }
+  for (const includeTotal of ['false', 0, 1, { toJSON: () => true }]) {
+    await assert.rejects(provider.getTransactionsByAddressV2(address, { includeTotal }), /includeTotal must be a boolean/);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
 test('getTransactionsByAddressV2 with a cursor does not fall back to page offset', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
