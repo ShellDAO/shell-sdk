@@ -53,6 +53,15 @@ export function readBlockRoots(block: ShellRpcBlock) {
 readBlockRoots({});
 readBlockRoots({ stateRoot: hash, transactionsRoot: hash, receiptsRoot: hash });
 
+export function readBlockBlobGas(block: ShellRpcBlock) {
+  const used: HexString | undefined = block.blobGasUsed;
+  const excess: HexString | undefined = block.excessBlobGas;
+  return { used, excess };
+}
+
+readBlockBlobGas({});
+readBlockBlobGas({ blobGasUsed: '0x0', excessBlobGas: '0x20000000000001' });
+
 export function readBlockSizes(block: ShellRpcBlock) {
   const size: HexString | undefined = block.size;
   const proofBytes: number | undefined = block.sigAggregateProofSize;

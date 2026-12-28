@@ -394,6 +394,9 @@ const snapshot = await provider.getChainSnapshot();
 // Either block may be unavailable. Keep the heights as exact hex quantities.
 const headHeight = snapshot.head?.number ?? null;
 const finalizedHeight = snapshot.finalized?.number ?? null;
+// Keep zero distinct from missing blob gas metrics on older nodes.
+const blobGasUsed = snapshot.head?.blobGasUsed ?? null;
+const excessBlobGas = snapshot.head?.excessBlobGas ?? null;
 // Storage metadata is local to this node. A compression layer of zero is valid.
 const compressionLayer = snapshot.head?.compressionLayer ?? null;
 const pruningStatus = snapshot.head?.pruningStatus ?? "unknown";
