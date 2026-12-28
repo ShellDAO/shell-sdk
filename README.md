@@ -1078,7 +1078,8 @@ For `deploy` and `smoke`, `--args` supplies constructor arguments. In `smoke`,
 pass function arguments separately with `--write-args` and `--read-args`.
 The CLI checks that it can encode the constructor and requested calls before
 writing the artifact. By default, `smoke` writes `.shell-sdk-smoke-artifact.json`
-in the current directory. Use `--out` to choose another path.
+in the current directory. It can overwrite an existing file even if deployment
+later fails. Use `--out` to choose another path.
 
 CLI `--args` converts decimal strings ending in `n` to bigint at every level,
 including arrays and named or positional tuples. For example,

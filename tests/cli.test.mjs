@@ -20,6 +20,8 @@ test('cli prints contract help', () => {
   assert.match(result.stdout, /contract smoke .*\[--out <artifact\.json>\].*\[--args <json>\]/);
   assert.match(result.stdout, /--args .*constructor arguments.*deploy.*smoke/i);
   assert.match(result.stdout, /smoke deploys a new contract/i);
+  assert.match(result.stdout, /\.shell-sdk-smoke-artifact\.json in the current directory/);
+  assert.match(result.stdout, /overwrite .*before deployment.*--out/i);
   assert.match(result.stdout, /--keystore .*SHELL_KEYSTORE_PATH/);
   assert.match(result.stdout, /--password .*SHELL_KEYSTORE_PASSWORD/);
 });

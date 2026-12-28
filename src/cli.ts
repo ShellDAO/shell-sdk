@@ -20,6 +20,8 @@ import {
 
 type CliOptions = Record<string, string | boolean>;
 
+const DEFAULT_SMOKE_ARTIFACT = ".shell-sdk-smoke-artifact.json";
+
 function usage(): string {
   return `shell-sdk contract <command> [options]
 
@@ -33,6 +35,8 @@ Commands:
                     [--write <name> [--write-args <json>]] [--read <name> [--read-args <json>]]
 
 Smoke deploys a new contract. Adding --write sends a second transaction.
+By default, smoke writes ${DEFAULT_SMOKE_ARTIFACT} in the current directory.
+It can overwrite an existing file before deployment. Use --out to choose another path.
 
 Signing credentials (required for deploy, write and smoke):
   --keystore <key.json>    Default: SHELL_KEYSTORE_PATH
@@ -287,7 +291,7 @@ async function readCommand(options: CliOptions, args = parseJsonArgs(options)) {
 }
 
 async function smokeCommand(options: CliOptions) {
-  const out = stringOption(options, "out", ".shell-sdk-smoke-artifact.json");
+  const out = stringOption(options, "out", DEFAULT_SMOKE_ARTIFACT);
   // Validate all requested steps before writing the artifact or submitting a transaction.
   const chainId = numberOption(options, "chain-id", Number(process.env.SHELL_CHAIN_ID ?? "1337"));
   const gasLimit = numberOption(options, "gas-limit", 1_500_000);
