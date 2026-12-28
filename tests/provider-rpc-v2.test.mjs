@@ -320,6 +320,29 @@ test('summary queries preserve explicit flags and their wire defaults', async ()
     assert.deepEqual(options.shift(), { recentLimit: null, includeTotal: flag ?? false });
     assert.deepEqual(options.shift(), flag === undefined ? {} : { includeReceipt: flag });
   }
+  await provider.getTransactionSummary(hash, null);
+  assert.equal(options.shift(), null);
+});
+
+test('transaction summaries send the validated receipt flag even for getters', async () => {
+  const calls = [];
+  globalThis.fetch = async (_url, init) => {
+    const { id, params } = JSON.parse(init.body);
+    calls.push(params);
+    return rpc({ jsonrpc: '2.0', id, result: {} });
+  };
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const hash = '0x' + '55'.repeat(32);
+  class Options {
+    get includeReceipt() { return true; }
+  }
+  let reads = 0;
+  await provider.getTransactionSummary(hash, new Options());
+  await provider.getTransactionSummary(hash, {
+    get includeReceipt() { return ++reads === 1; },
+  });
+  assert.deepEqual(calls, [[hash, { includeReceipt: true }], [hash, { includeReceipt: true }]]);
+  assert.equal(reads, 1);
 });
 
 test('getTransactionsByAddressV2 with a cursor does not fall back to page offset', async () => {
