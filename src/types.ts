@@ -337,6 +337,8 @@ export interface ShellRpcTransaction {
   gasPrice: HexString;
   maxFeePerGas?: HexString;
   maxPriorityFeePerGas?: HexString;
+  /** EIP-2930 access list returned by the RPC, with camelCase storage keys. */
+  accessList?: Array<{ address: AddressLike; storageKeys: HexString[] }>;
   /** Maximum fee per unit of blob gas, encoded as a hex quantity. */
   maxFeePerBlobGas?: HexString;
   /** Versioned hashes of the blobs referenced by this transaction. */
