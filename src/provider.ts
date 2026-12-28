@@ -980,7 +980,7 @@ export function createShellPublicClient(
  *
  * @param options - Optional chain and URL overrides.
  * @returns A configured viem `PublicClient` using a WebSocket transport.
- * @throws {Error} If no WebSocket URL is available for the chain.
+ * @throws {Error} If the WebSocket URL is missing or invalid.
  *
  * @example
  * ```typescript
@@ -1004,6 +1004,10 @@ export function createShellWsClient(options: CreateShellPublicClientOptions = {}
   }
 
   validateRpcUrl(rpcWsUrl);
+  // URL.hash is empty for a trailing "#". An encoded "%23" is valid data.
+  if (rpcWsUrl.includes("#")) {
+    throw new Error("rpcWsUrl must not contain a URL fragment.");
+  }
 
   return createPublicClient({
     chain: chain as Chain,

@@ -326,6 +326,8 @@ On `shellDevnet`, the defaults are `http://127.0.0.1:8545` and
 `ws://127.0.0.1:8546`. Explicit URLs override the selected chain's endpoints.
 If your chain only defines HTTP URLs, pass `rpcWsUrl` to
 `createShellWsClient({ chain, rpcWsUrl })` or the factory will throw.
+WebSocket URLs cannot contain a fragment, even a trailing `#`. Encode a
+literal `#` in a path or query value as `%23`.
 
 `rpcApiKey` authenticates HTTP RPC requests with `Authorization: Bearer ...`.
 Keep it in a server-side secret store; do not embed it in browser bundles.
