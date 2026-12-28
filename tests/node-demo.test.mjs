@@ -159,29 +159,36 @@ test('the README minimal dApp requests only the first page and reports the full 
   }
 });
 
-test('the README pins the legacy history range and requests page one only when needed', async () => {
+test('the README pins the legacy history range and visits every indexed page', async () => {
   const code = await readTypeScriptExample('Paginating address history on older nodes');
   const address = '0x' + '0'.repeat(63) + '1';
-  for (const [total, pages, fields] of [
+  for (const [total, pageSizes, fields, limit = 50] of [
     [0, [0], {}],
-    [50, [0], {}],
-    [51, [0, 1], { timestamp: '0x2a', gasPrice: '0x0' }],
+    [50, [50], {}],
+    [51, [50, 1], { timestamp: '0x2a', gasPrice: '0x0' }],
+    // The node caps the limit and cannot resolve the middle page's hashes.
+    [6, [2, 0, 2], {}, 2],
   ]) {
     // Older nodes can omit both block bounds from the response.
-    const history = pages.map((page) => ({
+    const history = pageSizes.map((length, page) => ({
       params: [address, 0, 42, page, 50],
       result: {
-        address, page, limit: 50, total,
-        transactions: Array.from({ length: Math.min(50, total - page * 50) }, (_, i) => ({
-          hash: '0x' + (page * 50 + i).toString(16).padStart(64, '0'),
+        address, page, limit, total,
+        transactions: Array.from({ length }, (_, i) => ({
+          hash: '0x' + (page * limit + i).toString(16).padStart(64, '0'),
           ...fields,
         })),
       },
     }));
-    assert.deepEqual(runProviderExample(code + '\nconsole.log([second?.page ?? null, timestamp, gasPrice]);', {
+    assert.deepEqual(runProviderExample(code, {
       eth_blockNumber: { result: '0x2a' },
       shell_getTransactionsByAddress: history,
-    }), [pages[1] ?? null, fields.timestamp ?? null, fields.gasPrice ?? null]);
+    }), {
+      indexed: total,
+      resolved: pageSizes.reduce((sum, size) => sum + size, 0),
+      timestamp: fields.timestamp ?? null,
+      gasPrice: fields.gasPrice ?? null,
+    });
   }
 });
 

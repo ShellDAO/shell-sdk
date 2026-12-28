@@ -448,9 +448,9 @@ export class ShellProvider {
    * @param options.toBlock - End of block range (inclusive).
    * @param options.page - Zero-based page index.
    * @param options.limit - Maximum number of results per page.
-   * @returns Paginated response from the node. `fromBlock`/`toBlock` in the
-   * response is the effective inclusive range; clients that paginate under
-   * live load should pin `toBlock` from the first page.
+   * @returns A page of address history. Older nodes may omit the effective
+   * block range. For a stable upper bound, read the head before page zero
+   * and pass that height as `toBlock` on every request.
    */
   async getTransactionsByAddress(
     address: string,
