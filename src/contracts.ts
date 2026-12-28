@@ -520,7 +520,11 @@ export async function writeContract(options: ContractWriteOptions): Promise<Cont
 }
 
 export async function readContract(options: ContractReadOptions): Promise<unknown> {
-  validateAddress(options.address, "address");
+  // A contract read always needs a target, even though deployment accepts null.
+  const { address } = options;
+  if (typeof address !== "string" || !isShellAddress(address)) {
+    throw new Error("address must be a valid Shell address (0x + 64 hex chars)");
+  }
   const functionName = toFunctionSignature(findFunctionAbi(
     options.abi, options.functionName, options.args?.length ?? 0,
   ) as never);
@@ -530,7 +534,7 @@ export async function readContract(options: ContractReadOptions): Promise<unknow
     args: options.args ?? [],
   } as never);
   const result = await rpcRequest<HexString>(options.provider, "eth_call", [
-    { to: options.address, data },
+    { to: address, data },
     options.blockTag ?? "latest",
   ]);
   return decodeFunctionResult({
