@@ -906,6 +906,10 @@ export interface ShellRpcBlock {
   gasUsed?: HexString | null;
   gasLimit?: HexString | null;
   baseFeePerGas?: HexString | null;
+  /** Blob gas consumed by this block, encoded as a hex quantity. */
+  blobGasUsed?: HexString;
+  /** Excess blob gas carried into this block, encoded as a hex quantity. */
+  excessBlobGas?: HexString;
   /** Approximate block size in bytes, encoded as a hex quantity. */
   size?: HexString;
   /** Aggregate signature proof length in bytes, omitted when no proof is available. */
