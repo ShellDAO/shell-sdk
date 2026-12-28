@@ -842,6 +842,21 @@ test('compileSolidity rejects invalid targets instead of silently compiling for 
 });
 
 for (const target of ['evm', 'pqvm']) {
+  test(`compileSolidity rejects invalid evmVersion values for ${target}`, async () => {
+    const options = {
+      target,
+      sources: [{ path: 'Counter.sol', content: 'contract Counter {}' }],
+      contractName: 'Counter',
+    };
+    for (const evmVersion of ['', '  \t', null, false, 0]) {
+      await assert.rejects(compileSolidity({ ...options, evmVersion }), {
+        name: 'TypeError',
+        message: /evmVersion/,
+      });
+    }
+    assert.deepEqual(await compileSolidity({ ...options, evmVersion: undefined }), await compileSolidity(options));
+  });
+
   test(`compileSolidity rejects ambiguous contract names for ${target}`, async () => {
     const sources = [
       { path: 'A.sol', content: 'contract Counter { address public first; }' },
