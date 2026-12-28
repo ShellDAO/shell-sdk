@@ -519,6 +519,10 @@ export async function writeContract(options: ContractWriteOptions): Promise<Cont
   return { hash, nonce, receipt };
 }
 
+function copyOutput(parameter: AbiParameterLike): AbiParameterLike {
+  return { ...parameter, components: parameter.components?.map(copyOutput) };
+}
+
 export async function readContract(options: ContractReadOptions): Promise<unknown> {
   // A contract read always needs a target, even though deployment accepts null.
   const { address } = options;
@@ -528,18 +532,13 @@ export async function readContract(options: ContractReadOptions): Promise<unknow
   const functionName = toFunctionSignature(findFunctionAbi(
     options.abi, options.functionName, options.args?.length ?? 0,
   ) as never);
-  const data = encodeFunctionData({
-    abi: options.abi,
-    functionName,
-    args: options.args ?? [],
-  } as never);
+  // The caller can edit or replace the ABI while eth_call is in flight.
+  const fn = findFunctionAbi(options.abi, functionName);
+  const abi = [{ ...fn, outputs: fn.outputs?.map(copyOutput) }];
+  const data = encodeFunctionData({ abi, functionName: fn.name, args: options.args ?? [] } as never);
   const result = await rpcRequest<HexString>(options.provider, "eth_call", [
     { to: address, data },
     options.blockTag ?? "latest",
   ]);
-  return decodeFunctionResult({
-    abi: options.abi,
-    functionName,
-    data: result,
-  } as never);
+  return decodeFunctionResult({ abi, functionName: fn.name, data: result } as never);
 }

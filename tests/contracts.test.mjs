@@ -445,6 +445,17 @@ test('readContract sends the same address it validated', async () => {
   assert.equal(reads, 1);
 });
 
+test('readContract decodes with the original output types when the ABI changes during eth_call', async () => {
+  const abi = parseAbi(['function stats() view returns ((uint256 count) info)']);
+  const { provider, fetchMock } = makeProvider({ callResult: '0x' + '01'.padStart(64, '0') });
+
+  await withFetchMock(fetchMock, async () => {
+    const pending = readContract({ provider, address: CONTRACT, abi, functionName: 'stats' });
+    abi[0].outputs[0].components[0].type = 'bool';
+    assert.deepEqual(await pending, { count: 1n });
+  });
+});
+
 test('readContract uses eth_call and decodes result', async () => {
   const encoded = encodeFunctionData({ abi: ABI, functionName: 'getNumber' });
   assert.match(encoded, /^0xf2c9ecd8/);
