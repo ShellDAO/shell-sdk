@@ -740,6 +740,16 @@ export class ShellProvider {
     if (!Array.isArray(receipts) || receipts.some(receipt => !isRecord(receipt) || !Array.isArray(receipt.logs))) {
       throw new Error("eth_getBlockReceipts returned an invalid receipt list");
     }
+    if (block.startsWith("0x")) {
+      const field = block.length === 66 ? "blockHash" : "blockNumber";
+      const expected = block.toLowerCase();
+      for (const receipt of receipts) {
+        const actual = receipt[field];
+        if (typeof actual !== "string" || actual.toLowerCase() !== expected) {
+          throw new Error(`eth_getBlockReceipts receipt ${field} does not match the requested block`);
+        }
+      }
+    }
     return receipts;
   }
 
