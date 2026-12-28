@@ -540,6 +540,26 @@ test('single-block queries preserve node aliases and explicit null alongside the
   assert.deepEqual(details, ['summary', null, 'lite']);
 });
 
+test('getShellBlockByHash only returns a block matching the requested hash', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const hash = '0x' + 'aB'.repeat(32);
+  function lookup(result, detail) {
+    globalThis.fetch = async (_url, init) => {
+      const { id } = JSON.parse(init.body);
+      return rpc({ jsonrpc: '2.0', id, result });
+    };
+    return provider.getShellBlockByHash(hash, detail);
+  }
+
+  const matching = { hash: hash.toLowerCase(), number: '0x2a', transactions: [] };
+  assert.deepEqual(await lookup(matching), matching);
+  assert.equal(await lookup(null), null);
+  for (const result of [{ hash: '0x' + 'cc'.repeat(32) }, {}, { hash: null }, { hash: [hash] }]) {
+    await assert.rejects(lookup(result), /block hash does not match/);
+  }
+  await assert.rejects(lookup({ hash: '0x' + 'dd'.repeat(32) }, 'none'), /block hash does not match/);
+});
+
 test('single-block queries support none detail without requesting full transactions', async () => {
   const calls = [];
   const hash = '0x' + '22'.repeat(32);

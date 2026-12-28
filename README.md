@@ -551,7 +551,9 @@ bytes. One transaction summary per block is enough to identify a nonempty
 block. Fetch all its transactions by hash so the selection stays fixed
 even if the chain head advances.
 The example prints `null` if no block qualifies or the node can no longer
-find it.
+find it. If the node returns a block, `getShellBlockByHash` checks that
+its hash matches the requested hash, ignoring hex letter case. A missing
+or mismatched hash causes the lookup to reject.
 
 <!-- typecheck -->
 ```typescript
