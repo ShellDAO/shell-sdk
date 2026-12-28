@@ -15,7 +15,7 @@ import {
   waitForTransactionReceipt,
   writeContract,
 } from '../dist/contracts.js';
-import { compileSolidity } from '../dist/contracts-compiler.js';
+import { compileSolidity, saveContractArtifact } from '../dist/contracts-compiler.js';
 import { createShellProvider } from '../dist/provider.js';
 import { acknowledgementHash } from './helpers.mjs';
 import { buildBatchTransaction } from '../dist/transactions.js';
@@ -728,6 +728,29 @@ test('receipt wait preserves RPC errors and releases its deadline timer', async 
   const provider = { client: { request: async () => { throw error; } } };
   await assert.rejects(waitForTransactionReceipt({ provider, hash: HASH }), actual => actual === error);
   assert.equal(clear.mock.callCount(), 1);
+});
+
+test('compileSolidity rejects an explicit empty artifact output path', async () => {
+  const options = {
+    contractName: 'Counter',
+    sources: [{ path: 'Counter.sol', content: 'contract Counter {}' }],
+  };
+  await assert.rejects(compileSolidity({ ...options, outputPath: '' }), /artifact output path/);
+  assert.equal((await compileSolidity(options)).contractName, 'Counter');
+});
+
+test('compileSolidity validates the artifact output path before reading sources', async () => {
+  for (const outputPath of ['  \t', null, false]) {
+    await assert.rejects(
+      compileSolidity({ sources: [{ path: 'missing.sol' }], contractName: 'Counter', outputPath }),
+      /artifact output path/,
+    );
+  }
+});
+
+test('saveContractArtifact rejects an empty artifact output path', async () => {
+  const artifact = { contractName: 'Counter', abi: [], bytecode: '0x6000' };
+  await assert.rejects(saveContractArtifact('', artifact), /artifact output path/);
 });
 
 test('compileSolidity keeps the original build settings when the caller reuses options', async (t) => {

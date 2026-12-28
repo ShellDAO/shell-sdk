@@ -31,7 +31,7 @@ export interface CompileSolidityOptions {
     runs?: number;
   };
   evmVersion?: string;
-  /** Artifact destination. Must be distinct from all file-backed inputs. */
+  /** Nonblank artifact destination, distinct from all file-backed inputs. Omit for an in-memory build. */
   outputPath?: string;
   /** Opt-in PQABI value/storage target; native call-context support is separate. */
   target?: "evm" | "pqvm";
@@ -66,6 +66,12 @@ function ensureHexBytecode(bytecode: string | undefined): HexString {
   return `0x${bytecode}`;
 }
 
+function validateArtifactPath(path: string): void {
+  if (typeof path !== "string" || path.trim() === "") {
+    throw new TypeError("artifact output path must be a nonblank string");
+  }
+}
+
 async function readSources(sources: CompileSoliditySource[]): Promise<Record<string, { content: string }>> {
   if (sources.length === 0) {
     throw new Error("compileSolidity requires at least one source");
@@ -90,6 +96,10 @@ export async function compileSolidity(
   const { target = "evm", contractName, nativeAddressContextHeight, evmVersion, outputPath } = options;
   if (target !== "evm" && target !== "pqvm") {
     throw new TypeError('compileSolidity target must be "evm" or "pqvm"');
+  }
+
+  if (outputPath !== undefined) {
+    validateArtifactPath(outputPath);
   }
 
   // Callers may reuse the options while source files are being read.
@@ -157,7 +167,7 @@ export async function compileSolidity(
     metadata: selectedContract.metadata ? JSON.parse(selectedContract.metadata) : undefined,
   };
 
-  if (outputPath) {
+  if (outputPath !== undefined) {
     await writeArtifact(outputPath, artifact, inputs);
   }
 
@@ -172,5 +182,6 @@ export async function saveContractArtifact(
   artifactPath: string,
   artifact: ShellContractArtifact,
 ): Promise<void> {
+  validateArtifactPath(artifactPath);
   await writeArtifact(artifactPath, artifact, []);
 }
