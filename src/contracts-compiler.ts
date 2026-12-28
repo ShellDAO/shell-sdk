@@ -30,6 +30,7 @@ export interface CompileSolidityOptions {
     enabled?: boolean;
     runs?: number;
   };
+  /** Solidity EVM version name. Omit to use the default for the installed compiler. */
   evmVersion?: string;
   /** Nonblank artifact destination, distinct from all file-backed inputs. Omit for an in-memory build. */
   outputPath?: string;
@@ -98,6 +99,10 @@ export async function compileSolidity(
     throw new TypeError('compileSolidity target must be "evm" or "pqvm"');
   }
 
+  if (evmVersion !== undefined && (typeof evmVersion !== "string" || evmVersion.trim() === "")) {
+    throw new TypeError("evmVersion must be a nonblank string");
+  }
+
   if (outputPath !== undefined) {
     validateArtifactPath(outputPath);
   }
@@ -114,7 +119,7 @@ export async function compileSolidity(
     sources,
     settings: {
       optimizer,
-      ...(evmVersion ? { evmVersion } : {}),
+      ...(evmVersion !== undefined ? { evmVersion } : {}),
       outputSelection: {
         "*": {
           "*": ["abi", "evm.bytecode.object", "evm.bytecode.linkReferences", "evm.deployedBytecode.object"],
