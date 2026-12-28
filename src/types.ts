@@ -629,6 +629,11 @@ export interface ShellGovernanceInfo {
   validators?: AddressLike[];
   systemContractAddress?: AddressLike;
   system_contract_address?: AddressLike;
+  stakingEnabled?: boolean;
+  /** Total supply as a hex quantity. */
+  totalSupply?: HexString;
+  /** Total stake as a hex quantity. */
+  totalStaked?: HexString;
   proposalGasLimit?: number;
   gasLimit?: HexString | string | number;
   gas_limit?: HexString | string | number;

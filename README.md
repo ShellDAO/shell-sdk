@@ -700,6 +700,25 @@ console.log({
 });
 ```
 
+**Governance totals**
+
+`getGovernanceInfo()` reports whether staking is enabled and returns the
+total supply and total stake as hex quantities. Convert them with `BigInt`
+to preserve the exact values. Older nodes can omit these fields.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const info = await provider.getGovernanceInfo();
+console.log({
+  stakingEnabled: info.stakingEnabled ?? "unknown",
+  totalSupply: info.totalSupply == null ? "unknown" : BigInt(info.totalSupply).toString(),
+  totalStaked: info.totalStaked == null ? "unknown" : BigInt(info.totalStaked).toString(),
+});
+```
+
 **Transaction counts**
 
 Use `pendingCount()` to check the local pool and `transactionCount()` to

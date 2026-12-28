@@ -312,6 +312,17 @@ test('the README statistics example preserves large gas totals and legacy metric
   }), { peers: 3, transactions: 0, averageBlockSeconds: 0, gasUsed: 'unknown' });
 });
 
+test('the README governance totals preserve large values, zero and disabled staking', async () => {
+  const code = await readTypeScriptExample('Governance totals');
+  assert.deepEqual(runProviderExample(code, {
+    shell_getGovernanceInfo: { result: { stakingEnabled: false, totalSupply: '0x20000000000001', totalStaked: '0x0' } },
+  }), { stakingEnabled: false, totalSupply: '9007199254740993', totalStaked: '0' });
+
+  assert.deepEqual(runProviderExample(code, {
+    shell_getGovernanceInfo: { result: { validatorCount: 1 } },
+  }), { stakingEnabled: 'unknown', totalSupply: 'unknown', totalStaked: 'unknown' });
+});
+
 test('the README distinguishes pending transactions from exact chain totals', async () => {
   const code = await readTypeScriptExample('Transaction counts');
   assert.deepEqual(runProviderExample(code, {
