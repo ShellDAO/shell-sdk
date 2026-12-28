@@ -18,7 +18,7 @@ import type { HexString } from "./types.js";
 import type { ShellContractArtifact } from "./contracts.js";
 
 export interface CompileSoliditySource {
-  /** Solidity source unit name. Repeated paths must have identical content. */
+  /** Nonblank Solidity source unit name. Repeated paths must have identical content. */
   path: string;
   content?: string;
 }
@@ -112,7 +112,12 @@ export async function compileSolidity(
   }
 
   // Callers may reuse the options while source files are being read.
-  const inputs = options.sources.map(({ path, content }) => ({ path, content }));
+  const inputs = options.sources.map(({ path, content }, index) => {
+    if (typeof path !== "string" || path.trim() === "") {
+      throw new TypeError(`Solidity source path at index ${index} must be a nonblank string`);
+    }
+    return { path, content };
+  });
   const optimizer = {
     enabled: options.optimizer?.enabled ?? true,
     runs: options.optimizer?.runs ?? 200,

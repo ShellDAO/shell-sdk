@@ -857,6 +857,20 @@ for (const target of ['evm', 'pqvm']) {
     assert.deepEqual(await compileSolidity({ ...options, evmVersion: undefined }), await compileSolidity(options));
   });
 
+  test(`compileSolidity requires nonblank source paths for ${target}`, async () => {
+    const content = 'contract Counter {}';
+    for (const path of [undefined, null, ['Counter.sol'], 0, '', '  \t']) {
+      await assert.rejects(compileSolidity({ sources: [{ path, content }], contractName: 'Counter', target }), {
+        name: 'TypeError',
+        message: /source path/,
+      });
+    }
+
+    const path = ' test dir/Counter.sol ';
+    const artifact = await compileSolidity({ sources: [{ path, content }], contractName: 'Counter', target });
+    assert.equal(artifact.sourcePath, path);
+  });
+
   test(`compileSolidity rejects invalid contract names for ${target}`, async () => {
     const sources = [{ path: 'Counter.sol', content: 'contract Counter {}' }];
     for (const contractName of [['Counter'], '', '  \t', null, undefined, 0]) {
