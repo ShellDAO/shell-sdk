@@ -540,10 +540,10 @@ const second = first.nextStart == null
 
 **Loading a block by hash**
 
-Use `limit: 10` to scan the ten most recent blocks and `txLimit: 1` to
-request at most one transaction hash per block. One hash is enough to tell
-whether a block is nonempty. The separate lookup by block hash returns all
-transactions for the selected block even if the chain head advances.
+Scan the ten most recent blocks with `txDetail: "summary"` to skip proof
+bytes. One transaction summary per block is enough to identify a nonempty
+block. Fetch all its transactions by hash so the selection stays fixed
+even if the chain head advances.
 The example prints `null` if no block qualifies or the node can no longer
 find it.
 
@@ -554,7 +554,7 @@ import { createShellProvider } from "shell-sdk/provider";
 const provider = createShellProvider();
 const page = await provider.getBlocksRange("latest", {
   limit: 10,
-  txDetail: "hashes",
+  txDetail: "summary",
   txLimit: 1,
 });
 const hash = page.blocks.find((block) => block.hash && block.transactions?.length)?.hash;
@@ -565,9 +565,13 @@ console.log(block?.transactions ?? null);
 **Block receipts**
 
 Resolve `"latest"` once and pass the block hash to `getBlockReceipts`.
-The chain head can advance between the two requests. Shell nodes return
-an empty array for `"pending"` or an unknown block, so an empty result
-alone cannot tell you whether the block exists.
+The RPC v2 range query below requests one block with no transaction entries
+or proof bytes. On older nodes without `getBlocksRange`, use
+`getShellBlockByNumber("latest", "summary")` and read the returned block's
+`hash` instead.
+
+Shell nodes return an empty array for `"pending"` or an unknown block,
+so an empty result alone cannot tell you whether the block exists.
 
 The example reports `null` when there is no block hash to query and `0`
 when the node returns an empty receipt list. It also shows the emitting
@@ -579,8 +583,12 @@ address and first topic of the first log, if present. A receipt log
 import { createShellProvider } from "shell-sdk/provider";
 
 const provider = createShellProvider();
-const block = await provider.getShellBlockByNumber("latest", "summary");
-const blockHash = block?.hash ?? null;
+const page = await provider.getBlocksRange("latest", {
+  limit: 1,
+  txDetail: "summary",
+  txLimit: 0,
+});
+const blockHash = page.blocks[0]?.hash ?? null;
 const receipts = blockHash ? await provider.getBlockReceipts(blockHash) : null;
 const firstLog = receipts?.find((receipt) => receipt.logs.length > 0)?.logs[0];
 console.log({
