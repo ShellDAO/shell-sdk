@@ -546,8 +546,17 @@ export class ShellProvider {
     return this.request("shell_rpcCapabilities", []);
   }
 
+  private async requestTransactionCount(method: "shell_pendingCount" | "shell_transactionCount"): Promise<string> {
+    const result = await this.request<unknown>(method, []);
+    // BigInt would silently convert false and empty strings to zero.
+    if (typeof result !== "string" || !/^0x[0-9a-fA-F]+$/.test(result)) {
+      throw new Error(`${method} returned an invalid transaction count`);
+    }
+    return result;
+  }
+
   async pendingCount(): Promise<string> {
-    return this.request("shell_pendingCount", []);
+    return this.requestTransactionCount("shell_pendingCount");
   }
 
   async getChainSnapshot(options: Record<string, unknown> = {}): Promise<ShellChainSnapshot> {
@@ -760,7 +769,7 @@ export class ShellProvider {
   }
 
   async transactionCount(): Promise<string> {
-    return this.request("shell_transactionCount", []);
+    return this.requestTransactionCount("shell_transactionCount");
   }
 
   /**

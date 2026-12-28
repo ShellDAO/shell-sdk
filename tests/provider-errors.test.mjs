@@ -242,6 +242,25 @@ test('ShellProvider rejects malformed RPC error responses', async () => {
   );
 });
 
+for (const method of ['pendingCount', 'transactionCount']) {
+  test(`${method} requires a hex count and preserves large values exactly`, async () => {
+    const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+    function readCount(result) {
+      globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+      return provider[method]();
+    }
+
+    for (const result of ['0x0', '0x20000000000001', '0xFF']) {
+      assert.equal(await readCount(result), result);
+    }
+    for (const result of [false, '', 0, null, ['0x1'], '42', '0x', '0x1g']) {
+      await assert.rejects(readCount(result), {
+        message: `shell_${method} returned an invalid transaction count`,
+      });
+    }
+  });
+}
+
 test('getStorageProfile rejects malformed results instead of reporting an unavailable profile', async () => {
   const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
   for (const result of [{}, null, [], 'full', { profile: null }, { profile: ['full'] }, { profile: 'unknown' }]) {
