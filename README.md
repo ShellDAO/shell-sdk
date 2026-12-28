@@ -364,8 +364,11 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 **Read-only example**
 
 Use a local node with Shell RPC v2 enabled at `http://127.0.0.1:8545`.
-Replace the sample address with the account you want to inspect. If the
-account has no transactions, the example skips the receipt lookup.
+Replace the sample address with the account you want to inspect. The node
+can skip indexed transactions it cannot resolve, so an empty page can still
+have a `nextCursor`. This example reads at most two pages and requests a
+receipt for the first transaction it finds. It skips the lookup if both
+pages are empty or the first page is empty with no continuation.
 
 For each subsequent history page, pass the latest cursor and reuse the first
 page's `fromBlock` and `toBlock`. Otherwise, the node uses its current head
@@ -430,7 +433,7 @@ const nextPage = firstPage.nextCursor
     })
   : null;
 
-const first = firstPage.items[0];
+const first = firstPage.items[0] ?? nextPage?.items[0];
 const logCount = typeof first === "string" ? undefined : first?.logCount;
 const txHash = typeof first === "string" ? first : first?.hash;
 const tx = txHash
