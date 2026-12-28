@@ -3,6 +3,7 @@ import {
   shellDevnet,
   type AddressLike,
   type HexString,
+  type ShellGovernanceInfo,
   type ShellNodeInfo,
   type ShellChainConfig,
   type ShellChainSnapshot,
@@ -32,6 +33,20 @@ export function readHeights(chain: ShellChainConfig = shellDevnet): Promise<bigi
   const provider: ShellProvider = createShellProvider({ chain });
   return [client.getBlockNumber(), provider.client.getBlockNumber()];
 }
+
+export function readGovernanceTotals(info: ShellGovernanceInfo) {
+  const enabled: boolean | undefined = info.stakingEnabled;
+  const supply: HexString | undefined = info.totalSupply;
+  const staked: HexString | undefined = info.totalStaked;
+  return { enabled, supply, staked };
+}
+
+readGovernanceTotals({ validatorCount: 1 });
+readGovernanceTotals({ stakingEnabled: false, totalSupply: '0x20000000000001', totalStaked: '0x0' });
+// @ts-expect-error The node returns a boolean, not a string.
+readGovernanceTotals({ stakingEnabled: 'false' });
+// @ts-expect-error Totals are hex quantities.
+readGovernanceTotals({ totalStaked: 0 });
 
 export function readSnapshotHeights(snapshot: Pick<ShellChainSnapshot, 'head' | 'finalized'>) {
   const head: HexString | null | undefined = snapshot.head?.number;
