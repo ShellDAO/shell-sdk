@@ -73,6 +73,21 @@ readBlockCompatibilityFields({
 // @ts-expect-error The node returns a list of hashes, even when it is empty.
 readBlockCompatibilityFields({ uncles: hash });
 
+export function readAccessList(tx: Pick<ShellRpcTransaction, 'accessList'>) {
+  const entry = tx.accessList?.[0];
+  const address: AddressLike | undefined = entry?.address;
+  const keys: HexString[] | undefined = entry?.storageKeys;
+  return { address, keys };
+}
+
+readAccessList({});
+readAccessList({ accessList: [] });
+readAccessList({ accessList: [{ address: hash, storageKeys: [hash] }] });
+// @ts-expect-error RPC response entries use camelCase.
+readAccessList({ accessList: [{ address: hash, storage_keys: [hash] }] });
+// @ts-expect-error Storage keys are hex strings.
+readAccessList({ accessList: [{ address: hash, storageKeys: [1] }] });
+
 export function readTransactionBlobs(tx: Pick<ShellRpcTransaction, 'maxFeePerBlobGas' | 'blobVersionedHashes'>) {
   const fee: HexString | undefined = tx.maxFeePerBlobGas;
   const hashes: HexString[] | undefined = tx.blobVersionedHashes;

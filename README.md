@@ -581,16 +581,22 @@ const block = hash ? await provider.getShellBlockByHash(hash, "full") : null;
 console.log(block?.transactions ?? null);
 ```
 
-Full transactions can include a blob gas fee cap and versioned blob hashes.
-Transaction summaries omit both fields. Use `BigInt` to preserve the exact
-fee cap when converting the hex quantity.
+Full transactions can include an `accessList`. Each RPC entry has an
+`address` and a `storageKeys` array. In the `ShellTransactionRequest` wire
+format, the corresponding list and key fields are `access_list` and
+`storage_keys`.
+
+Full transactions can also include a blob gas fee cap and versioned blob
+hashes. Transaction summaries omit the access list and both blob fields.
+Use `BigInt` to preserve the exact fee cap when converting the hex quantity.
 
 <!-- typecheck -->
 ```typescript
 import type { ShellRpcTransaction } from "shell-sdk";
 
-function blobInfo(tx: ShellRpcTransaction) {
+function transactionMetadata(tx: ShellRpcTransaction) {
   return {
+    firstStorageKey: tx.accessList?.[0]?.storageKeys[0] ?? null,
     feeCap: tx.maxFeePerBlobGas == null ? null : BigInt(tx.maxFeePerBlobGas),
     hashes: tx.blobVersionedHashes ?? [],
   };
