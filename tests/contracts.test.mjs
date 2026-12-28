@@ -871,6 +871,20 @@ for (const target of ['evm', 'pqvm']) {
     assert.equal(artifact.sourcePath, path);
   });
 
+  test(`compileSolidity rejects invalid inline content before reading from disk for ${target}`, async () => {
+    const path = fileURLToPath(new URL('../contracts/PqvmCounter.sol', import.meta.url));
+    const options = { contractName: 'PqvmCounter', target };
+    for (const content of [null, false, 0, ['contract PqvmCounter {}']]) {
+      await assert.rejects(compileSolidity({ ...options, sources: [{ path, content }] }), {
+        name: 'TypeError',
+        message: /source content/,
+      });
+    }
+
+    const artifact = await compileSolidity({ ...options, sources: [{ path }] });
+    assert.equal(artifact.sourcePath, path);
+  });
+
   test(`compileSolidity rejects invalid contract names for ${target}`, async () => {
     const sources = [{ path: 'Counter.sol', content: 'contract Counter {}' }];
     for (const contractName of [['Counter'], '', '  \t', null, undefined, 0]) {

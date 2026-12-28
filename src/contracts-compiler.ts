@@ -20,6 +20,7 @@ import type { ShellContractArtifact } from "./contracts.js";
 export interface CompileSoliditySource {
   /** Nonblank Solidity source unit name. Repeated paths must have identical content. */
   path: string;
+  /** Inline Solidity source text. Omit to read the file at path. */
   content?: string;
 }
 
@@ -115,6 +116,9 @@ export async function compileSolidity(
   const inputs = options.sources.map(({ path, content }, index) => {
     if (typeof path !== "string" || path.trim() === "") {
       throw new TypeError(`Solidity source path at index ${index} must be a nonblank string`);
+    }
+    if (content !== undefined && typeof content !== "string") {
+      throw new TypeError(`Solidity source content at index ${index} must be a string`);
     }
     return { path, content };
   });
