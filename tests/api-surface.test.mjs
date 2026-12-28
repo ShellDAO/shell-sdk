@@ -219,6 +219,24 @@ test('an empty rpcWsUrl override is rejected even when the chain has a default',
   assert.throws(() => root.createShellWsClient({ rpcWsUrl: '' }), /rpcWsUrl must not be empty/);
 });
 
+test('WebSocket overrides reject URL fragments without echoing the endpoint', () => {
+  for (const rpcWsUrl of ['ws://localhost:8546/#', 'wss://rpc.example.com/private?key=secret#section']) {
+    assert.throws(() => root.createShellWsClient({ rpcWsUrl }), {
+      message: 'rpcWsUrl must not contain a URL fragment.',
+    });
+  }
+});
+
+test('WebSocket fragment checks apply only to the selected endpoint', () => {
+  const chain = {
+    ...root.shellDevnet,
+    rpcUrls: { default: { http: [], webSocket: ['wss://rpc.example.com/#section'] } },
+  };
+  assert.throws(() => root.createShellWsClient({ chain }), /rpcWsUrl.*fragment/);
+  const rpcWsUrl = 'wss://rpc.example.com/path%23value?channel=a%23b';
+  assert.doesNotThrow(() => root.createShellWsClient({ chain, rpcWsUrl }));
+});
+
 test('a custom HTTP-only chain needs an explicit WebSocket endpoint', () => {
   const chain = {
     ...root.shellDevnet,
