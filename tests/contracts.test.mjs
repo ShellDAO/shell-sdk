@@ -774,6 +774,18 @@ test('saveContractArtifact rejects an empty artifact output path', async () => {
   await assert.rejects(saveContractArtifact('', artifact), /artifact output path/);
 });
 
+test('compileSolidity preserves optimizer defaults and explicit false and zero', async () => {
+  const options = {
+    sources: [{ path: 'Counter.sol', content: 'contract Counter { uint public count; }' }],
+    contractName: 'Counter',
+  };
+  const build = async (optimizer) => (await compileSolidity({ ...options, optimizer })).bytecode;
+  const defaultBuild = await build();
+  assert.equal(defaultBuild, await build({ enabled: true, runs: 200 }));
+  assert.notEqual(await build({ enabled: false }), defaultBuild);
+  assert.notEqual(await build({ runs: 0 }), defaultBuild);
+});
+
 test('compileSolidity keeps the original build settings when the caller reuses options', async (t) => {
   const { mkdtemp, readFile, rm, writeFile } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
@@ -863,6 +875,16 @@ test('compileSolidity rejects invalid targets instead of silently compiling for 
 });
 
 for (const target of ['evm', 'pqvm']) {
+  test(`compileSolidity validates optimizer settings before reading sources for ${target}`, async () => {
+    const options = { sources: [{ path: 'missing.sol' }], contractName: 'Counter', target };
+    for (const optimizer of [
+      false, 'off', null, [], { enabled: null }, { enabled: 'false' },
+      { runs: null }, { runs: -1 }, { runs: 1.5 }, { runs: NaN },
+    ]) {
+      await assert.rejects(compileSolidity({ ...options, optimizer }), /optimizer/);
+    }
+  });
+
   test(`compileSolidity rejects invalid evmVersion values for ${target}`, async () => {
     const options = {
       target,

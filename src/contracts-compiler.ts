@@ -122,16 +122,23 @@ export async function compileSolidity(
     }
     return { path, content };
   });
-  const optimizer = {
-    enabled: options.optimizer?.enabled ?? true,
-    runs: options.optimizer?.runs ?? 200,
-  };
+  const { optimizer = {} } = options;
+  if (optimizer === null || typeof optimizer !== "object" || Array.isArray(optimizer)) {
+    throw new TypeError("optimizer must be an object. Use { enabled: false } to disable optimization");
+  }
+  const { enabled = true, runs = 200 } = optimizer;
+  if (typeof enabled !== "boolean") {
+    throw new TypeError("optimizer.enabled must be a boolean");
+  }
+  if (!Number.isSafeInteger(runs) || runs < 0) {
+    throw new RangeError("optimizer.runs must be a non-negative safe integer");
+  }
   const sources = await readSources(inputs);
   const input = {
     language: "Solidity",
     sources,
     settings: {
-      optimizer,
+      optimizer: { enabled, runs },
       ...(evmVersion !== undefined ? { evmVersion } : {}),
       outputSelection: {
         "*": {
