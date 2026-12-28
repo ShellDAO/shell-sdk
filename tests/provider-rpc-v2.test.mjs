@@ -540,6 +540,29 @@ test('single-block queries preserve node aliases and explicit null alongside the
   assert.deepEqual(details, ['summary', null, 'lite']);
 });
 
+test('getShellBlockByNumber checks explicit heights without rounding or pinning tags', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  function lookup(height, result, detail) {
+    globalThis.fetch = async (_url, init) => {
+      const { id } = JSON.parse(init.body);
+      return rpc({ jsonrpc: '2.0', id, result });
+    };
+    return provider.getShellBlockByNumber(height, detail);
+  }
+
+  const block = { number: '0x2a', transactions: [] };
+  assert.deepEqual(await lookup(42, block), block);
+  assert.deepEqual(await lookup('latest', block), block);
+  assert.equal(await lookup(42, null), null);
+  for (const result of [{ number: '0x2b' }, {}, { number: null }, { number: ['0x2a'] }]) {
+    await assert.rejects(lookup(42, result), /block number does not match/);
+  }
+  await assert.rejects(
+    lookup('0xffffffffffffffff', { number: '0xfffffffffffffffe' }, 'none'),
+    /block number does not match/,
+  );
+});
+
 test('getShellBlockByHash only returns a block matching the requested hash', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const hash = '0x' + 'aB'.repeat(32);
@@ -655,10 +678,11 @@ test('block lookups enforce u64 bounds without rounding hex quantities', async (
   globalThis.fetch = async (_url, init) => {
     const { method, params, id } = JSON.parse(init.body);
     calls.push([method, params[0]]);
-    return rpc({ jsonrpc: '2.0', id, result: resultFor(method) });
+    const result = method === 'shell_getBlockByNumber' ? { number: '0xffffffffffffffff' } : resultFor(method);
+    return rpc({ jsonrpc: '2.0', id, result });
   };
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
-  const max = '0xffffffffffffffff';
+  const max = '0xFFFFFFFFFFFFFFFF';
   for (const invalid of ['0x10000000000000000', [max], ['latest']]) {
     await assert.rejects(provider.getShellBlockByNumber(invalid), /number must be a block tag/);
     await assert.rejects(provider.getBlocksRange(invalid), /start must be a block tag/);

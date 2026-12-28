@@ -582,7 +582,15 @@ export class ShellProvider {
     number: string | number,
     txDetail: ShellRpcV2TxDetail = "summary",
   ): Promise<ShellRpcBlock | null> {
-    return this.requestShellBlock("shell_getBlockByNumber", toBlockNumberParam(number, "number"), txDetail);
+    const height = toBlockNumberParam(number, "number");
+    const block = await this.requestShellBlock("shell_getBlockByNumber", height, txDetail);
+    if (
+      block !== null && height.startsWith("0x") &&
+      (typeof block.number !== "string" || block.number.toLowerCase() !== height.toLowerCase())
+    ) {
+      throw new Error("shell_getBlockByNumber response block number does not match the requested height");
+    }
+    return block;
   }
 
   async getShellBlockByHash(
