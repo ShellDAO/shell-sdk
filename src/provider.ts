@@ -533,7 +533,8 @@ export class ShellProvider {
         direction: "desc",
         total: legacy.total,
         nextCursor: null,
-        hasMore: legacy.transactions.length < legacy.total,
+        // Page one starts at the effective limit even if page zero skipped unresolved hashes.
+        hasMore: legacy.total > legacy.limit,
         items: detail === "hashes"
           ? legacy.transactions.map((tx) => tx.hash)
           : legacy.transactions,
