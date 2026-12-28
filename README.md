@@ -487,6 +487,10 @@ const toBlock = Number(await provider.client.getBlockNumber());
 const range = { fromBlock: 0, toBlock, limit: 50 };
 
 const first = await provider.getTransactionsByAddress(address, { ...range, page: 0 });
+// Full history entries include a hex block timestamp and gas price.
+const latest = first.transactions[0];
+const timestamp = latest?.timestamp ?? null;
+const gasPrice = latest?.gasPrice ?? null;
 const second = first.total > first.limit
   ? await provider.getTransactionsByAddress(address, { ...range, page: 1 })
   : null;
