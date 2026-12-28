@@ -235,7 +235,7 @@ Defined in `src/types.ts`. All types are re-exported from the package root.
 | `ShellAccessListItem` | EIP-2930 access list entry |
 | `ShellKnownRpcTxType` | Literal union of known Shell RPC transaction kinds |
 | `ShellRpcTransactionSummary` | Lightweight transaction summary with Shell reward metadata |
-| `ShellTxByAddressPage` | Paginated address history response with effective `fromBlock`/`toBlock` range |
+| `ShellTxByAddressPage` | Paginated address history with optional `fromBlock` and `toBlock` bounds |
 | `ShellKdfParams` | argon2id parameters inside a keystore |
 | `ShellCipherParams` | xchacha20-poly1305 nonce inside a keystore |
 | `ShellEncryptedKey` | Full encrypted keystore file structure |
@@ -338,7 +338,7 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `.rpcHttpUrl` | HTTP RPC URL in use |
 | `getPqPubkey(address)` | `shell_getPqPubkey` → hex public key or `null` |
 | `sendTransaction(signed)` | `shell_sendTransaction` → tx hash string |
-| `getTransactionsByAddress(address, opts)` | `shell_getTransactionsByAddress` with optional `fromBlock/toBlock/page/limit`; pin `toBlock` from page 0 for stable full-history pagination |
+| `getTransactionsByAddress(address, opts)` | `shell_getTransactionsByAddress` with optional `fromBlock/toBlock/page/limit`; set `toBlock` before page 0 and reuse it on every page |
 | `rpcCapabilities()` | `shell_rpcCapabilities` → supported Shell RPC v2 methods and node limits |
 | `getChainSnapshot(opts?)` | `shell_getChainSnapshot` → compact chain/node/consensus dashboard snapshot |
 | `getNetworkStats()` | `shell_getNetworkStats` → `ShellNetworkStats` with peer count, listening address and protocols |
@@ -477,6 +477,10 @@ page again. For multiple pages on a legacy node, start with
 `getTransactionsByAddress` and use zero-based page numbers. Pin the upper
 block before page 0 because some older nodes omit it from the response.
 
+Use the returned `limit` to calculate the next offset. The node can cap the
+requested page size. It counts indexed hashes in `total` and skips transactions
+it cannot resolve, so even an empty page can have a successor.
+
 <!-- typecheck -->
 ```typescript
 import { createShellProvider } from "shell-sdk/provider";
@@ -491,9 +495,13 @@ const first = await provider.getTransactionsByAddress(address, { ...range, page:
 const latest = first.transactions[0];
 const timestamp = latest?.timestamp ?? null;
 const gasPrice = latest?.gasPrice ?? null;
-const second = first.total > first.limit
-  ? await provider.getTransactionsByAddress(address, { ...range, page: 1 })
-  : null;
+let resolved = first.transactions.length;
+if (first.limit <= 0) throw new Error("Invalid history page size");
+for (let page = 1; page * first.limit < first.total; page++) {
+  const next = await provider.getTransactionsByAddress(address, { ...range, page });
+  resolved += next.transactions.length;
+}
+console.log({ indexed: first.total, resolved, timestamp, gasPrice });
 ```
 
 **Paginating block ranges**
