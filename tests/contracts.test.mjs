@@ -900,6 +900,21 @@ for (const target of ['evm', 'pqvm']) {
     assert.deepEqual(await compileSolidity({ ...options, evmVersion: undefined }), await compileSolidity(options));
   });
 
+  test(`compileSolidity validates the source list before reading files for ${target}`, async () => {
+    const options = { contractName: 'Counter', target };
+    const first = { path: 'missing.sol' };
+    for (const sources of [[first, , first], [first, null], [first, undefined], [first, []], [first, 1]]) {
+      await assert.rejects(compileSolidity({ ...options, sources }), {
+        name: 'TypeError',
+        message: /source at index 1/,
+      });
+    }
+    for (const sources of [null, undefined, first]) {
+      await assert.rejects(compileSolidity({ ...options, sources }), /sources must be an array/);
+    }
+    await assert.rejects(compileSolidity({ ...options, sources: [] }), /at least one source/);
+  });
+
   test(`compileSolidity requires nonblank source paths for ${target}`, async () => {
     const content = 'contract Counter {}';
     for (const path of [undefined, null, ['Counter.sol'], 0, '', '  \t']) {
