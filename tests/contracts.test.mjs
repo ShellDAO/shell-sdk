@@ -417,6 +417,34 @@ test('writeContract omits the key once the sender is registered on-chain', async
   assert.equal(signer.signed[0].includePublicKey, false);
 });
 
+test('readContract rejects missing and non-string targets before eth_call', async () => {
+  const { provider, calls, fetchMock } = makeProvider({ callResult: '0x' + '00'.repeat(32) });
+  await withFetchMock(fetchMock, async () => {
+    for (const address of [null, undefined, [CONTRACT], { toString: () => CONTRACT }, '0x1234']) {
+      await assert.rejects(
+        readContract({ provider, address, abi: ABI, functionName: 'getNumber' }),
+        /address must be a valid Shell address/,
+      );
+    }
+  });
+  assert.equal(calls.length, 0);
+});
+
+test('readContract sends the same address it validated', async () => {
+  const { provider, calls, fetchMock } = makeProvider({ callResult: '0x' + '00'.repeat(32) });
+  let reads = 0;
+  await withFetchMock(fetchMock, async () => {
+    await readContract({
+      provider,
+      get address() { return ++reads === 1 ? CONTRACT : ADDRESS; },
+      abi: ABI,
+      functionName: 'getNumber',
+    });
+  });
+  assert.equal(calls[0].params[0].to, CONTRACT);
+  assert.equal(reads, 1);
+});
+
 test('readContract uses eth_call and decodes result', async () => {
   const encoded = encodeFunctionData({ abi: ABI, functionName: 'getNumber' });
   assert.match(encoded, /^0xf2c9ecd8/);
