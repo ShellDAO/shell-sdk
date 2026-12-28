@@ -653,6 +653,25 @@ test('block lookups enforce u64 bounds without rounding hex quantities', async (
   ]);
 });
 
+test('getBlockReceipts distinguishes empty lists from malformed results', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  function getReceipts(result, block = 'latest') {
+    globalThis.fetch = async (_url, init) => {
+      const { id } = JSON.parse(init.body);
+      return rpc({ jsonrpc: '2.0', id, result });
+    };
+    return provider.getBlockReceipts(block);
+  }
+
+  assert.deepEqual(await getReceipts([], 'pending'), []);
+  const receipt = { transactionHash: '0x' + 'ab'.repeat(32), logs: [] };
+  assert.deepEqual(await getReceipts([receipt]), [receipt]);
+
+  for (const result of [null, false, {}, '[]', [null], [{}], [receipt, { logs: {} }]]) {
+    await assert.rejects(getReceipts(result), /eth_getBlockReceipts returned an invalid receipt list/);
+  }
+});
+
 for (const [method, rpcMethod] of [
   ['getBlockReceipts', 'eth_getBlockReceipts'],
   ['getWitness', 'shell_getWitness'],
@@ -664,7 +683,7 @@ for (const [method, rpcMethod] of [
     globalThis.fetch = async (_url, init) => {
       const { id, method, params } = JSON.parse(init.body);
       calls.push([method, params]);
-      return rpc({ jsonrpc: '2.0', id, result: null });
+      return rpc({ jsonrpc: '2.0', id, result: method === 'eth_getBlockReceipts' ? [] : null });
     };
     const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
     const hash = '0x00' + 'aB'.repeat(31);

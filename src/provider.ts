@@ -732,7 +732,11 @@ export class ShellProvider {
    */
   async getBlockReceipts(block: string): Promise<ShellRpcReceipt[]> {
     validateBlockIdentifier(block);
-    return this.request("eth_getBlockReceipts", [block]);
+    const receipts = await this.request<ShellRpcReceipt[]>("eth_getBlockReceipts", [block]);
+    if (!Array.isArray(receipts) || receipts.some(receipt => !isRecord(receipt) || !Array.isArray(receipt.logs))) {
+      throw new Error("eth_getBlockReceipts returned an invalid receipt list");
+    }
+    return receipts;
   }
 
   /**

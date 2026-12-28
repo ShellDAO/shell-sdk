@@ -578,6 +578,8 @@ or proof bytes. On older nodes without `getBlocksRange`, use
 
 Shell nodes return an empty array for `"pending"` or an unknown block,
 so an empty result alone cannot tell you whether the block exists.
+`getBlockReceipts` rejects a non-array result or any entry that lacks a
+`logs` array.
 
 The example reports `null` when there is no block hash to query and `0`
 when the node returns an empty receipt list. It also shows the emitting
