@@ -112,6 +112,10 @@ function toRpcQuantity(value: HexQuantity | bigint | number, fieldName: string):
   throw new Error(`${fieldName} must be a canonical 0x-prefixed JSON-RPC quantity`);
 }
 
+function isBlockHeight(value: unknown): value is HexQuantity {
+  return typeof value === "string" && /^0x(?:0|[1-9a-fA-F][0-9a-fA-F]{0,15})$/.test(value);
+}
+
 function toBlockNumberParam(value: string | number, fieldName: string): string {
   if (typeof value === "number") {
     return toRpcQuantity(value, fieldName);
@@ -119,7 +123,7 @@ function toBlockNumberParam(value: string | number, fieldName: string): string {
   // The node parses block numbers as u64. Keep hex strings exact above Number.MAX_SAFE_INTEGER.
   if (
     typeof value === "string" &&
-    (/^0x(?:0|[1-9a-fA-F][0-9a-fA-F]{0,15})$/.test(value) || /^(latest|earliest|pending|safe|finalized)$/.test(value))
+    (isBlockHeight(value) || /^(latest|earliest|pending|safe|finalized)$/.test(value))
   ) {
     return value;
   }
@@ -629,6 +633,21 @@ export class ShellProvider {
     }
     if (page.direction !== direction) {
       throw new Error("shell_getBlocksRange response direction does not match the requested direction");
+    }
+    if (page.nextStart != null) {
+      // A continuation must follow the last block, even when the request used a tag.
+      const last = page.blocks.at(-1)?.number;
+      if (!isBlockHeight(last) || !isBlockHeight(page.nextStart)) {
+        throw new Error("shell_getBlocksRange returned an invalid nextStart or last block number");
+      }
+      const step = direction === "asc" ? 1n : -1n;
+      const next = BigInt(page.nextStart);
+      if (
+        next !== BigInt(last) + step ||
+        (isBlockHeight(requestedStart) && next !== BigInt(requestedStart) + step * BigInt(page.blocks.length))
+      ) {
+        throw new Error("shell_getBlocksRange nextStart does not continue the requested range");
+      }
     }
     return page;
   }

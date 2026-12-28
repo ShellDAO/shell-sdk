@@ -265,6 +265,41 @@ test('getBlocksRange rejects pages for another start or direction', async () => 
   await assert.rejects(lookup({ ...page, direction: 'desc' }), /direction does not match/);
 });
 
+test('getBlocksRange checks descending nextStart against the last block for a tag', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const page = { start: 'latest', direction: 'desc', limit: 2, blocks: [{ number: '0x2' }, { number: '0x1' }] };
+  const lookup = (nextStart, blocks = page.blocks) => {
+    const result = { ...page, blocks, nextStart };
+    globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+    return provider.getBlocksRange('latest', { limit: 2 });
+  };
+
+  for (const nextStart of ['0x0', null, undefined]) {
+    assert.equal((await lookup(nextStart)).nextStart, nextStart);
+  }
+  for (const nextStart of ['0x1', '0x2', '0x3', 'latest', '0x00', 0, ['0x0']]) {
+    await assert.rejects(lookup(nextStart), /nextStart/);
+  }
+  await assert.rejects(lookup('0x0', [{ number: '0x3' }, { number: '0x2' }]), /nextStart/);
+  await assert.rejects(lookup('0x0', []), /nextStart/);
+});
+
+test('getBlocksRange validates ascending nextStart without rounding large heights', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const start = '0xfffffffffffffffe';
+  const lookup = (nextStart, number = start) => {
+    const result = { start, direction: 'asc', limit: 1, blocks: [{ number }], nextStart };
+    globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+    return provider.getBlocksRange(start, { direction: 'asc', limit: 1 });
+  };
+
+  const max = '0xFFFFFFFFFFFFFFFF';
+  assert.equal((await lookup(max)).nextStart, max);
+  await assert.rejects(lookup(start), /nextStart/);
+  await assert.rejects(lookup('0x10000000000000000'), /nextStart/);
+  await assert.rejects(lookup('0x4', '0x3'), /nextStart/);
+});
+
 test('getBlocksRange distinguishes empty pages from malformed block lists', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const page = { start: 'latest', direction: 'desc', limit: 20, blocks: [], nextStart: null };

@@ -93,7 +93,7 @@ export function createJsonRpcFetchMock() {
         direction: 'desc',
         limit: 2,
         blocks: [{ number: '0x2a', hash: '0x' + 'aa'.repeat(32), transactions: [] }],
-        nextStart: '0x28',
+        nextStart: null,
       },
       shell_getAddressSummary: {
         address: '0x' + '44'.repeat(32),
