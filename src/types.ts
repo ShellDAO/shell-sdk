@@ -906,6 +906,18 @@ export interface ShellRpcBlock {
   gasUsed?: HexString | null;
   gasLimit?: HexString | null;
   baseFeePerGas?: HexString | null;
+  // Ethereum compatibility fields can be absent on older nodes.
+  totalDifficulty?: HexQuantity;
+  difficulty?: HexQuantity;
+  /** Fixed-width block nonce, distinct from an account nonce. */
+  nonce?: HexString;
+  mixHash?: HexString;
+  sha3Uncles?: HexString;
+  uncles?: HexString[];
+  extraData?: HexString;
+  logsBloom?: HexString;
+  withdrawalsRoot?: HexString;
+  parentBeaconBlockRoot?: HexString;
   /** Blob gas consumed by this block, encoded as a hex quantity. */
   blobGasUsed?: HexString;
   /** Excess blob gas carried into this block, encoded as a hex quantity. */
