@@ -581,6 +581,22 @@ const block = hash ? await provider.getShellBlockByHash(hash, "full") : null;
 console.log(block?.transactions ?? null);
 ```
 
+Full transactions can include a blob gas fee cap and versioned blob hashes.
+Transaction summaries omit both fields. Use `BigInt` to preserve the exact
+fee cap when converting the hex quantity.
+
+<!-- typecheck -->
+```typescript
+import type { ShellRpcTransaction } from "shell-sdk";
+
+function blobInfo(tx: ShellRpcTransaction) {
+  return {
+    feeCap: tx.maxFeePerBlobGas == null ? null : BigInt(tx.maxFeePerBlobGas),
+    hashes: tx.blobVersionedHashes ?? [],
+  };
+}
+```
+
 **Block receipts**
 
 Resolve `"latest"` once and pass the block hash to `getBlockReceipts`.

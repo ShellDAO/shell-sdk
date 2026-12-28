@@ -337,6 +337,10 @@ export interface ShellRpcTransaction {
   gasPrice: HexString;
   maxFeePerGas?: HexString;
   maxPriorityFeePerGas?: HexString;
+  /** Maximum fee per unit of blob gas, encoded as a hex quantity. */
+  maxFeePerBlobGas?: HexString;
+  /** Versioned hashes of the blobs referenced by this transaction. */
+  blobVersionedHashes?: HexString[];
   nonce: HexString;
   input: HexString;
   chainId: HexString;

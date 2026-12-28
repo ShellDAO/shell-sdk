@@ -10,6 +10,7 @@ import {
   type ShellRpcBlock,
   type ShellRpcReceipt,
   type ShellRpcReceiptLog,
+  type ShellRpcTransaction,
   type ShellTransactionSummaryResult,
   type ShellTxByAddressPage,
   type ShellTxByAddressV2Item,
@@ -71,6 +72,19 @@ readBlockCompatibilityFields({
 });
 // @ts-expect-error The node returns a list of hashes, even when it is empty.
 readBlockCompatibilityFields({ uncles: hash });
+
+export function readTransactionBlobs(tx: Pick<ShellRpcTransaction, 'maxFeePerBlobGas' | 'blobVersionedHashes'>) {
+  const fee: HexString | undefined = tx.maxFeePerBlobGas;
+  const hashes: HexString[] | undefined = tx.blobVersionedHashes;
+  return { fee, hashes };
+}
+
+readTransactionBlobs({});
+readTransactionBlobs({ maxFeePerBlobGas: '0xffffffffffffffff', blobVersionedHashes: [hash] });
+// @ts-expect-error RPC fees are hex quantities.
+readTransactionBlobs({ maxFeePerBlobGas: 1 });
+// @ts-expect-error Even a single versioned hash is returned in an array.
+readTransactionBlobs({ blobVersionedHashes: hash });
 
 export function readBlockBlobGas(block: ShellRpcBlock) {
   const used: HexString | undefined = block.blobGasUsed;
