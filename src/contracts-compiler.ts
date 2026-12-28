@@ -113,7 +113,16 @@ export async function compileSolidity(
   }
 
   // Callers may reuse the options while source files are being read.
-  const inputs = options.sources.map(({ path, content }, index) => {
+  const sourceList = options.sources;
+  if (!Array.isArray(sourceList)) {
+    throw new TypeError("Solidity sources must be an array");
+  }
+  // Array.from visits sparse slots so we can report their index before file I/O.
+  const inputs = Array.from(sourceList, (source, index) => {
+    if (source === null || typeof source !== "object" || Array.isArray(source)) {
+      throw new TypeError(`Solidity source at index ${index} must be an object`);
+    }
+    const { path, content } = source;
     if (typeof path !== "string" || path.trim() === "") {
       throw new TypeError(`Solidity source path at index ${index} must be a nonblank string`);
     }
