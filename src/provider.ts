@@ -609,15 +609,28 @@ export class ShellProvider {
     start: string | number,
     options: ShellBlocksRangeOptions = {},
   ): Promise<ShellBlocksRange> {
-    return this.request("shell_getBlocksRange", [
-      toBlockNumberParam(start, "start"),
+    const requestedStart = toBlockNumberParam(start, "start");
+    const direction = listDirection(options.direction);
+    const page = await this.request<ShellBlocksRange>("shell_getBlocksRange", [
+      requestedStart,
       {
-        direction: listDirection(options.direction),
+        direction,
         limit: paginationInteger(options.limit, "limit"),
         txDetail: transactionDetail(options.txDetail, "txDetail"),
         txLimit: paginationInteger(options.txLimit, "txLimit"),
       },
     ]);
+    if (!Array.isArray(page?.blocks)) {
+      throw new Error("shell_getBlocksRange returned an invalid block list");
+    }
+    // The node echoes the start parameter, including tags. Keep u64 heights exact.
+    if (typeof page.start !== "string" || page.start.toLowerCase() !== requestedStart.toLowerCase()) {
+      throw new Error("shell_getBlocksRange response start does not match the requested start");
+    }
+    if (page.direction !== direction) {
+      throw new Error("shell_getBlocksRange response direction does not match the requested direction");
+    }
+    return page;
   }
 
   async getAddressSummary(

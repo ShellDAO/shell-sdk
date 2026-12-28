@@ -228,7 +228,7 @@ test('the README loads full transactions only for the newest nonempty block with
   const empty = { hash: '0x' + 'cc'.repeat(32), transactions: [] };
   const missingHash = { transactions: [{ hash: txHash }] };
   assert.equal(runProviderExample(code, {
-    shell_getBlocksRange: { params, result: { blocks: [empty, missingHash] } },
+    shell_getBlocksRange: { params, result: { start: 'latest', direction: 'desc', blocks: [empty, missingHash] } },
   }), null);
 
   const blocks = [
@@ -239,7 +239,7 @@ test('the README loads full transactions only for the newest nonempty block with
   const fullBlock = { hash, transactions: [{ hash: txHash }, { hash: '0x' + '77'.repeat(32) }] };
   for (const result of [null, fullBlock]) {
     assert.deepEqual(runProviderExample(code, {
-      shell_getBlocksRange: { params, result: { blocks } },
+      shell_getBlocksRange: { params, result: { start: 'latest', direction: 'desc', blocks } },
       shell_getBlockByHash: { params: [hash, 'full'], result },
     }), result?.transactions ?? null);
   }
@@ -251,7 +251,7 @@ test('the README queries receipts by block hash and skips missing blocks', async
   const params = ['latest', { direction: 'desc', limit: 1, txDetail: 'summary', txLimit: 0 }];
   for (const blocks of [[], [{ hash: null }]]) {
     assert.deepEqual(runProviderExample(code, {
-      shell_getBlocksRange: { params, result: { blocks } },
+      shell_getBlocksRange: { params, result: { start: 'latest', direction: 'desc', blocks } },
     }), { blockHash: null, receiptCount: null, emitter: null, firstTopic: null });
   }
   const address = '0x' + '44'.repeat(32);
@@ -265,7 +265,7 @@ test('the README queries receipts by block hash and skips missing blocks', async
     [[empty, withLog([topic])], address, topic],
   ]) {
     assert.deepEqual(runProviderExample(code, {
-      shell_getBlocksRange: { params, result: { blocks: [{ hash, transactions: [] }] } },
+      shell_getBlocksRange: { params, result: { start: 'latest', direction: 'desc', blocks: [{ hash, transactions: [] }] } },
       eth_getBlockReceipts: { params: [hash], result: receipts },
     }), { blockHash: hash, receiptCount: receipts.length, emitter, firstTopic });
   }

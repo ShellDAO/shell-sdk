@@ -251,12 +251,43 @@ test('block ranges reject invalid direction and transaction detail before RPC', 
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+test('getBlocksRange rejects pages for another start or direction', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const page = { start: '0x2A', direction: 'asc', limit: 1, blocks: [{ number: '0x2a' }], nextStart: '0x2b' };
+  const lookup = (result) => {
+    globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+    return provider.getBlocksRange(42, { direction: 'asc', limit: 1 });
+  };
+
+  assert.deepEqual(await lookup(page), page);
+  await assert.rejects(lookup({ ...page, start: '0x2b' }), /start does not match/);
+  await assert.rejects(lookup({ ...page, start: 42 }), /start does not match/);
+  await assert.rejects(lookup({ ...page, direction: 'desc' }), /direction does not match/);
+});
+
+test('getBlocksRange distinguishes empty pages from malformed block lists', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const page = { start: 'latest', direction: 'desc', limit: 20, blocks: [], nextStart: null };
+  const lookup = (result) => {
+    globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+    return provider.getBlocksRange('latest');
+  };
+
+  assert.deepEqual(await lookup(page), page);
+  for (const result of [null, { ...page, blocks: {} }, { ...page, blocks: null }]) {
+    await assert.rejects(lookup(result), /invalid block list/);
+  }
+});
+
 test('pagination preserves zero values and leaves limit clamping to the node', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
-    const { id, params } = JSON.parse(init.body);
+    const { id, method, params } = JSON.parse(init.body);
     calls.push(params);
-    return rpc({ jsonrpc: '2.0', id, result: {} });
+    const result = method === 'shell_getBlocksRange'
+      ? { start: params[0], direction: params[1].direction, blocks: [] }
+      : {};
+    return rpc({ jsonrpc: '2.0', id, result });
   };
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const address = '0x' + '44'.repeat(32);
@@ -709,7 +740,9 @@ test('block lookups enforce u64 bounds without rounding hex quantities', async (
   globalThis.fetch = async (_url, init) => {
     const { method, params, id } = JSON.parse(init.body);
     calls.push([method, params[0]]);
-    const result = method === 'shell_getBlockByNumber' ? { number: '0xffffffffffffffff' } : resultFor(method);
+    const result = method === 'shell_getBlockByNumber'
+      ? { number: '0xffffffffffffffff' }
+      : { start: '0xffffffffffffffff', direction: 'desc', blocks: [] };
     return rpc({ jsonrpc: '2.0', id, result });
   };
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });

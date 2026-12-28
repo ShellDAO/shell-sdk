@@ -89,7 +89,7 @@ export function createJsonRpcFetchMock() {
         storageProfile: { profile: 'archive' },
       },
       shell_getBlocksRange: {
-        start: '0x2a',
+        start: body.params?.[0],
         direction: 'desc',
         limit: 2,
         blocks: [{ number: '0x2a', hash: '0x' + 'aa'.repeat(32), transactions: [] }],
