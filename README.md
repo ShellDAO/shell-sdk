@@ -972,6 +972,10 @@ use Solidity's `address` keyword for account and owner fields; the Shell SDK
 contract helpers encode and decode ABI `address` values as 32-byte Shell
 addresses for this chain.
 
+`compileSolidity` defaults to `optimizer: { enabled: true, runs: 200 }`.
+Use `optimizer: { enabled: false }` to disable optimization. Passing
+`optimizer: false` raises an error.
+
 `waitForTransactionReceipt` returns the matching receipt even if the transaction
 reverted. Check `receipt.status === "0x1"` before treating it as successful.
 With `wait: true`, `deployContract` and `writeContract` check the status and
