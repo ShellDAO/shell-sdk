@@ -197,7 +197,10 @@ test('the README follows nextStart exactly and stops without a continuation', as
   const options = { direction: 'desc', limit: 2, txDetail: 'none', txLimit: null };
   for (const nextStart of [null, undefined, '0x0', '0x20000000000001']) {
     const start = BigInt(nextStart ?? 0) + (nextStart == null ? 1n : 2n);
-    const blocks = [start, start - 1n].map((n) => ({ number: '0x' + n.toString(16) }));
+    const blocks = [
+      { number: '0x' + start.toString(16), size: '0x400', sigAggregateProofSize: 128 },
+      { number: '0x' + (start - 1n).toString(16) },
+    ];
     const pages = [{
       params: ['latest', options],
       result: { start: 'latest', direction: 'desc', limit: 2, blocks, nextStart },
@@ -208,9 +211,12 @@ test('the README follows nextStart exactly and stops without a continuation', as
         result: { start: nextStart, direction: 'desc', limit: 2, blocks: [{ number: nextStart }] },
       });
     }
-    assert.equal(runProviderExample(code + '\nconsole.log(second?.start ?? null);', {
+    assert.deepEqual(runProviderExample(code + '\nconsole.log([second?.start ?? null, sizes]);', {
       shell_getBlocksRange: pages,
-    }), nextStart ?? null);
+    }), [nextStart ?? null, [
+      { blockBytes: '1024', proofBytes: 128 },
+      { blockBytes: null, proofBytes: null },
+    ]]);
   }
 });
 
