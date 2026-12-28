@@ -468,7 +468,10 @@ and full logs. For full transactions, use `detail: "full"` with
 `getTransactionsByAddressV2`, `txDetail: "full"` with `getBlocksRange`, or
 `"full"` as the second argument to `getShellBlockByNumber` or
 `getShellBlockByHash`. To fetch a receipt with `getTransactionSummary`, set
-`includeReceipt: true`.
+`includeReceipt: true`. The transaction and receipt can each be absent.
+When present, `transaction.hash` and `receipt.transactionHash` must match the
+requested hash, ignoring hex letter case. A missing or mismatched hash on
+either object causes the lookup to reject.
 
 `getTransactionsByAddressV2` falls back only
 when an older node returns `method not found`, and only for the first descending
