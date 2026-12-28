@@ -619,8 +619,10 @@ export class ShellProvider {
     options: { includeReceipt?: boolean } = {},
   ): Promise<ShellTransactionSummaryResult> {
     validateHash(txHash, "txHash");
-    validateOptionalBoolean(options?.includeReceipt, "includeReceipt");
-    return this.request("shell_getTransactionSummary", [txHash, options]);
+    // Serializing the original options can skip a prototype getter or read a getter twice.
+    const includeReceipt = options?.includeReceipt;
+    validateOptionalBoolean(includeReceipt, "includeReceipt");
+    return this.request("shell_getTransactionSummary", [txHash, options === null ? null : { includeReceipt }]);
   }
 
   async getValidatorSnapshot(
