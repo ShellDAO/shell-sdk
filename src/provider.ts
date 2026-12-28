@@ -644,7 +644,22 @@ export class ShellProvider {
     // Serializing the original options can skip a prototype getter or read a getter twice.
     const includeReceipt = options?.includeReceipt;
     validateOptionalBoolean(includeReceipt, "includeReceipt");
-    return this.request("shell_getTransactionSummary", [txHash, options === null ? null : { includeReceipt }]);
+    const summary = await this.request<ShellTransactionSummaryResult>("shell_getTransactionSummary", [
+      txHash,
+      options === null ? null : { includeReceipt },
+    ]);
+    const expected = txHash.toLowerCase();
+    const { transaction, receipt } = summary;
+    if (transaction != null && (typeof transaction.hash !== "string" || transaction.hash.toLowerCase() !== expected)) {
+      throw new Error("shell_getTransactionSummary transaction does not match the requested hash");
+    }
+    if (
+      receipt != null &&
+      (typeof receipt.transactionHash !== "string" || receipt.transactionHash.toLowerCase() !== expected)
+    ) {
+      throw new Error("shell_getTransactionSummary receipt does not match the requested hash");
+    }
+    return summary;
   }
 
   async getValidatorSnapshot(

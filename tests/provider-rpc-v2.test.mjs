@@ -347,6 +347,32 @@ test('summary queries preserve explicit flags and their wire defaults', async ()
   assert.equal(options.shift(), null);
 });
 
+for (const [field, key] of [['transaction', 'hash'], ['receipt', 'transactionHash']]) {
+  test(`transaction summaries check the returned ${field} against the requested hash`, async () => {
+    const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+    const hash = '0x' + 'aB'.repeat(32);
+    const matching = {
+      transaction: { hash: hash.toLowerCase() },
+      receipt: { transactionHash: hash.toLowerCase() },
+    };
+    function lookup(result) {
+      globalThis.fetch = async (_url, init) => {
+        const { id } = JSON.parse(init.body);
+        return rpc({ jsonrpc: '2.0', id, result });
+      };
+      return provider.getTransactionSummary(hash, { includeReceipt: true });
+    }
+
+    assert.deepEqual(await lookup(matching), matching);
+    const partial = { ...matching, [field]: null };
+    assert.deepEqual(await lookup(partial), partial);
+    for (const value of ['0x' + 'cd'.repeat(32), undefined, null, [hash]]) {
+      const result = { ...matching, [field]: { [key]: value } };
+      await assert.rejects(lookup(result), /does not match the requested hash/);
+    }
+  });
+}
+
 test('transaction summaries send the validated receipt flag even for getters', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
