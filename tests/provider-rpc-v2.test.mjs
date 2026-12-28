@@ -267,6 +267,11 @@ test('pagination preserves zero values and leaves limit clamping to the node', a
   assert.deepEqual(calls[0], [address, null, null, 0, 101]);
   assert.deepEqual(calls[1][1], { direction: 'asc', limit: null, txDetail: 'none', txLimit: 0 });
   assert.equal(calls[2][1].recentLimit, 0);
+
+  await provider.getBlocksRange('latest', { limit: 0 });
+  await provider.getBlocksRange('latest', { limit: 150, txLimit: 250 });
+  assert.deepEqual(calls[3][1], { direction: 'desc', limit: 0, txDetail: 'summary', txLimit: null });
+  assert.deepEqual(calls[4][1], { direction: 'desc', limit: 150, txDetail: 'summary', txLimit: 250 });
 });
 
 test('address history rejects malformed or unsafe block bounds before RPC', async () => {
