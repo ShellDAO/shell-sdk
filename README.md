@@ -521,10 +521,18 @@ Start at `"latest"` once. For the next page, pass `nextStart` directly to
 `"0x0"` for the genesis block. Keeping the hex string avoids rounding large
 heights. Stop when `nextStart` is null or absent, even if the page is full.
 
+- `limit` sets the number of blocks per page. It defaults to 20 and the node
+  clamps it to 1–100, so `limit: 0` requests one block.
+- `txLimit` sets the maximum number of transaction entries **per block**.
+  The node caps an explicit value at 100. Omit it to keep all entries for
+  the chosen detail level, or set `txLimit: 0` to skip them.
+
+`nextStart` advances to another block. To load all transactions from a
+truncated preview, fetch that block by hash as shown below.
+
 Use `txDetail: "summary"` to get the aggregate proof size without downloading
-the proof itself. Set `txLimit: 0` to omit transaction entries on each page.
-With `txDetail: "none"`, a block can still include the proof bytes in
-`sigAggregateProof` as a `0x`-prefixed hex string. A summary can include
+the proof itself. With `txDetail: "none"`, a block can still include the
+proof bytes in `sigAggregateProof` as a `0x`-prefixed hex string. A summary can include
 `sigAggregateProofSize` even when `sigAggregateProof` is absent.
 
 A block's `size` is a hex estimate of its encoded byte length. The optional

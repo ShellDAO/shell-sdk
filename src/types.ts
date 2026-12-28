@@ -887,8 +887,10 @@ export type ShellRpcV2TxDetail = "none" | "hashes" | "summary" | "full";
 /** Options for `shell_getBlocksRange`. */
 export interface ShellBlocksRangeOptions {
   direction?: ShellRpcListDirection;
+  /** Blocks per page. The node defaults to 20 and clamps supplied values to 1–100. */
   limit?: number;
   txDetail?: ShellRpcV2TxDetail;
+  /** Entries per block. Omit for no truncation, use 0 to skip entries, or request up to 100. */
   txLimit?: number;
 }
 
