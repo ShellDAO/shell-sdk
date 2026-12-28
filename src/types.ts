@@ -840,7 +840,8 @@ export interface ShellTxByAddressPage {
   page: number;
   limit: number;
   total: number;
-  transactions: ShellRpcTransactionSummary[];
+  /** Nodes can return full transactions with block timestamps or just summaries. */
+  transactions: Array<ShellRpcTransactionSummary & Partial<ShellRpcTransaction> & { timestamp?: HexString }>;
 }
 
 export interface ShellTxByAddressV2Options {

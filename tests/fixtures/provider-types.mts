@@ -11,6 +11,7 @@ import {
   type ShellRpcReceipt,
   type ShellRpcReceiptLog,
   type ShellTransactionSummaryResult,
+  type ShellTxByAddressPage,
   type ShellTxByAddressV2Item,
   type ShellTxByAddressV2Page,
 } from 'shell-sdk';
@@ -70,6 +71,18 @@ export function readTransactionTime(result: ShellTransactionSummaryResult) {
 readTransactionTime({ transaction: null });
 readTransactionTime({ transaction: { hash }, timestamp: '0x2a' });
 readTransactionTime({ transaction: { hash, timestamp: '0x2a' } });
+
+export function readLegacyTransaction(tx: ShellTxByAddressPage['transactions'][number]) {
+  const hash: HexString = tx.hash;
+  const timestamp: HexString | undefined = tx.timestamp;
+  const gasPrice: HexString | undefined = tx.gasPrice;
+  const input: HexString | undefined = tx.input;
+  return { hash, timestamp, gasPrice, input };
+}
+
+readLegacyTransaction({ hash });
+readLegacyTransaction({ hash, hasInput: false });
+readLegacyTransaction({ hash, timestamp: '0x2a', gasPrice: '0x1', input: '0x' });
 
 export const historyItems: ShellTxByAddressV2Page['items'] = [
   hash,

@@ -162,7 +162,11 @@ test('the README minimal dApp requests only the first page and reports the full 
 test('the README pins the legacy history range and requests page one only when needed', async () => {
   const code = await readTypeScriptExample('Paginating address history on older nodes');
   const address = '0x' + '0'.repeat(63) + '1';
-  for (const [total, pages] of [[0, [0]], [50, [0]], [51, [0, 1]]]) {
+  for (const [total, pages, fields] of [
+    [0, [0], {}],
+    [50, [0], {}],
+    [51, [0, 1], { timestamp: '0x2a', gasPrice: '0x0' }],
+  ]) {
     // Older nodes can omit both block bounds from the response.
     const history = pages.map((page) => ({
       params: [address, 0, 42, page, 50],
@@ -170,13 +174,14 @@ test('the README pins the legacy history range and requests page one only when n
         address, page, limit: 50, total,
         transactions: Array.from({ length: Math.min(50, total - page * 50) }, (_, i) => ({
           hash: '0x' + (page * 50 + i).toString(16).padStart(64, '0'),
+          ...fields,
         })),
       },
     }));
-    assert.equal(runProviderExample(code + '\nconsole.log(second?.page ?? null);', {
+    assert.deepEqual(runProviderExample(code + '\nconsole.log([second?.page ?? null, timestamp, gasPrice]);', {
       eth_blockNumber: { result: '0x2a' },
       shell_getTransactionsByAddress: history,
-    }), pages[1] ?? null);
+    }), [pages[1] ?? null, fields.timestamp ?? null, fields.gasPrice ?? null]);
   }
 });
 
