@@ -172,6 +172,27 @@ for (const [name, submit, build, transactionOptions] of [
     });
   }
 
+  test(`${name} rejects a reverted receipt with the submitted hash when waiting`, async () => {
+    const options = transactionOptions();
+    const { provider, calls, fetchMock } = makeProvider({
+      receipt: hash => makeReceipt({
+        transactionHash: hash, status: '0x0', to: options.address ?? null, contractAddress: null,
+      }),
+    });
+
+    await withFetchMock(fetchMock, async () => {
+      await assert.rejects(submit({
+        provider, signer: makeSigner(), chainId: 1337, ...options, wait: true,
+      }), error => {
+        const sent = calls.filter(call => call.method === 'shell_sendTransaction');
+        assert.equal(sent.length, 1);
+        const hash = acknowledgementHash(sent[0].params[0]);
+        assert.match(error.message, new RegExp(`reverted: ${hash}$`));
+        return true;
+      });
+    });
+  });
+
   test(`${name} ignores receipt timing when not waiting`, async () => {
     const { provider, calls, fetchMock } = makeProvider();
     await withFetchMock(fetchMock, async () => {
@@ -559,7 +580,7 @@ test('receipt polling keeps the original provider and hash when options are reus
   assert.deepEqual(hashes, [HASH, HASH]);
 });
 
-test('receipt polling accepts matching hashes regardless of hex letter case', async () => {
+test('receipt polling returns reverted receipts with case-insensitive matching hashes', async () => {
   const hash = '0x' + 'ab'.repeat(32);
   const receipt = makeReceipt({ transactionHash: '0x' + 'AB'.repeat(32), status: '0x0' });
   const { provider, fetchMock } = makeProvider({ receipt });

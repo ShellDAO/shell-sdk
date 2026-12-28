@@ -961,9 +961,17 @@ there. Run the examples from the project root.
 Shell contract addresses are 32-byte Shell addresses. Contract source should
 use Solidity's `address` keyword for account and owner fields; the Shell SDK
 contract helpers encode and decode ABI `address` values as 32-byte Shell
-addresses for this chain. Receipt polling defaults to 2 seconds and clamps
-custom `pollIntervalMs` values below 100ms to 100ms so clients do not spin on
-pending transactions.
+addresses for this chain.
+
+`waitForTransactionReceipt` returns the matching receipt even if the transaction
+reverted. Check `receipt.status === "0x1"` before treating it as successful.
+With `wait: true`, `deployContract` and `writeContract` check the status and
+throw an error containing the transaction hash on revert.
+
+Receipt polling defaults to `pollIntervalMs: 2000` and `timeoutMs: 120000`.
+The SDK raises intervals below 100 ms to 100 ms. A timeout ends polling
+and leaves the transaction outcome unknown. Check the original hash before
+resubmitting.
 
 <!-- typecheck -->
 ```typescript
