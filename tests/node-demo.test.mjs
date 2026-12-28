@@ -194,7 +194,7 @@ test('the README pins the legacy history range and visits every indexed page', a
 
 test('the README follows nextStart exactly and stops without a continuation', async () => {
   const code = await readTypeScriptExample('Paginating block ranges');
-  const options = { direction: 'desc', limit: 2, txDetail: 'none', txLimit: null };
+  const options = { direction: 'desc', limit: 2, txDetail: 'summary', txLimit: 0 };
   for (const nextStart of [null, undefined, '0x0', '0x20000000000001']) {
     const start = BigInt(nextStart ?? 0) + (nextStart == null ? 1n : 2n);
     const blocks = [
