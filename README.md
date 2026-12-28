@@ -404,6 +404,8 @@ const finalizedRoots = snapshot.finalized && {
   state: snapshot.finalized.stateRoot,
   transactions: snapshot.finalized.transactionsRoot,
   receipts: snapshot.finalized.receiptsRoot,
+  withdrawals: snapshot.finalized.withdrawalsRoot,
+  parentBeaconBlock: snapshot.finalized.parentBeaconBlockRoot,
 };
 const latestBlocks = await provider.getBlocksRange("latest", {
   direction: "desc",

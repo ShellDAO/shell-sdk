@@ -53,6 +53,25 @@ export function readBlockRoots(block: ShellRpcBlock) {
 readBlockRoots({});
 readBlockRoots({ stateRoot: hash, transactionsRoot: hash, receiptsRoot: hash });
 
+export function readBlockCompatibilityFields(block: ShellRpcBlock) {
+  const hexFields: (HexString | undefined)[] = [
+    block.totalDifficulty, block.difficulty, block.nonce, block.mixHash,
+    block.sha3Uncles, block.extraData, block.logsBloom,
+    block.withdrawalsRoot, block.parentBeaconBlockRoot,
+  ];
+  const uncles: HexString[] | undefined = block.uncles;
+  return { hexFields, uncles };
+}
+
+readBlockCompatibilityFields({});
+readBlockCompatibilityFields({
+  totalDifficulty: '0x1', difficulty: '0x1', nonce: '0x0000000000000000', mixHash: hash,
+  sha3Uncles: hash, uncles: [], extraData: '0x', logsBloom: `0x${'00'.repeat(256)}`,
+  withdrawalsRoot: hash, parentBeaconBlockRoot: hash,
+});
+// @ts-expect-error The node returns a list of hashes, even when it is empty.
+readBlockCompatibilityFields({ uncles: hash });
+
 export function readBlockBlobGas(block: ShellRpcBlock) {
   const used: HexString | undefined = block.blobGasUsed;
   const excess: HexString | undefined = block.excessBlobGas;
