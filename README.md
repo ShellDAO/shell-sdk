@@ -347,7 +347,7 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `getChainStats()` | `shell_getChainStats` → `ShellChainStats` with block height, transaction and gas totals, average block time and latest base fee |
 | `pendingCount()` | `shell_pendingCount` → transaction count in the connected node's pool (hex string) |
 | `transactionCount()` | `shell_transactionCount` → total transactions on the canonical chain through the current head (hex string) |
-| `getShellBlockByNumber(number, txDetail?)` | `shell_getBlockByNumber` → `ShellRpcBlock` or `null`. Accepts a block height, hex quantity or tag. |
+| `getShellBlockByNumber(number, txDetail?)` | `shell_getBlockByNumber` → `ShellRpcBlock` or `null`. Accepts a block height, hex quantity or tag. For an explicit height, rejects a returned block if its number is missing or differs from the requested height. |
 | `getShellBlockByHash(hash, txDetail?)` | `shell_getBlockByHash` → `ShellRpcBlock` or `null`. Pass a `0x`-prefixed 32-byte block hash. |
 | `getBlocksRange(start, opts?)` | `shell_getBlocksRange` → bounded block list with configurable transaction detail |
 | `getAddressSummary(address, opts?)` | `shell_getAddressSummary` → balance/nonce/code/pubkey state plus recent transaction page |
