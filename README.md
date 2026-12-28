@@ -516,7 +516,9 @@ heights. Stop when `nextStart` is null or absent, even if the page is full.
 
 Use `txDetail: "summary"` to get the aggregate proof size without downloading
 the proof itself. Set `txLimit: 0` to omit transaction entries on each page.
-With `txDetail: "none"`, a block can still include the proof bytes.
+With `txDetail: "none"`, a block can still include the proof bytes in
+`sigAggregateProof` as a `0x`-prefixed hex string. A summary can include
+`sigAggregateProofSize` even when `sigAggregateProof` is absent.
 
 A block's `size` is a hex estimate of its encoded byte length. The optional
 `sigAggregateProofSize` is already a number of bytes. Either field can be

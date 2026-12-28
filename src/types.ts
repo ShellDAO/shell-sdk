@@ -912,6 +912,8 @@ export interface ShellRpcBlock {
   excessBlobGas?: HexString;
   /** Approximate block size in bytes, encoded as a hex quantity. */
   size?: HexString;
+  /** Hex-encoded aggregate signature proof. Summary responses omit the bytes. */
+  sigAggregateProof?: HexString;
   /** Aggregate signature proof length in bytes, omitted when no proof is available. */
   sigAggregateProofSize?: number;
   /** Highest compression layer known to the responding node for this block. */

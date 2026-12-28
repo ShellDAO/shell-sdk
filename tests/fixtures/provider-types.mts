@@ -65,12 +65,16 @@ readBlockBlobGas({ blobGasUsed: '0x0', excessBlobGas: '0x20000000000001' });
 export function readBlockSizes(block: ShellRpcBlock) {
   const size: HexString | undefined = block.size;
   const proofBytes: number | undefined = block.sigAggregateProofSize;
-  return { size, proofBytes };
+  const proof: HexString | undefined = block.sigAggregateProof;
+  return { size, proofBytes, proof };
 }
 
 readBlockSizes({});
 readBlockSizes({ size: '0x400' });
 readBlockSizes({ size: '0x400', sigAggregateProofSize: 128 });
+readBlockSizes({ sigAggregateProofSize: 2, sigAggregateProof: '0xabcd' });
+// @ts-expect-error The proof is hex data, not its numeric byte length.
+readBlockSizes({ sigAggregateProof: 2 });
 
 export function readBlockStorage(block: ShellRpcBlock) {
   const compressionLayer: number | undefined = block.compressionLayer;
