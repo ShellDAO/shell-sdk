@@ -590,7 +590,11 @@ export class ShellProvider {
     txDetail: ShellRpcV2TxDetail = "summary",
   ): Promise<ShellRpcBlock | null> {
     validateHash(hash, "hash");
-    return this.requestShellBlock("shell_getBlockByHash", hash, txDetail);
+    const block = await this.requestShellBlock("shell_getBlockByHash", hash, txDetail);
+    if (block !== null && (typeof block.hash !== "string" || block.hash.toLowerCase() !== hash.toLowerCase())) {
+      throw new Error("shell_getBlockByHash response block hash does not match the requested hash");
+    }
+    return block;
   }
 
   async getBlocksRange(
