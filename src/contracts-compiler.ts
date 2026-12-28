@@ -99,6 +99,10 @@ export async function compileSolidity(
     throw new TypeError('compileSolidity target must be "evm" or "pqvm"');
   }
 
+  if (typeof contractName !== "string" || contractName.trim() === "") {
+    throw new TypeError("contractName must be a nonblank string");
+  }
+
   if (evmVersion !== undefined && (typeof evmVersion !== "string" || evmVersion.trim() === "")) {
     throw new TypeError("evmVersion must be a nonblank string");
   }
