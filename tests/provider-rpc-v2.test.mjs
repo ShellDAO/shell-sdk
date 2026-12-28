@@ -80,6 +80,29 @@ test('getTransactionsByAddressV2 preserves hash order and pagination on legacy n
   assert.equal(page.nextCursor, null);
 });
 
+test('legacy history uses the effective page limit when some transactions cannot be resolved', async () => {
+  const address = '0x' + '44'.repeat(32);
+  const transactions = [{ hash: '0x' + '55'.repeat(32) }];
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+
+  for (const [total, hasMore] of [[2, false], [100, false], [101, true]]) {
+    globalThis.fetch = async (_url, init) => {
+      const { method, id, params } = JSON.parse(init.body);
+      if (method === 'shell_getTransactionsByAddressV2') {
+        return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+      }
+      assert.equal(method, 'shell_getTransactionsByAddress');
+      assert.deepEqual(params, [address, null, null, 0, 200]);
+      return rpc({ jsonrpc: '2.0', id, result: { address, page: 0, limit: 100, total, transactions } });
+    };
+
+    const page = await provider.getTransactionsByAddressV2(address, { limit: 200 });
+    assert.equal(page.hasMore, hasMore, `total=${total}`);
+    assert.equal(page.nextCursor, null);
+    assert.deepEqual(page.items, transactions);
+  }
+});
+
 test('legacy history fallback preserves the original range, limit and detail when options change', async (t) => {
   const address = '0x' + '44'.repeat(32);
   const hash = '0x' + '55'.repeat(32);
