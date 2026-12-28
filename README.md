@@ -511,6 +511,10 @@ Start at `"latest"` once. For the next page, pass `nextStart` directly to
 `"0x0"` for the genesis block. Keeping the hex string avoids rounding large
 heights. Stop when `nextStart` is null or absent, even if the page is full.
 
+A block's `size` is a hex estimate of its encoded byte length. The optional
+`sigAggregateProofSize` is already a number of bytes. Either field can be
+absent on older nodes.
+
 <!-- typecheck -->
 ```typescript
 import { createShellProvider } from "shell-sdk/provider";
@@ -518,6 +522,10 @@ import { createShellProvider } from "shell-sdk/provider";
 const provider = createShellProvider();
 const options = { direction: "desc", limit: 2, txDetail: "none" } as const;
 const first = await provider.getBlocksRange("latest", options);
+const sizes = first.blocks.map((block) => ({
+  blockBytes: block.size == null ? null : BigInt(block.size).toString(),
+  proofBytes: block.sigAggregateProofSize ?? null,
+}));
 const second = first.nextStart == null
   ? null
   : await provider.getBlocksRange(first.nextStart, options);

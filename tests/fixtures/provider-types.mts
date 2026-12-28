@@ -53,6 +53,16 @@ export function readBlockRoots(block: ShellRpcBlock) {
 readBlockRoots({});
 readBlockRoots({ stateRoot: hash, transactionsRoot: hash, receiptsRoot: hash });
 
+export function readBlockSizes(block: ShellRpcBlock) {
+  const size: HexString | undefined = block.size;
+  const proofBytes: number | undefined = block.sigAggregateProofSize;
+  return { size, proofBytes };
+}
+
+readBlockSizes({});
+readBlockSizes({ size: '0x400' });
+readBlockSizes({ size: '0x400', sigAggregateProofSize: 128 });
+
 export function readBlockStorage(block: ShellRpcBlock) {
   const compressionLayer: number | undefined = block.compressionLayer;
   const pruningStatus: string | undefined = block.pruningStatus;

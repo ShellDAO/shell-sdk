@@ -906,6 +906,10 @@ export interface ShellRpcBlock {
   gasUsed?: HexString | null;
   gasLimit?: HexString | null;
   baseFeePerGas?: HexString | null;
+  /** Approximate block size in bytes, encoded as a hex quantity. */
+  size?: HexString;
+  /** Aggregate signature proof length in bytes, omitted when no proof is available. */
+  sigAggregateProofSize?: number;
   /** Highest compression layer known to the responding node for this block. */
   compressionLayer?: number;
   /** Node-local witness retention status, such as "pruned" or "unpruned". */
