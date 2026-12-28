@@ -692,6 +692,26 @@ test('getBlockReceipts distinguishes empty lists from malformed results', async 
   }
 });
 
+for (const [field, block, other] of [
+  ['blockHash', '0x00' + 'aB'.repeat(31), '0x' + 'cd'.repeat(32)],
+  ['blockNumber', '0xFFFFFFFFFFFFFFFF', '0xfffffffffffffffe'],
+]) {
+  test(`getBlockReceipts checks every ${field} against the requested block`, async () => {
+    const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+    const matching = { [field]: block.toLowerCase(), logs: [] };
+    const results = [[], [matching], [matching, { [field]: other, logs: [] }], [{ logs: [] }]];
+    globalThis.fetch = async (_url, init) => {
+      const { id } = JSON.parse(init.body);
+      return rpc({ jsonrpc: '2.0', id, result: results.shift() });
+    };
+
+    assert.deepEqual(await provider.getBlockReceipts(block), []);
+    assert.deepEqual(await provider.getBlockReceipts(block), [matching]);
+    await assert.rejects(provider.getBlockReceipts(block), /does not match the requested block/);
+    await assert.rejects(provider.getBlockReceipts(block), /does not match the requested block/);
+  });
+}
+
 for (const [method, rpcMethod] of [
   ['getBlockReceipts', 'eth_getBlockReceipts'],
   ['getWitness', 'shell_getWitness'],
