@@ -222,19 +222,19 @@ test('the README follows nextStart exactly and stops without a continuation', as
 
 test('the README loads full transactions only for the newest nonempty block with a hash', async () => {
   const code = await readTypeScriptExample('Loading a block by hash');
-  const params = ['latest', { direction: 'desc', limit: 10, txDetail: 'hashes', txLimit: 1 }];
+  const params = ['latest', { direction: 'desc', limit: 10, txDetail: 'summary', txLimit: 1 }];
   const hash = '0x' + 'ab'.repeat(32);
   const txHash = '0x' + '55'.repeat(32);
   const empty = { hash: '0x' + 'cc'.repeat(32), transactions: [] };
-  const missingHash = { transactions: [txHash] };
+  const missingHash = { transactions: [{ hash: txHash }] };
   assert.equal(runProviderExample(code, {
     shell_getBlocksRange: { params, result: { blocks: [empty, missingHash] } },
   }), null);
 
   const blocks = [
     empty,
-    { hash, transactions: [txHash] },
-    { hash: '0x' + 'dd'.repeat(32), transactions: ['0x' + '66'.repeat(32)] },
+    { hash, transactions: [{ hash: txHash }] },
+    { hash: '0x' + 'dd'.repeat(32), transactions: [{ hash: '0x' + '66'.repeat(32) }] },
   ];
   const fullBlock = { hash, transactions: [{ hash: txHash }, { hash: '0x' + '77'.repeat(32) }] };
   for (const result of [null, fullBlock]) {
@@ -248,10 +248,10 @@ test('the README loads full transactions only for the newest nonempty block with
 test('the README queries receipts by block hash and skips missing blocks', async () => {
   const code = await readTypeScriptExample('Block receipts');
   const hash = '0x' + 'ab'.repeat(32);
-  const params = ['latest', 'summary'];
-  for (const result of [null, { hash: null }]) {
+  const params = ['latest', { direction: 'desc', limit: 1, txDetail: 'summary', txLimit: 0 }];
+  for (const blocks of [[], [{ hash: null }]]) {
     assert.deepEqual(runProviderExample(code, {
-      shell_getBlockByNumber: { params, result },
+      shell_getBlocksRange: { params, result: { blocks } },
     }), { blockHash: null, receiptCount: null, emitter: null, firstTopic: null });
   }
   const address = '0x' + '44'.repeat(32);
@@ -265,7 +265,7 @@ test('the README queries receipts by block hash and skips missing blocks', async
     [[empty, withLog([topic])], address, topic],
   ]) {
     assert.deepEqual(runProviderExample(code, {
-      shell_getBlockByNumber: { params, result: { hash } },
+      shell_getBlocksRange: { params, result: { blocks: [{ hash, transactions: [] }] } },
       eth_getBlockReceipts: { params: [hash], result: receipts },
     }), { blockHash: hash, receiptCount: receipts.length, emitter, firstTopic });
   }
