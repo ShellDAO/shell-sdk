@@ -864,14 +864,22 @@ export class ShellProvider {
     if (!Array.isArray(receipts) || receipts.some(receipt => !isRecord(receipt) || !Array.isArray(receipt.logs))) {
       throw new Error("eth_getBlockReceipts returned an invalid receipt list");
     }
-    if (block.startsWith("0x")) {
-      const field = block.length === 66 ? "blockHash" : "blockNumber";
-      const expected = block.toLowerCase();
+    const requestedField = block.startsWith("0x")
+      ? (block.length === 66 ? "blockHash" : "blockNumber")
+      : undefined;
+    // Even a tag resolves to one block. Compare each field from its first occurrence.
+    for (const field of ["blockHash", "blockNumber"] as const) {
+      let expected = field === requestedField ? block.toLowerCase() : undefined;
       for (const receipt of receipts) {
         const actual = receipt[field];
-        if (typeof actual !== "string" || actual.toLowerCase() !== expected) {
-          throw new Error(`eth_getBlockReceipts receipt ${field} does not match the requested block`);
+        if (actual === undefined && field !== requestedField) continue;
+        if (typeof actual !== "string" || (expected !== undefined && actual.toLowerCase() !== expected)) {
+          if (field === requestedField) {
+            throw new Error(`eth_getBlockReceipts receipt ${field} does not match the requested block`);
+          }
+          throw new Error(`eth_getBlockReceipts returned invalid or conflicting ${field} values`);
         }
+        expected ??= actual.toLowerCase();
       }
     }
     return receipts;
