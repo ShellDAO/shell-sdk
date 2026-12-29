@@ -107,9 +107,11 @@ function validateDecryptEnvelope(keystore: ShellEncryptedKey): void {
  *
  * @example
  * ```typescript
+ * import { readFileSync } from "node:fs";
+ * import { parseEncryptedKey } from "shell-sdk";
+ *
  * const parsed = parseEncryptedKey(readFileSync("key.json", "utf8"));
- * console.log(parsed.canonicalAddress); // 0x…
- * console.log(parsed.signatureType);    // "ML-DSA-65"
+ * console.log(parsed.canonicalAddress, parsed.signatureType);
  * ```
  */
 export function parseEncryptedKey(input: string | ShellEncryptedKey): ParsedShellKeystore {
@@ -131,7 +133,11 @@ export function parseEncryptedKey(input: string | ShellEncryptedKey): ParsedShel
  *
  * @example
  * ```typescript
- * const parsed = validateEncryptedKeyAddress(json); // throws if tampered
+ * import { readFileSync } from "node:fs";
+ * import { validateEncryptedKeyAddress } from "shell-sdk";
+ *
+ * const json = readFileSync("key.json", "utf8");
+ * const parsed = validateEncryptedKeyAddress(json); // Throws on an address mismatch.
  * ```
  */
 export function validateEncryptedKeyAddress(input: string | ShellEncryptedKey): ParsedShellKeystore {
@@ -164,7 +170,12 @@ export function exportEncryptedKeyJson(input: string | ShellEncryptedKey): strin
  *
  * @example
  * ```typescript
- * assertSignerMatchesKeystore(signer, parsed); // throws on mismatch
+ * import { assertSignerMatchesKeystore, validateEncryptedKeyAddress, type ShellSigner } from "shell-sdk";
+ *
+ * export function checkSigner(signer: ShellSigner, json: string) {
+ *   const parsed = validateEncryptedKeyAddress(json);
+ *   assertSignerMatchesKeystore(signer, parsed);
+ * }
  * ```
  */
 export function assertSignerMatchesKeystore(signer: ShellSigner, keystore: ParsedShellKeystore): void {
@@ -204,12 +215,16 @@ function hexToBytes(hex: string): Uint8Array {
  *
  * @example
  * ```typescript
- * const signer = await decryptKeystore(readFileSync("key.json", "utf8"), "my-passphrase");
- * try {
- *   const signedTx = await signer.buildSignedTransaction({ tx, includePublicKey: true });
- *   await provider.sendTransaction(signedTx);
- * } finally {
- *   signer.dispose();
+ * import { decryptKeystore, type ShellTransactionRequest } from "shell-sdk";
+ *
+ * export async function signTransfer(json: string, password: string, tx: ShellTransactionRequest) {
+ *   const signer = await decryptKeystore(json, password);
+ *   try {
+ *     // Wait for signing to finish before disposing of the signer.
+ *     return await signer.buildSignedTransaction({ tx, includePublicKey: true });
+ *   } finally {
+ *     signer.dispose();
+ *   }
  * }
  * ```
  */
