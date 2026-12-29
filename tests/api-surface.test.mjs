@@ -75,6 +75,7 @@ test('TypeScript checks public API fixtures, README examples, and JSDoc for prov
     '--strict', '--noEmit', '--target', 'ES2022', '--module', 'NodeNext',
     '--allowJs', '--checkJs', fileURLToPath(import.meta.url),
     fileURLToPath(new URL('./fixtures/provider-types.mts', import.meta.url)),
+    fileURLToPath(new URL('./fixtures/witness-types.mts', import.meta.url)),
     ...examples,
   ], { encoding: 'utf8' });
 

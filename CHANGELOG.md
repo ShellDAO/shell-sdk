@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.15.0-rc.0] — Unreleased
+
+### Breaking TypeScript changes
+
+- Align `ShellWitnessRootResult` with `shell_verifyWitnessRoot` in shell-chain
+  0.27.14 (source `03a56c9df54c51dad9ed87c4243b20e61578872f`). Check
+  `verified` instead of `match`. When it is `null`, read `reason`. Otherwise,
+  read `expectedRoot` and `computedRoot` instead of `witness_root` and
+  `bundle_root`. The node identifies the block by `blockHash`. The old
+  `block` field had no corresponding value in this response.
+  The SDK still passes the RPC response through unchanged.
+- Check the result of `getBlockWitnesses` for `null` before reading its fields.
+  An unknown block returns `null`. A known block without a stored bundle
+  returns an object with an empty witness list when the store is available.
+- Handle `null` as well as an omitted `witness_root` in `ShellWitnessBundle`.
+  When the block header lacks a witness root, the node returns `null` for
+  both `witness_root` and `witness_root_verified`. The type also exposes the
+  header fields `state_root` and `timestamp`.
+
 ## [0.14.0-rc.3] — 2026-10-23
 
 ### Fixed
