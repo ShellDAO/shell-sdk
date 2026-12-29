@@ -33,7 +33,11 @@ export interface SlhDsaKeyPair { publicKey: Uint8Array; secretKey: Uint8Array; }
  *
  * @example
  * ```typescript
+ * import { generateMlDsa65KeyPair } from "shell-sdk";
+ *
  * const { publicKey, secretKey } = generateMlDsa65KeyPair();
+ * // Clear the secret buffer when you are finished with it.
+ * secretKey.fill(0);
  * ```
  */
 export function generateMlDsa65KeyPair(seed?: Uint8Array): MlDsa65KeyPair {
@@ -49,7 +53,11 @@ export function generateMlDsa65KeyPair(seed?: Uint8Array): MlDsa65KeyPair {
  *
  * @example
  * ```typescript
+ * import { generateSlhDsaKeyPair } from "shell-sdk";
+ *
  * const { publicKey, secretKey } = generateSlhDsaKeyPair();
+ * // Clear the secret buffer when you are finished with it.
+ * secretKey.fill(0);
  * ```
  */
 export function generateSlhDsaKeyPair(seed?: Uint8Array): SlhDsaKeyPair {
@@ -67,11 +75,15 @@ export function generateSlhDsaKeyPair(seed?: Uint8Array): SlhDsaKeyPair {
  *
  * @example
  * ```typescript
- * // Generate a fresh key pair
- * const adapter = MlDsa65Adapter.generate();
+ * import { MlDsa65Adapter, type MlDsa65KeyPair } from "shell-sdk";
  *
- * // Load an existing key pair (e.g. from a keystore)
- * const adapter = MlDsa65Adapter.fromKeyPair(publicKey, secretKey);
+ * const fresh = MlDsa65Adapter.generate();
+ * fresh.dispose();
+ *
+ * // To use an existing pair instead, pass its raw bytes.
+ * export function loadAdapter(pair: MlDsa65KeyPair) {
+ *   return MlDsa65Adapter.fromKeyPair(pair.publicKey, pair.secretKey);
+ * }
  * ```
  */
 export class MlDsa65Adapter implements SignerAdapter {
@@ -140,8 +152,15 @@ export class MlDsa65Adapter implements SignerAdapter {
  *
  * @example
  * ```typescript
- * const adapter = SlhDsaAdapter.generate();
- * const adapter = SlhDsaAdapter.fromKeyPair(publicKey, secretKey);
+ * import { SlhDsaAdapter, type SlhDsaKeyPair } from "shell-sdk";
+ *
+ * const fresh = SlhDsaAdapter.generate();
+ * fresh.dispose();
+ *
+ * // To use an existing pair instead, pass its raw bytes.
+ * export function loadAdapter(pair: SlhDsaKeyPair) {
+ *   return SlhDsaAdapter.fromKeyPair(pair.publicKey, pair.secretKey);
+ * }
  * ```
  */
 export class SlhDsaAdapter implements SignerAdapter {
@@ -214,8 +233,15 @@ export class SlhDsaAdapter implements SignerAdapter {
  *
  * @example
  * ```typescript
- * const adapter = generateAdapter("MlDsa65");
- * const adapter = generateAdapter("SphincsSha2256f", mySeed);
+ * import { generateAdapter } from "shell-sdk";
+ *
+ * const adapter = generateAdapter("ML-DSA-65");
+ * adapter.dispose?.();
+ *
+ * // For deterministic generation, supply a 96-byte seed for SLH-DSA.
+ * export function fromSeed(seed: Uint8Array) {
+ *   return generateAdapter("SphincsSha2256f", seed);
+ * }
  * ```
  */
 export function generateAdapter(algorithm: SignatureTypeName, seed?: Uint8Array): SignerAdapter {
@@ -242,7 +268,11 @@ export function generateAdapter(algorithm: SignatureTypeName, seed?: Uint8Array)
  *
  * @example
  * ```typescript
- * const adapter = adapterFromKeyPair("MlDsa65", publicKey, secretKey);
+ * import { adapterFromKeyPair, type MlDsa65KeyPair } from "shell-sdk";
+ *
+ * export function loadAdapter(pair: MlDsa65KeyPair) {
+ *   return adapterFromKeyPair("ML-DSA-65", pair.publicKey, pair.secretKey);
+ * }
  * ```
  */
 export function adapterFromKeyPair(
