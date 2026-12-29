@@ -8,7 +8,12 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-for (const method of ['getTransactionsByAddress', 'getTransactionsByAddressV2', 'getAddressSummary']) {
+for (const method of [
+  'getTransactionsByAddress',
+  'getTransactionsByAddressV2',
+  'getAddressSummary',
+  'getValidatorStatus',
+]) {
   test(`${method} checks the echoed address without requiring a specific hex case`, async () => {
     const provider = createShellProvider();
     const address = '0x' + 'ab'.repeat(32);

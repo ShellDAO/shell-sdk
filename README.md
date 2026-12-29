@@ -826,6 +826,10 @@ console.log({
 
 **Validator status**
 
+If the node includes an `address` in its response, `getValidatorStatus`
+checks it against the requested address, ignoring hex letter case. A mismatch
+rejects the lookup.
+
 Use `isValidator` to check membership. The node can return a default weight
 of 1 even for an address outside the validator set. Weight is a JSON number,
 so check that JavaScript can represent it exactly. Stake is a hex quantity.

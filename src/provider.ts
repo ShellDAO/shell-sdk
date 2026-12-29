@@ -811,7 +811,9 @@ export class ShellProvider {
 
   async getValidatorStatus(address: string): Promise<ShellValidatorStatus> {
     validateLookupAddress(address);
-    return this.request("shell_getValidatorStatus", [address]);
+    const status = await this.request<ShellValidatorStatus>("shell_getValidatorStatus", [address]);
+    checkResponseAddress("shell_getValidatorStatus", address, status?.address);
+    return status;
   }
 
   async getGovernanceInfo(): Promise<ShellGovernanceInfo> {
