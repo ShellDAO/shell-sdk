@@ -256,6 +256,14 @@ function validateLookupAddress(address: string): void {
   }
 }
 
+function checkResponseAddress(method: string, requested: string, actual: unknown): void {
+  // Accept partial responses that omit the address, but never use a conflicting one.
+  if (actual === undefined) return;
+  if (typeof actual !== "string" || actual.toLowerCase() !== requested.toLowerCase()) {
+    throw new Error(`${method} response address does not match the requested address`);
+  }
+}
+
 // Address history returns hex bounds but accepts JSON integers on subsequent requests.
 function historyBlockBound(value: ShellBlockRangeBound | undefined, fieldName: string): number | null {
   if (value == null) {
@@ -467,13 +475,15 @@ export class ShellProvider {
     } = {},
   ): Promise<ShellTxByAddressPage> {
     validateLookupAddress(address);
-    return this.request("shell_getTransactionsByAddress", [
+    const page = await this.request<ShellTxByAddressPage>("shell_getTransactionsByAddress", [
       address,
       historyBlockBound(options.fromBlock, "fromBlock"),
       historyBlockBound(options.toBlock, "toBlock"),
       paginationInteger(options.page, "page"),
       paginationInteger(options.limit, "limit"),
     ]);
+    checkResponseAddress("shell_getTransactionsByAddress", address, page?.address);
+    return page;
   }
 
   /**
@@ -511,6 +521,7 @@ export class ShellProvider {
           includeTotal,
         },
       ]);
+      checkResponseAddress("shell_getTransactionsByAddressV2", address, page?.address);
       if (cursor !== null && page.nextCursor === cursor) {
         throw new Error("shell_getTransactionsByAddressV2 nextCursor repeats the requested cursor");
       }
@@ -682,13 +693,16 @@ export class ShellProvider {
     validateLookupAddress(address);
     const includeTotal = options.includeTotal ?? false;
     validateOptionalBoolean(includeTotal, "includeTotal");
-    return this.request("shell_getAddressSummary", [
+    const summary = await this.request<ShellAddressSummary>("shell_getAddressSummary", [
       address,
       {
         recentLimit: paginationInteger(options.recentLimit, "recentLimit"),
         includeTotal,
       },
     ]);
+    checkResponseAddress("shell_getAddressSummary", address, summary?.address);
+    checkResponseAddress("shell_getAddressSummary recentTransactions", address, summary?.recentTransactions?.address);
+    return summary;
   }
 
   async getTransactionSummary(
