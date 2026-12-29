@@ -300,6 +300,36 @@ test('getBlocksRange validates ascending nextStart without rounding large height
   await assert.rejects(lookup('0x4', '0x3'), /nextStart/);
 });
 
+test('getBlocksRange detects a duplicate inside a page even with a valid nextStart', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const start = '0x20000000000000';
+  const lookup = (middle) => {
+    const blocks = [{ number: start }, { number: middle }, { number: '0x20000000000002' }];
+    const result = { start, direction: 'asc', limit: 3, blocks, nextStart: '0x20000000000003' };
+    globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+    return provider.getBlocksRange(start, { direction: 'asc', limit: 3 });
+  };
+
+  assert.equal((await lookup('0x20000000000001')).blocks.length, 3);
+  await assert.rejects(lookup(start), /block number does not match/);
+});
+
+test('getBlocksRange checks terminal pages and counts positions with missing heights', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const lookup = (start, blocks) => {
+    const result = { start, direction: 'desc', limit: 3, blocks, nextStart: null };
+    globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+    return provider.getBlocksRange(start, { limit: 3 });
+  };
+
+  const blocks = [{ number: '0x2' }, {}, { number: '0x0' }];
+  assert.deepEqual((await lookup('latest', blocks)).blocks, blocks);
+  await assert.rejects(lookup('latest', [{ number: '0x2' }, { number: '0x0' }]), /block number does not match/);
+  await assert.rejects(lookup('0x3', blocks), /block number does not match/);
+  await assert.rejects(lookup('latest', [{ number: '0x2' }, null]), /invalid block list/);
+  await assert.rejects(lookup('latest', [{ number: 2 }]), /invalid block number/);
+});
+
 test('getBlocksRange distinguishes empty pages from malformed block lists', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const page = { start: 'latest', direction: 'desc', limit: 20, blocks: [], nextStart: null };

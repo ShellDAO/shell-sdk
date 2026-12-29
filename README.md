@@ -525,6 +525,11 @@ Start at `"latest"` once. For the next page, pass `nextStart` directly to
 `"0x0"` for the genesis block. Keeping the hex string avoids rounding large
 heights. Stop when `nextStart` is null or absent, even if the page is full.
 
+`getBlocksRange` checks each reported block height against its position in
+the page, including the last page. For a tag such as `"latest"`, the first
+reported height sets the reference point. A block without a height still
+counts toward the position of the next block.
+
 - `limit` sets the number of blocks per page. It defaults to 20 and the node
   clamps it to 1–100, so `limit: 0` requests one block.
 - `txLimit` sets the maximum number of transaction entries **per block**.

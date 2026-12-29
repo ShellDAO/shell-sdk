@@ -638,13 +638,13 @@ export class ShellProvider {
     if (page.direction !== direction) {
       throw new Error("shell_getBlocksRange response direction does not match the requested direction");
     }
+    const step = direction === "asc" ? 1n : -1n;
     if (page.nextStart != null) {
       // A continuation must follow the last block, even when the request used a tag.
       const last = page.blocks.at(-1)?.number;
       if (!isBlockHeight(last) || !isBlockHeight(page.nextStart)) {
         throw new Error("shell_getBlocksRange returned an invalid nextStart or last block number");
       }
-      const step = direction === "asc" ? 1n : -1n;
       const next = BigInt(page.nextStart);
       if (
         next !== BigInt(last) + step ||
@@ -652,6 +652,24 @@ export class ShellProvider {
       ) {
         throw new Error("shell_getBlocksRange nextStart does not continue the requested range");
       }
+    }
+    // For a tag, the first reported height anchors the sequence. Missing heights still occupy a slot.
+    let expected = isBlockHeight(requestedStart) ? BigInt(requestedStart) : undefined;
+    for (const block of page.blocks) {
+      if (!isRecord(block)) {
+        throw new Error("shell_getBlocksRange returned an invalid block list");
+      }
+      if (block.number != null) {
+        if (!isBlockHeight(block.number)) {
+          throw new Error("shell_getBlocksRange returned an invalid block number");
+        }
+        const height = BigInt(block.number);
+        expected ??= height;
+        if (height !== expected) {
+          throw new Error("shell_getBlocksRange block number does not match its position in the range");
+        }
+      }
+      if (expected !== undefined) expected += step;
     }
     return page;
   }
