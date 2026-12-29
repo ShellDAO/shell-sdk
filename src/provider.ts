@@ -61,6 +61,7 @@ import type {
   ShellTransactionSummaryResult,
   ShellValidatorStatus,
   ShellValidatorSnapshot,
+  ShellValidatorVotes,
   ShellValidatorSnapshotOptions,
   ShellWitnessBundle,
   ShellWitnessRootResult,
@@ -803,6 +804,11 @@ export class ShellProvider {
     options: ShellValidatorSnapshotOptions = {},
   ): Promise<ShellValidatorSnapshot> {
     return this.request("shell_getValidatorSnapshot", [validatorSnapshotOptions(options)]);
+  }
+
+  /** Read recent canonical block production from nodes supporting `shell_getValidatorVotes`. */
+  async getValidatorVotes(): Promise<ShellValidatorVotes> {
+    return this.request("shell_getValidatorVotes", []);
   }
 
   async getValidators(): Promise<string[]> {

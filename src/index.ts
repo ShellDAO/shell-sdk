@@ -187,6 +187,7 @@ export type {
   ShellTransactionSummaryResult,
   ShellValidatorStatus,
   ShellValidatorSnapshot,
+  ShellValidatorVotes,
   ShellValidatorSnapshotOptions,
   ShellProposerStats,
   ShellChainSnapshot,

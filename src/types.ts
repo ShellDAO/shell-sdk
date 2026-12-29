@@ -1071,6 +1071,22 @@ export interface ShellValidatorSnapshot {
   proposerStats: ShellProposerStats[];
 }
 
+export interface ShellValidatorVotes {
+  /** Canonical head hash, or null if the node has no head. */
+  blockHash: HexString | null;
+  /** First non-genesis block in the window, or null for an empty window. */
+  fromBlock: HexQuantity | null;
+  toBlock: HexQuantity;
+  /** Maximum number of blocks examined. */
+  window: number;
+  validators: Array<{
+    address: AddressLike;
+    blocksProduced: number;
+    lastBlockProduced: HexQuantity | null;
+    uptime: null;
+  }>;
+}
+
 /** Parameters for `shell_sendTransaction`. */
 export interface ShellSendTransactionParams {
   signedTransaction: SignedShellTransaction;

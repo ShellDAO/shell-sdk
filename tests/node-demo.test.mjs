@@ -338,6 +338,20 @@ test('the README statistics example preserves large gas totals and legacy metric
   }), { peers: 3, transactions: 0, averageBlockSeconds: 0, gasUsed: 'unknown' });
 });
 
+test('the README block production example keeps idle rows and exact last heights', async () => {
+  const code = await readTypeScriptExample('Recent block production');
+  const active = '0x' + 'ab'.repeat(32);
+  const idle = '0x' + 'cd'.repeat(32);
+  const validators = [
+    { address: active, blocksProduced: 200, lastBlockProduced: '0x20000000000001', uptime: null },
+    { address: idle, blocksProduced: 0, lastBlockProduced: null, uptime: null },
+  ];
+  assert.deepEqual(runProviderExample(code, { shell_getValidatorVotes: { result: { validators } } }), [
+    { address: active, blocksProduced: 200, lastHeight: '9007199254740993' },
+    { address: idle, blocksProduced: 0, lastHeight: null },
+  ]);
+});
+
 test('the README epoch example distinguishes an epoch boundary from disabled epochs', async () => {
   const code = await readTypeScriptExample('Current epoch');
   const read = (result) => runProviderExample(code, { shell_getEpochInfo: { result } });
