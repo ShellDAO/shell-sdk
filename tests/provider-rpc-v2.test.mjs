@@ -556,6 +556,35 @@ for (const method of ['getTransactionsByAddressV2', 'getAddressSummary']) {
   });
 }
 
+test('address history checks the direction of both initial and continuation pages', async () => {
+  const provider = createShellProvider();
+  const address = '0x' + 'ab'.repeat(32);
+  const page = { address, items: [], direction: 'asc' };
+  globalThis.fetch = async (_url, init) => rpc({
+    jsonrpc: '2.0', id: JSON.parse(init.body).id, result: page,
+  });
+
+  await assert.rejects(provider.getTransactionsByAddressV2(address), /direction does not match/);
+  const options = { direction: 'asc', cursor: 'second' };
+  assert.deepEqual(await provider.getTransactionsByAddressV2(address, options), page);
+  page.direction = 'desc';
+  await assert.rejects(provider.getTransactionsByAddressV2(address, options), /direction does not match/);
+  assert.deepEqual(await provider.getTransactionsByAddressV2(address), page);
+});
+
+test('address summaries expect recent transactions in descending order', async () => {
+  const provider = createShellProvider();
+  const address = '0x' + 'ab'.repeat(32);
+  const result = { address, recentTransactions: { address, items: [], direction: 'asc' } };
+  globalThis.fetch = async (_url, init) => rpc({
+    jsonrpc: '2.0', id: JSON.parse(init.body).id, result,
+  });
+
+  await assert.rejects(provider.getAddressSummary(address), /recentTransactions.*direction does not match/);
+  result.recentTransactions.direction = 'desc';
+  assert.deepEqual(await provider.getAddressSummary(address), result);
+});
+
 test('history continuation rejects a repeated cursor in either direction', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const address = '0x' + '44'.repeat(32);
