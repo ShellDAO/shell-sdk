@@ -522,8 +522,10 @@ their hashes in order. This saves response bandwidth only on V2 nodes.
 After a legacy fallback, `hasMore` can be `true` while `nextCursor` is `null`.
 Passing that null cursor back to `getTransactionsByAddressV2` fetches the first
 page again. For multiple pages on a legacy node, start with
-`getTransactionsByAddress` and use zero-based page numbers. Pin the upper
-block before page 0 because some older nodes omit it from the response.
+`getTransactionsByAddress` and use zero-based page numbers. If the node
+returns a `page` field, it must match the requested page. The default request
+and the V2 fallback both expect page 0. Pin the upper block before page 0
+because some older nodes omit it from the response.
 
 Use the returned `limit` to calculate the next offset. The node can cap the
 requested page size. It counts indexed hashes in `total` and skips transactions

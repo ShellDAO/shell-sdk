@@ -120,6 +120,42 @@ test('getTransactionsByAddressV2 preserves hash order and pagination on legacy n
   assert.equal(page.nextCursor, null);
 });
 
+test('legacy history rejects a repeated page but accepts an omitted page number', async () => {
+  const address = '0x' + '44'.repeat(32);
+  const provider = createShellProvider();
+  const result = { address, limit: 10, total: 20, transactions: [] };
+  globalThis.fetch = async (_url, init) => {
+    const { id, params } = JSON.parse(init.body);
+    assert.equal(params[3], 1);
+    return rpc({ jsonrpc: '2.0', id, result });
+  };
+
+  const lookup = () => provider.getTransactionsByAddress(address, { page: 1 });
+  assert.deepEqual(await lookup(), result);
+  result.page = 1;
+  assert.deepEqual(await lookup(), result);
+  for (const page of [0, '1', null]) {
+    result.page = page;
+    await assert.rejects(lookup(), /does not match the requested page/);
+  }
+});
+
+test('default history and the V2 fallback both require page zero when echoed', async () => {
+  const address = '0x' + '44'.repeat(32);
+  const provider = createShellProvider();
+  globalThis.fetch = async (_url, init) => {
+    const { id, method } = JSON.parse(init.body);
+    if (method === 'shell_getTransactionsByAddressV2') {
+      return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+    }
+    const result = { address, page: 1, limit: 10, total: 20, transactions: [] };
+    return rpc({ jsonrpc: '2.0', id, result });
+  };
+
+  await assert.rejects(provider.getTransactionsByAddress(address), /does not match the requested page/);
+  await assert.rejects(provider.getTransactionsByAddressV2(address), /does not match the requested page/);
+});
+
 test('legacy history uses the effective page limit when some transactions cannot be resolved', async () => {
   const address = '0x' + '44'.repeat(32);
   const transactions = [{ hash: '0x' + '55'.repeat(32) }];
