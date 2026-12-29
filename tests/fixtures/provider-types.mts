@@ -16,6 +16,7 @@ import {
   type ShellTxByAddressPage,
   type ShellTxByAddressV2Item,
   type ShellTxByAddressV2Page,
+  type ShellValidatorStatus,
 } from 'shell-sdk';
 import { createShellPublicClient, type ShellProvider } from 'shell-sdk/provider';
 
@@ -33,6 +34,19 @@ export function readHeights(chain: ShellChainConfig = shellDevnet): Promise<bigi
   const provider: ShellProvider = createShellProvider({ chain });
   return [client.getBlockNumber(), provider.client.getBlockNumber()];
 }
+
+export function readValidatorStatus(status: ShellValidatorStatus) {
+  const weight: number | undefined = status.weight;
+  const stake: HexString | undefined = status.stake;
+  return { weight, stake };
+}
+
+readValidatorStatus({ is_validator: true });
+readValidatorStatus({ isValidator: false, weight: 1, stake: '0x0' });
+// @ts-expect-error The node encodes weight as a JSON number.
+readValidatorStatus({ weight: '0x1' });
+// @ts-expect-error Stake is a hex quantity.
+readValidatorStatus({ stake: 0 });
 
 export function readGovernanceTotals(info: ShellGovernanceInfo) {
   const enabled: boolean | undefined = info.stakingEnabled;

@@ -700,6 +700,26 @@ console.log({
 });
 ```
 
+**Validator status**
+
+Use `isValidator` to check membership. The node can return a default weight
+of 1 even for an address outside the validator set. Weight is a JSON number,
+so check that JavaScript can represent it exactly. Stake is a hex quantity.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const address = "0x0000000000000000000000000000000000000000000000000000000000000001";
+const status = await provider.getValidatorStatus(address);
+console.log({
+  isValidator: status.isValidator ?? status.is_validator ?? "unknown",
+  weight: Number.isSafeInteger(status.weight) ? status.weight : "unknown",
+  stake: status.stake == null ? "unknown" : BigInt(status.stake).toString(),
+});
+```
+
 **Governance totals**
 
 `getGovernanceInfo()` reports whether staking is enabled and returns the
