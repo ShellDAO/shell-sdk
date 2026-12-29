@@ -76,6 +76,17 @@ test('contract compile --help leaves an existing artifact untouched', async (t) 
   assert.match(result.stdout, /contract compile/);
 });
 
+for (const flags of [['--__proto__'], ['--__proto__', 'value']]) {
+  test(`contract compile rejects prototype option ${flags.join(' ')} before checking inputs`, () => {
+    const result = spawnSync(process.execPath, [
+      CLI, 'contract', 'compile', ...flags,
+    ], { encoding: 'utf8', env: {} });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /unknown compile option --__proto__/);
+  });
+}
+
 test('contract compile rejects an unknown target option before replacing the artifact', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'shell-sdk-target-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
