@@ -46,12 +46,12 @@ test('root type declarations re-export provider public types', async () => {
   assert.match(declarations, /type ShellPublicClient/);
 });
 
-test('TypeScript checks public API fixtures, README examples, and JSDoc for providers and addresses', async (t) => {
+test('TypeScript checks public API fixtures, README examples, and JSDoc for providers, addresses and adapters', async (t) => {
   // Keep each marked example in its own module inside the package for self-referencing imports.
   const dir = await mkdtemp(fileURLToPath(new URL('./examples-', import.meta.url)));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const examples = [];
-  for (const name of ['README', 'provider', 'address']) {
+  for (const name of ['README', 'provider', 'address', 'adapters']) {
     const isReadme = name === 'README';
     const path = isReadme ? '../README.md' : `../dist/${name}.d.ts`;
     const text = await readFile(new URL(path, import.meta.url), 'utf8');
