@@ -619,6 +619,10 @@ export interface ShellValidatorStatus {
   address?: AddressLike;
   isValidator?: boolean;
   is_validator?: boolean;
+  /** JSON number that can default to 1 even for non-validators. */
+  weight?: number;
+  /** Staked amount as a hex quantity. */
+  stake?: HexString;
   [key: string]: unknown;
 }
 

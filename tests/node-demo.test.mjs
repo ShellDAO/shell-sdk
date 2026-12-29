@@ -312,6 +312,21 @@ test('the README statistics example preserves large gas totals and legacy metric
   }), { peers: 3, transactions: 0, averageBlockSeconds: 0, gasUsed: 'unknown' });
 });
 
+test('the README validator status example checks membership independently of weight', async () => {
+  const code = await readTypeScriptExample('Validator status');
+  const address = '0x' + '0'.repeat(63) + '1';
+  const lookup = (result) => runProviderExample(code, {
+    shell_getValidatorStatus: { params: [address], result },
+  });
+
+  assert.deepEqual(lookup({ isValidator: false, weight: 1, stake: '0x0' }),
+    { isValidator: false, weight: 1, stake: '0' });
+  assert.deepEqual(lookup({ isValidator: true, weight: 2 ** 53, stake: '0x20000000000001' }),
+    { isValidator: true, weight: 'unknown', stake: '9007199254740993' });
+  assert.deepEqual(lookup({ is_validator: true }),
+    { isValidator: true, weight: 'unknown', stake: 'unknown' });
+});
+
 test('the README governance totals preserve large values, zero and disabled staking', async () => {
   const code = await readTypeScriptExample('Governance totals');
   assert.deepEqual(runProviderExample(code, {
