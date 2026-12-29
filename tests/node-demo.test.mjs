@@ -164,6 +164,31 @@ test('the README minimal dApp requests only the first page and reports the full 
   }
 });
 
+test('the README requests address history hashes and preserves pagination on V2 and legacy nodes', async () => {
+  const code = await readTypeScriptExample('Fetching address history as hashes');
+  const address = '0x' + '1'.padStart(64, '0');
+  const hashes = ['0x' + 'bb'.repeat(32), '0x' + 'aa'.repeat(32)];
+  const cursor = '0x000000000000002900000001';
+  const params = [address, {
+    fromBlock: null, toBlock: null, cursor: null, limit: 2,
+    direction: 'desc', detail: 'hashes', includeTotal: false,
+  }];
+
+  assert.deepEqual(runProviderExample(code, {
+    shell_getTransactionsByAddressV2: {
+      params, result: { address, items: hashes, hasMore: true, nextCursor: cursor },
+    },
+  }), { hashes, hasMore: true, nextCursor: cursor });
+
+  assert.deepEqual(runProviderExample(code, {
+    shell_getTransactionsByAddressV2: { params, error: { code: -32601, message: 'Method not found' } },
+    shell_getTransactionsByAddress: {
+      params: [address, null, null, 0, 2],
+      result: { address, limit: 2, total: 3, transactions: hashes.map((hash) => ({ hash })) },
+    },
+  }), { hashes, hasMore: true, nextCursor: null });
+});
+
 test('the README pins the legacy history range and visits every indexed page', async () => {
   const code = await readTypeScriptExample('Paginating address history on older nodes');
   const address = '0x' + '0'.repeat(63) + '1';
