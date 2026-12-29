@@ -769,6 +769,19 @@ test('single-block queries support none detail without requesting full transacti
   ]);
 });
 
+test('getEpochInfo propagates method-not-found without substituting the next proposer epoch', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const calls = [];
+  globalThis.fetch = async (_url, init) => {
+    const { id, method, params } = JSON.parse(init.body);
+    calls.push([method, params]);
+    return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+  };
+
+  await assert.rejects(provider.getEpochInfo(), /Method not found/);
+  assert.deepEqual(calls, [['shell_getEpochInfo', []]]);
+});
+
 test('v0.25 Shell RPC wrappers call the matching node methods', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {

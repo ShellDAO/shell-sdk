@@ -145,6 +145,7 @@ export type {
   ShellChainStats,
   ShellConsensusInfo,
   ShellEncryptedKey,
+  ShellEpochInfo,
   ShellEstimateBatchRequest,
   ShellEstimateBatchResult,
   ShellEstimatePaymasterGasRequest,

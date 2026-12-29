@@ -28,6 +28,7 @@ import {
 import type {
   ShellAlgorithmRegistryEntry,
   ShellBlockWitnessesResult,
+  ShellEpochInfo,
   ShellEstimateBatchRequest,
   ShellEstimateBatchResult,
   ShellEstimatePaymasterGasRequest,
@@ -848,6 +849,11 @@ export class ShellProvider {
 
   async getChainStats(): Promise<ShellChainStats> {
     return this.request("shell_getChainStats", []);
+  }
+
+  /** Read the canonical head's epoch from nodes supporting `shell_getEpochInfo`. */
+  async getEpochInfo(): Promise<ShellEpochInfo> {
+    return this.request("shell_getEpochInfo", []);
   }
 
   async getFinalityInfo(): Promise<ShellFinalityInfo> {
