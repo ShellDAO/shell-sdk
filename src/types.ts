@@ -669,6 +669,19 @@ export interface ShellChainStats {
   [key: string]: unknown;
 }
 
+/** Canonical head epoch returned by `shell_getEpochInfo`. */
+export interface ShellEpochInfo {
+  currentEpoch: number;
+  /** Zero when epochs are disabled. */
+  epochLength: number;
+  /** Zero-based offset in the epoch, or the head height when epochs are disabled. */
+  blocksInEpoch: number;
+  /** Mean seconds over up to ten recent block intervals, or zero at genesis. */
+  currentBlockTime: number;
+  /** Number of active validators in the node's consensus engine. */
+  activeValidators: number;
+}
+
 /** Finality status returned by `shell_getFinalityInfo`. */
 export interface ShellFinalityInfo {
   lastFinalizedBlock?: HexString;

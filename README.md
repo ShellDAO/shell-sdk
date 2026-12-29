@@ -346,6 +346,7 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `getNetworkStats()` | `shell_getNetworkStats` → `ShellNetworkStats` with peer count, listening address and protocols |
 | `getChainStats()` | `shell_getChainStats` → `ShellChainStats` with block height, transaction and gas totals, average block time and latest base fee |
 | `consensusInfo()` | `shell_consensusInfo` → `ShellConsensusInfo` with the engine, validator weights and stake amounts |
+| `getEpochInfo()` | `shell_getEpochInfo` → `ShellEpochInfo` for the canonical head on supporting node builds |
 | `getFinalityInfo()` | `shell_getFinalityInfo` → `ShellFinalityInfo` with the current head, last finalized block and lag in blocks |
 | `pendingCount()` | `shell_pendingCount` → transaction count in the connected node's pool (hex string) |
 | `transactionCount()` | `shell_transactionCount` → total transactions on the canonical chain through the current head (hex string) |
@@ -706,6 +707,31 @@ console.log({
   transactions: chain.totalTransactions ?? chain.total_transactions ?? "unknown",
   averageBlockSeconds: chain.avgBlockTime ?? chain.avg_block_time ?? "unknown",
   gasUsed: chain.gasUsedTotal == null ? "unknown" : BigInt(chain.gasUsedTotal).toString(),
+});
+```
+
+**Current epoch**
+
+This example targets unreleased node builds that implement `shell_getEpochInfo`.
+It reports the epoch of the canonical head. The epoch in `consensusInfo()`
+describes the next proposer slot, which can fall in a different epoch.
+If the method is unavailable, `getEpochInfo()` propagates the RPC error.
+
+`blocksInEpoch` is a zero-based offset. When `epochLength` is zero, epochs
+are disabled and `blocksInEpoch` contains the head height instead.
+
+<!-- typecheck -->
+```typescript
+import type { ShellEpochInfo } from "shell-sdk";
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const info: ShellEpochInfo = await provider.getEpochInfo();
+console.log({
+  epoch: info.epochLength === 0 ? null : info.currentEpoch,
+  offset: info.epochLength === 0 ? null : info.blocksInEpoch,
+  validators: info.activeValidators,
+  averageBlockSeconds: info.currentBlockTime,
 });
 ```
 

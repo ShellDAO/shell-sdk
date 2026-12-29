@@ -313,6 +313,18 @@ test('the README statistics example preserves large gas totals and legacy metric
   }), { peers: 3, transactions: 0, averageBlockSeconds: 0, gasUsed: 'unknown' });
 });
 
+test('the README epoch example distinguishes an epoch boundary from disabled epochs', async () => {
+  const code = await readTypeScriptExample('Current epoch');
+  const read = (result) => runProviderExample(code, { shell_getEpochInfo: { result } });
+
+  assert.deepEqual(read({ currentEpoch: 0, epochLength: 5, blocksInEpoch: 0, currentBlockTime: 0, activeValidators: 2 }),
+    { epoch: 0, offset: 0, validators: 2, averageBlockSeconds: 0 });
+  assert.deepEqual(read({ currentEpoch: 1, epochLength: 5, blocksInEpoch: 0, currentBlockTime: 2.5, activeValidators: 2 }),
+    { epoch: 1, offset: 0, validators: 2, averageBlockSeconds: 2.5 });
+  assert.deepEqual(read({ currentEpoch: 0, epochLength: 0, blocksInEpoch: 6, currentBlockTime: 2, activeValidators: 1 }),
+    { epoch: null, offset: null, validators: 1, averageBlockSeconds: 2 });
+});
+
 test('the README finality example preserves exact heights and distinguishes zero lag from missing data', async () => {
   const code = await readTypeScriptExample('Finality lag');
   const read = (result) => runProviderExample(code, {
