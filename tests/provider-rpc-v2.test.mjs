@@ -1019,6 +1019,28 @@ test('getBlockReceipts distinguishes empty lists from malformed results', async 
 });
 
 for (const [field, block, other] of [
+  ['blockHash', '0x2a', '0x' + 'cd'.repeat(32)],
+  ['blockNumber', '0x' + 'ab'.repeat(32), '0x2b'],
+]) {
+  test(`getBlockReceipts rejects conflicting ${field} values within one response`, async () => {
+    const provider = createShellProvider();
+    const first = { blockNumber: '0x2a', blockHash: '0x' + 'ab'.repeat(32), logs: [] };
+    const second = { blockNumber: '0x2A', blockHash: '0x' + 'AB'.repeat(32), logs: [] };
+    const result = [first, second];
+    globalThis.fetch = async (_url, init) => rpc({
+      jsonrpc: '2.0', id: JSON.parse(init.body).id, result,
+    });
+
+    assert.deepEqual(await provider.getBlockReceipts(block), result);
+    second[field] = other;
+    await assert.rejects(provider.getBlockReceipts(block), /conflicting block/);
+    // A partial first receipt must not hide a conflict later in a tagged response.
+    result.unshift({ logs: [] });
+    await assert.rejects(provider.getBlockReceipts('latest'), /conflicting block/);
+  });
+}
+
+for (const [field, block, other] of [
   ['blockHash', '0x00' + 'aB'.repeat(31), '0x' + 'cd'.repeat(32)],
   ['blockNumber', '0xFFFFFFFFFFFFFFFF', '0xfffffffffffffffe'],
 ]) {

@@ -657,7 +657,9 @@ so an empty result alone cannot tell you whether the block exists.
 `getBlockReceipts` rejects a non-array result or any entry that lacks a
 `logs` array. When you supply a block hash or hex block number, every
 receipt must match that hash or number. A missing or mismatched identifier
-causes the entire request to fail.
+causes the entire request to fail. The SDK also rejects conflicting block
+hashes or block numbers within a single response, including for tags such
+as `"latest"`. Two blocks at the same height can have different hashes.
 
 The example reports `null` when there is no block hash to query and `0`
 when the node returns an empty receipt list. It also shows the emitting
