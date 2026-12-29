@@ -71,7 +71,7 @@ function parseOptions(argv: string[]): { command: string | undefined; options: C
   }
 
   validateHelpFlag(command, rest[0]);
-  const options: CliOptions = {};
+  const options: CliOptions = Object.create(null);
   for (let index = 0; index < rest.length; index += 1) {
     const token = rest[index];
     if (!token.startsWith("--")) {
