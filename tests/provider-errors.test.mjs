@@ -24,18 +24,18 @@ test('ShellProvider returns JSON-RPC results from raw Shell methods', async () =
 test('ShellProvider rejects mismatched response identities before accepting results or errors', async () => {
   const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
   for (const identity of [
-    { jsonrpc: '2.0', id: 2 },
-    { jsonrpc: '2.0' },
-    { jsonrpc: '2.0', id: null },
-    { jsonrpc: '2.0', id: '1' },
-    { id: 1 },
-    { jsonrpc: '1.0', id: 1 },
+    id => ({ jsonrpc: '2.0', id: id + 1 }),
+    () => ({ jsonrpc: '2.0' }),
+    () => ({ jsonrpc: '2.0', id: null }),
+    id => ({ jsonrpc: '2.0', id: String(id) }),
+    id => ({ id }),
+    id => ({ jsonrpc: '1.0', id }),
   ]) {
     for (const payload of [
       { result: '0x' + '11'.repeat(32) },
       { error: { code: -32601, message: 'Method not found' } },
     ]) {
-      globalThis.fetch = async () => rpc({ ...identity, ...payload });
+      globalThis.fetch = async (_url, init) => rpc({ ...identity(JSON.parse(init.body).id), ...payload });
       await assert.rejects(
         provider.getPqPubkey('0x' + '44'.repeat(32)),
         /rpc response identity does not match request/,
@@ -45,10 +45,16 @@ test('ShellProvider rejects mismatched response identities before accepting resu
 });
 
 test('ShellProvider does not treat an unrelated method error as a capability fallback', async () => {
-  globalThis.fetch = async () => rpc({
-    jsonrpc: '2.0', id: 2, error: { code: -32601, message: 'Method not found' },
-  });
+  let previousId;
+  globalThis.fetch = async (_url, init) => {
+    previousId = JSON.parse(init.body).id;
+    return rpc({ jsonrpc: '2.0', id: previousId, result: '0x0' });
+  };
   const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+  await provider.pendingCount();
+  globalThis.fetch = async () => rpc({
+    jsonrpc: '2.0', id: previousId, error: { code: -32601, message: 'Method not found' },
+  });
   await assert.rejects(provider.getStorageProfile(), /rpc response identity does not match request/);
 });
 
@@ -103,6 +109,22 @@ test('HTTP status text does not hide storage profile request failures', async ()
     globalThis.fetch = async () => new Response(null, { status: 503, statusText });
     await assert.rejects(provider.getStorageProfile(), { message: `rpc request failed: 503 ${statusText}` });
   }
+});
+
+test('ShellProvider rejects swapped response IDs on concurrent requests', async () => {
+  const pending = [];
+  globalThis.fetch = async (_url, init) => new Promise(resolve => {
+    pending.push({ id: JSON.parse(init.body).id, resolve });
+  });
+  const provider = createShellProvider({ rpcHttpUrl: RPC_URL });
+  const first = provider.pendingCount();
+  const second = provider.transactionCount();
+  assert.equal(pending.length, 2);
+  pending[0].resolve(rpc({ jsonrpc: '2.0', id: pending[1].id, result: '0x2' }));
+  pending[1].resolve(rpc({ jsonrpc: '2.0', id: pending[0].id, result: '0x1' }));
+  await Promise.all([first, second].map(request =>
+    assert.rejects(request, /rpc response identity does not match request/),
+  ));
 });
 
 test('ShellProvider keeps concurrent HTTP responses associated with their requests', async () => {
