@@ -69,7 +69,7 @@ test('the README read-only example reuses the history range and skips empty look
   const cursor = '0x000000000000002900000001';
 
   // An indexed page can have a continuation even if no transactions resolved.
-  for (const populatedPage of [null, 1, 2]) {
+  for (const [populatedPage, hasMore] of [[null, false], [1, true], [2, true], [null, true]]) {
     const result = spawnSync(process.execPath, ['--input-type=module'], {
       cwd: new URL('../', import.meta.url),
       env: {},
@@ -86,34 +86,35 @@ test('the README read-only example reuses the history range and skips empty look
             return Response.json({ jsonrpc: '2.0', id, result: '0x2a' });
           }
           if (method === 'shell_getTransactionSummary') summaries.push(params);
-          if (method === 'shell_getTransactionsByAddressV2') {
-            history.push(params);
-            if (${populatedPage} !== null) {
-              const hasMore = history.length === 1;
-              return Response.json({ jsonrpc: '2.0', id, result: {
-                fromBlock: '0x0', toBlock: '0x2a',
-                items: history.length === ${populatedPage} ? [{ hash: '${hash}' }] : [],
-                nextCursor: hasMore ? '${cursor}' : null, hasMore,
-              } });
-            }
+          if (method === 'shell_getAddressSummary' || method === 'shell_getTransactionsByAddressV2') {
+            const isSummary = method === 'shell_getAddressSummary';
+            if (!isSummary) history.push(params);
+            const hasMore = isSummary && ${hasMore};
+            const page = {
+              address: params[0], fromBlock: '0x0', toBlock: '0x2a', direction: 'desc',
+              limit: isSummary ? params[1].recentLimit : params[1].limit,
+              items: (isSummary ? 1 : 2) === ${populatedPage} ? [{ hash: '${hash}' }] : [],
+              nextCursor: hasMore ? '${cursor}' : null, hasMore,
+            };
+            const result = isSummary ? { recentTransactions: page } : page;
+            return Response.json({ jsonrpc: '2.0', id, result });
           }
           return fetchMock(url, init);
         };
         ${code}
-        console.log(JSON.stringify({ history, summaries, blockTimestamp }));
+        console.log(JSON.stringify({ address, history, summaries, blockTimestamp }));
       `,
     });
     if (result.error) throw result.error;
     assert.equal(result.status, 0, result.stderr);
-    const { history, summaries, blockTimestamp } = JSON.parse(result.stdout);
+    const { address, history, summaries, blockTimestamp } = JSON.parse(result.stdout);
     const populated = populatedPage !== null;
     assert.equal(blockTimestamp, populated ? '0x1' : null);
-    assert.equal(history.length, populated ? 2 : 1);
+    const needsNextPage = hasMore && populatedPage !== 1;
+    assert.deepEqual(history, needsNextPage ? [[address, {
+      cursor, fromBlock: 0, toBlock: 42, direction: 'desc', limit: 50, detail: 'summary', includeTotal: false,
+    }]] : []);
     assert.deepEqual(summaries, populated ? [[hash, { includeReceipt: true }]] : []);
-    if (populated) {
-      const [address, options] = history[0];
-      assert.deepEqual(history[1], [address, { ...options, cursor, fromBlock: 0, toBlock: 42 }]);
-    }
   }
 });
 

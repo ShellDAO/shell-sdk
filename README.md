@@ -365,11 +365,12 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 **Read-only example**
 
 Use a local node with Shell RPC v2 enabled at `http://127.0.0.1:8545`.
-Replace the sample address with the account you want to inspect. The node
-can skip indexed transactions it cannot resolve, so an empty page can still
-have a `nextCursor`. This example reads at most two pages and requests a
-receipt for the first transaction it finds. It skips the lookup if both
-pages are empty or the first page is empty with no continuation.
+Replace the sample address with the account you want to inspect.
+`getAddressSummary` already returns the first page of transaction history
+in `recentTransactions`. The node can skip indexed transactions it cannot
+resolve, so an empty page can still have a `nextCursor`. This example
+requests a second page only when the first is empty and has a cursor.
+It requests a receipt for the first transaction it finds, if any.
 
 For each subsequent history page, pass the latest cursor and reuse the first
 page's `fromBlock` and `toBlock`. Otherwise, the node uses its current head
@@ -420,14 +421,15 @@ const latestBlocks = await provider.getBlocksRange("latest", {
   txLimit: 10,
 });
 const account = await provider.getAddressSummary(address, {
-  recentLimit: 10,
+  recentLimit: 50,
   includeTotal: false,
 });
-const historyOptions = { limit: 50, direction: "desc", detail: "summary" } as const;
-const firstPage = await provider.getTransactionsByAddressV2(address, historyOptions);
-const nextPage = firstPage.nextCursor
+const firstPage = account.recentTransactions;
+const nextPage = firstPage.items.length === 0 && firstPage.nextCursor
   ? await provider.getTransactionsByAddressV2(address, {
-      ...historyOptions,
+      limit: firstPage.limit,
+      direction: firstPage.direction,
+      detail: "summary",
       fromBlock: firstPage.fromBlock,
       toBlock: firstPage.toBlock,
       cursor: firstPage.nextCursor,
