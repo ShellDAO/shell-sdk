@@ -331,6 +331,19 @@ test('the README finality example preserves exact heights and distinguishes zero
     { head: '0', finalized: null, lagBlocks: null });
 });
 
+test('the README consensus info example preserves false, zero and large stakes', async () => {
+  const code = await readTypeScriptExample('Validator stake and weight');
+  const address = '0x' + '44'.repeat(32);
+  const read = (result) => runProviderExample(code, { shell_consensusInfo: { result } });
+
+  assert.deepEqual(read({ stakeDerivedWeights: false, validators: [{ address, stake: '0x0' }] }),
+    { stakeDerivedWeights: false, validators: [{ address, stake: '0' }] });
+  assert.deepEqual(read({ stakeDerivedWeights: true, validators: [{ address, stake: '0x20000000000001' }] }),
+    { stakeDerivedWeights: true, validators: [{ address, stake: '9007199254740993' }] });
+  assert.deepEqual(read({ validators: [{ address, weight: 1 }] }),
+    { stakeDerivedWeights: null, validators: [{ address, stake: null }] });
+});
+
 test('the README validator status example checks membership independently of weight', async () => {
   const code = await readTypeScriptExample('Validator status');
   const address = '0x' + '0'.repeat(63) + '1';

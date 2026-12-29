@@ -694,7 +694,13 @@ export interface ShellFinalityProof {
 /** Consensus engine status returned by `shell_consensusInfo`. */
 export interface ShellConsensusInfo {
   engine?: string;
-  validators?: Array<{ address: AddressLike; weight?: number | string; [key: string]: unknown }>;
+  stakeDerivedWeights?: boolean;
+  validators?: Array<{
+    address: AddressLike;
+    weight?: number | string;
+    stake?: HexString;
+    [key: string]: unknown;
+  }>;
   current_proposer?: AddressLike | null;
   currentProposer?: AddressLike | null;
   block_number?: number;
