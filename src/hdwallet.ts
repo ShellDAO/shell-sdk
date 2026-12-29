@@ -285,10 +285,17 @@ export type HdAlgo = "ml-dsa-65" | "slh-dsa-sha2-256f";
  *
  * @example
  * ```typescript
- * const mnemonic = generateMnemonic();
- * const seed = mnemonicToSeed(mnemonic);
+ * import assert from "node:assert/strict";
+ * import { deriveAccount, generateMnemonic, mnemonicToSeed } from "shell-sdk/hdwallet";
+ *
+ * const seed = mnemonicToSeed(generateMnemonic());
  * const account = deriveAccount(seed, "ml-dsa-65", 0, 0, 0);
- * // account.path === "m/9000'/8888'/1'/0'/0'/0'"
+ * try {
+ *   assert.equal(account.path, "m/9000'/8888'/1'/0'/0'/0'");
+ * } finally {
+ *   account.secretKey.fill(0);
+ *   seed.fill(0);
+ * }
  * ```
  */
 export function deriveAccount(
@@ -338,11 +345,21 @@ export function deriveAccount(
  *
  * @example
  * ```typescript
- * const seed = mnemonicToSeed(mnemonic);
+ * import assert from "node:assert/strict";
+ * import { deriveSessionKey, generateMnemonic, mnemonicToSeed } from "shell-sdk/hdwallet";
+ *
+ * const seed = mnemonicToSeed(generateMnemonic());
  * const session0 = deriveSessionKey(seed, "ml-dsa-65", 0);
- * // session0.path === "m/1'/1'/0'"
  * const session1 = deriveSessionKey(seed, "ml-dsa-65", 1);
- * // session0.publicKey !== session1.publicKey
+ * try {
+ *   assert.equal(session0.path, "m/1'/1'/0'");
+ *   assert.equal(session1.path, "m/1'/1'/1'");
+ *   assert.notDeepEqual(session0.publicKey, session1.publicKey);
+ * } finally {
+ *   session0.secretKey.fill(0);
+ *   session1.secretKey.fill(0);
+ *   seed.fill(0);
+ * }
  * ```
  */
 export function deriveSessionKey(
