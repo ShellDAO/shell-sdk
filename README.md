@@ -1280,6 +1280,11 @@ npx shell-sdk contract smoke \
   --read getNumber
 ```
 
+The CLI defaults to 1,500,000 gas for deployment and 120,000 for a write.
+With `smoke --write`, an explicit `--gas-limit` applies separately to each
+transaction. To set different limits, run `contract deploy` and `contract write`
+separately with their own `--gas-limit` values.
+
 For `deploy` and `smoke`, `--args` supplies constructor arguments. In `smoke`,
 pass function arguments separately with `--write-args` and `--read-args`.
 The CLI checks that it can encode the constructor and requested calls before
