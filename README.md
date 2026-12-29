@@ -484,7 +484,9 @@ and full logs. For full transactions, use `detail: "full"` with
 `includeReceipt: true`. The transaction and receipt can each be absent.
 When present, `transaction.hash` and `receipt.transactionHash` must match the
 requested hash, ignoring hex letter case. A missing or mismatched hash on
-either object causes the lookup to reject.
+either object causes the lookup to reject. If both objects report a non-null
+`blockHash`, `blockNumber`, or `transactionIndex`, the values for that field
+must also match, ignoring hex letter case.
 
 `getTransactionsByAddressV2` falls back only
 when an older node returns `method not found`, and only for the first descending

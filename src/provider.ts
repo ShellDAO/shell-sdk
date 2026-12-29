@@ -760,6 +760,18 @@ export class ShellProvider {
     ) {
       throw new Error("shell_getTransactionSummary receipt does not match the requested hash");
     }
+    for (const field of ["blockHash", "blockNumber", "transactionIndex"] as const) {
+      const txValue = transaction?.[field];
+      const receiptValue = receipt?.[field];
+      if (txValue == null || receiptValue == null) continue;
+      if (
+        typeof txValue !== "string" ||
+        typeof receiptValue !== "string" ||
+        txValue.toLowerCase() !== receiptValue.toLowerCase()
+      ) {
+        throw new Error(`shell_getTransactionSummary transaction and receipt disagree on ${field}`);
+      }
+    }
     return summary;
   }
 
