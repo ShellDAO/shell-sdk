@@ -264,6 +264,12 @@ function checkResponseAddress(method: string, requested: string, actual: unknown
   }
 }
 
+// The node decodes 12-byte hex cursors with or without 0x. Other tokens are opaque.
+function historyCursorKey(cursor: string): string {
+  const match = /^(?:0x)?([0-9a-fA-F]{24})$/.exec(cursor);
+  return match ? match[1].toLowerCase() : cursor;
+}
+
 // Address history returns hex bounds but accepts JSON integers on subsequent requests.
 function historyBlockBound(value: ShellBlockRangeBound | undefined, fieldName: string): number | null {
   if (value == null) {
@@ -526,7 +532,10 @@ export class ShellProvider {
         },
       ]);
       checkResponseAddress("shell_getTransactionsByAddressV2", address, page?.address);
-      if (cursor !== null && page.nextCursor === cursor) {
+      if (
+        cursor !== null && typeof page.nextCursor === "string" &&
+        historyCursorKey(page.nextCursor) === historyCursorKey(cursor)
+      ) {
         throw new Error("shell_getTransactionsByAddressV2 nextCursor repeats the requested cursor");
       }
       return page;

@@ -553,6 +553,42 @@ test('history continuation rejects a repeated cursor in either direction', async
   }
 });
 
+test('history continuation detects the same 12-byte position across hex spellings', async () => {
+  const address = '0x' + '44'.repeat(32);
+  const provider = createShellProvider();
+  const nextCursor = '0x000000000000002a0000000b';
+  const sent = [];
+  globalThis.fetch = async (_url, init) => {
+    const { id, params } = JSON.parse(init.body);
+    sent.push(params[1].cursor);
+    return rpc({ jsonrpc: '2.0', id, result: { address, items: [], hasMore: true, nextCursor } });
+  };
+
+  const aliases = [nextCursor.slice(2), '0x000000000000002A0000000B'];
+  for (const cursor of aliases) {
+    await assert.rejects(
+      provider.getTransactionsByAddressV2(address, { cursor }),
+      /nextCursor repeats the requested cursor/,
+    );
+  }
+  assert.deepEqual(sent, aliases);
+});
+
+test('history continuation preserves distinct positions and case-sensitive opaque cursors', async () => {
+  const provider = createShellProvider();
+  const address = '0x' + '44'.repeat(32);
+  for (const [cursor, nextCursor] of [
+    ['ffffffffffffffff0000000a', '0xffffffffffffffff0000000b'],
+    ['PageA', 'pagea'],
+  ]) {
+    globalThis.fetch = async (_url, init) => rpc({
+      jsonrpc: '2.0', id: JSON.parse(init.body).id, result: { address, items: [], hasMore: true, nextCursor },
+    });
+    const page = await provider.getTransactionsByAddressV2(address, { cursor });
+    assert.equal(page.nextCursor, nextCursor);
+  }
+});
+
 test('history continuation accepts empty pages with a new cursor and terminal pages', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const address = '0x' + '44'.repeat(32);
