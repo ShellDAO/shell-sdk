@@ -509,7 +509,10 @@ When present, `transaction.hash` and `receipt.transactionHash` must match the
 requested hash, ignoring hex letter case. A missing or mismatched hash on
 either object causes the lookup to reject. If both objects report a non-null
 `blockHash`, `blockNumber`, or `transactionIndex`, the values for that field
-must also match, ignoring hex letter case.
+must also match, ignoring hex letter case. The same rule applies to the
+summary's `status` and `gasUsed` when the receipt also reports them. If both
+`logCount` and `receipt.logs` are present, the count must match the length of
+the log array.
 
 `getTransactionsByAddressV2` falls back only
 when an older node returns `method not found`, and only for the first descending

@@ -797,17 +797,25 @@ export class ShellProvider {
     ) {
       throw new Error("shell_getTransactionSummary receipt does not match the requested hash");
     }
-    for (const field of ["blockHash", "blockNumber", "transactionIndex"] as const) {
-      const txValue = transaction?.[field];
+    for (const field of ["blockHash", "blockNumber", "transactionIndex", "status", "gasUsed"] as const) {
+      const isResult = field === "status" || field === "gasUsed";
+      const value = isResult ? summary[field] : transaction?.[field];
       const receiptValue = receipt?.[field];
-      if (txValue == null || receiptValue == null) continue;
+      if (value == null || receiptValue == null) continue;
       if (
-        typeof txValue !== "string" ||
+        typeof value !== "string" ||
         typeof receiptValue !== "string" ||
-        txValue.toLowerCase() !== receiptValue.toLowerCase()
+        value.toLowerCase() !== receiptValue.toLowerCase()
       ) {
-        throw new Error(`shell_getTransactionSummary transaction and receipt disagree on ${field}`);
+        const source = isResult ? "summary" : "transaction";
+        throw new Error(`shell_getTransactionSummary ${source} and receipt disagree on ${field}`);
       }
+    }
+    if (
+      summary.logCount != null && receipt?.logs != null &&
+      (!Array.isArray(receipt.logs) || summary.logCount !== receipt.logs.length)
+    ) {
+      throw new Error("shell_getTransactionSummary summary and receipt disagree on logCount");
     }
     return summary;
   }

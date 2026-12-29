@@ -602,6 +602,29 @@ for (const [field, value, other] of [
   });
 }
 
+for (const [field, value, conflict, receiptFields] of [
+  ['status', '0x0', '0x1', { status: '0x0' }],
+  ['gasUsed', '0x2000000000000a', '0x2000000000000b', { gasUsed: '0x2000000000000A' }],
+  ['logCount', 0, 1, { logs: [] }],
+]) {
+  test(`transaction summaries check ${field} against the included receipt`, async () => {
+    const provider = createShellProvider();
+    const hash = '0x' + '55'.repeat(32);
+    const receipt = { transactionHash: hash, ...receiptFields };
+    const lookup = (result) => {
+      globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+      return provider.getTransactionSummary(hash, { includeReceipt: true });
+    };
+
+    const matching = { receipt, [field]: value };
+    assert.deepEqual(await lookup(matching), matching);
+    await assert.rejects(lookup({ receipt, [field]: conflict }), new RegExp(field));
+    await assert.rejects(lookup({ receipt, [field]: [value] }), new RegExp(field));
+    await lookup({ receipt, [field]: null });
+    await lookup({ receipt: { transactionHash: hash }, [field]: value });
+  });
+}
+
 test('transaction summaries send the validated receipt flag even for getters', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
