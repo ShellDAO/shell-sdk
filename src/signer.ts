@@ -59,9 +59,10 @@ export function canonicalSignatureType(signatureType: SignatureTypeName): Signat
  *
  * @example
  * ```typescript
- * class MyAdapter implements SignerAdapter {
- *   getPublicKey(): Uint8Array { … }
- *   async sign(message: Uint8Array): Promise<Uint8Array> { … }
+ * import type { SignerAdapter } from "shell-sdk";
+ *
+ * export function createAdapter(publicKey: Uint8Array, sign: SignerAdapter["sign"]): SignerAdapter {
+ *   return { getPublicKey: () => publicKey.slice(), sign };
  * }
  * ```
  */
@@ -92,10 +93,12 @@ export interface SignerAdapter {
  * import { MlDsa65Adapter } from "shell-sdk/adapters";
  * import { ShellSigner } from "shell-sdk/signer";
  *
- * const adapter = MlDsa65Adapter.generate();
- * const signer  = new ShellSigner("MlDsa65", adapter);
- *
- * console.log(signer.getAddress()); // 0x…
+ * const signer = new ShellSigner("ML-DSA-65", MlDsa65Adapter.generate());
+ * try {
+ *   console.log(signer.getAddress());
+ * } finally {
+ *   signer.dispose();
+ * }
  * ```
  */
 export class ShellSigner {
@@ -174,12 +177,12 @@ export class ShellSigner {
    *
    * @example
    * ```typescript
-   * const signed = await signer.buildSignedTransaction({
-   *   tx,
-   *   txHash: rlpHashBytes,
-   *   includePublicKey: true,
-   * });
-   * const hash = await provider.sendTransaction(signed);
+   * import type { ShellSigner, ShellTransactionRequest } from "shell-sdk";
+   *
+   * export function signTransfer(signer: ShellSigner, tx: ShellTransactionRequest) {
+   *   // Omit txHash so the signer computes the Shell signing hash.
+   *   return signer.buildSignedTransaction({ tx, includePublicKey: true });
+   * }
    * ```
    */
   async buildSignedTransaction(
@@ -221,6 +224,8 @@ export class ShellSigner {
  *
  * @example
  * ```typescript
+ * import { signatureTypeFromKeyType } from "shell-sdk/signer";
+ *
  * signatureTypeFromKeyType("mldsa65");          // "ML-DSA-65"
  * signatureTypeFromKeyType("sphincs-sha2-256f"); // "SphincsSha2256f"
  * ```
@@ -244,8 +249,11 @@ export function signatureTypeFromKeyType(keyType: string): SignatureTypeName {
  *
  * @example
  * ```typescript
- * const pk = publicKeyFromHex("0xabcdef…");
- * const pk = publicKeyFromHex("abcdef…");
+ * import { publicKeyFromHex } from "shell-sdk/signer";
+ *
+ * // Both inputs decode to the same three example bytes.
+ * const prefixed = publicKeyFromHex("0xabcdef");
+ * const unprefixed = publicKeyFromHex("abcdef");
  * ```
  */
 export function publicKeyFromHex(publicKeyHex: string): Uint8Array {
