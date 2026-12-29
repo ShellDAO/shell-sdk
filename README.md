@@ -345,6 +345,7 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `getChainSnapshot(opts?)` | `shell_getChainSnapshot` → compact chain/node/consensus dashboard snapshot |
 | `getNetworkStats()` | `shell_getNetworkStats` → `ShellNetworkStats` with peer count, listening address and protocols |
 | `getChainStats()` | `shell_getChainStats` → `ShellChainStats` with block height, transaction and gas totals, average block time and latest base fee |
+| `getFinalityInfo()` | `shell_getFinalityInfo` → `ShellFinalityInfo` with the current head, last finalized block and lag in blocks |
 | `pendingCount()` | `shell_pendingCount` → transaction count in the connected node's pool (hex string) |
 | `transactionCount()` | `shell_transactionCount` → total transactions on the canonical chain through the current head (hex string) |
 | `getShellBlockByNumber(number, txDetail?)` | `shell_getBlockByNumber` → `ShellRpcBlock` or `null`. Accepts a block height, hex quantity or tag. For an explicit height, rejects a returned block if its number is missing or differs from the requested height. |
@@ -697,6 +698,35 @@ console.log({
   transactions: chain.totalTransactions ?? chain.total_transactions ?? "unknown",
   averageBlockSeconds: chain.avgBlockTime ?? chain.avg_block_time ?? "unknown",
   gasUsed: chain.gasUsedTotal == null ? "unknown" : BigInt(chain.gasUsedTotal).toString(),
+});
+```
+
+**Finality lag**
+
+Finality lag counts the blocks between the node's current head and its last
+finalized block. Both heights are hex strings. Use `BigInt` to subtract them
+exactly and clamp the result to zero as the node does. If either height is
+missing, use the numeric `finalityLag` only when it is a safe integer.
+The example prints decimal strings and uses `null` for unavailable values.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const info = await provider.getFinalityInfo();
+const head = info.currentHead == null ? null : BigInt(info.currentHead);
+const finalized = info.lastFinalizedBlock == null ? null : BigInt(info.lastFinalizedBlock);
+let lagBlocks = null;
+if (head != null && finalized != null) {
+  lagBlocks = (head > finalized ? head - finalized : 0n).toString();
+} else if (Number.isSafeInteger(info.finalityLag)) {
+  lagBlocks = String(info.finalityLag);
+}
+console.log({
+  head: head?.toString() ?? null,
+  finalized: finalized?.toString() ?? null,
+  lagBlocks,
 });
 ```
 

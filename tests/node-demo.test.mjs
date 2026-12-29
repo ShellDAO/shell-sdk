@@ -312,6 +312,24 @@ test('the README statistics example preserves large gas totals and legacy metric
   }), { peers: 3, transactions: 0, averageBlockSeconds: 0, gasUsed: 'unknown' });
 });
 
+test('the README finality example preserves exact heights and distinguishes zero lag from missing data', async () => {
+  const code = await readTypeScriptExample('Finality lag');
+  const read = (result) => runProviderExample(code, {
+    shell_getFinalityInfo: { params: [], result },
+  });
+
+  assert.deepEqual(read({ currentHead: '0x20000000000001', lastFinalizedBlock: '0x0', finalityLag: 2 ** 53 }),
+    { head: '9007199254740993', finalized: '0', lagBlocks: '9007199254740993' });
+  assert.deepEqual(read({ currentHead: '0x2a', lastFinalizedBlock: '0x28' }),
+    { head: '42', finalized: '40', lagBlocks: '2' });
+  assert.deepEqual(read({ currentHead: '0x1', lastFinalizedBlock: '0x2' }),
+    { head: '1', finalized: '2', lagBlocks: '0' });
+  assert.deepEqual(read({ finalityLag: 0 }),
+    { head: null, finalized: null, lagBlocks: '0' });
+  assert.deepEqual(read({ currentHead: '0x0' }),
+    { head: '0', finalized: null, lagBlocks: null });
+});
+
 test('the README validator status example checks membership independently of weight', async () => {
   const code = await readTypeScriptExample('Validator status');
   const address = '0x' + '0'.repeat(63) + '1';
