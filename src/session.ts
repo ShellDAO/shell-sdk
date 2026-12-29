@@ -8,28 +8,14 @@
  *
  * ## Usage flow
  *
- * ```typescript
- * // 1. Derive session key from HD wallet seed
- * const seed = mnemonicToSeed(mnemonic);
- * const sessionAccount = deriveSessionKey(seed, "ml-dsa-65", 0);
- *
- * // 2. Create session auth (root key signs session pubkey + algorithm)
- * const sessionAuth = await createSessionAuth(rootAdapter, sessionAccount.publicKey, sessionAccount.algoId, {
- *   chainId: 12345n,
- *   expiryBlock: currentBlock + 1000,
- *   valueCap: BigInt("1000000000000000000"), // 1 ETH
- *   target: null, // any target allowed
- * });
- *
- * // 3. Build and sign AA bundle with session key
- * const signingHash = hashBatchTransaction(tx, aaBundle);
- * const sessionAdapter = MlDsa65Adapter.fromKeyPair(sessionAccount.publicKey, sessionAccount.secretKey);
- * const sessionSig = await sessionAdapter.sign(signingHash);
- * sessionAuth.session_signature = Array.from(sessionSig);
- *
- * // 4. Attach session auth to bundle
- * aaBundle.session_auth = sessionAuth;
- * ```
+ * 1. Derive a session key with `deriveSessionKey` and authorize its public key
+ *    with `createSessionAuth` on the same chain as the batch.
+ * 2. Include the partial authorization in `session_auth` before calling
+ *    `hashBatchTransaction`. The hash covers the session key and its limits
+ *    but excludes the signatures.
+ * 3. Call `finalizeSessionAuth` with the matching session adapter and that hash.
+ *    Pass the completed authorization to `buildSessionKeyTransaction` with
+ *    the same batch options.
  *
  * @see AA-PHASE-2-SPEC.md §4 for the protocol specification
  * @module session
@@ -169,9 +155,8 @@ export function computeSessionAuthHash(
  * Create a `SessionAuth` by having the root key sign the session key authorization.
  *
  * The root key's signature authorizes the session key for use in AA bundles.
- * After calling this function, you still need to set `session_signature` once
- * you know the transaction signing hash (call `hashBatchTransaction` first,
- * then sign with the session adapter).
+ * Include the returned authorization in the bundle before computing the
+ * batch signing hash. See {@link finalizeSessionAuth} for the next step.
  *
  * @param rootAdapter - Root account's signing adapter (must match the account's pubkey).
  * @param sessionPubkey - Session public key bytes (from {@link deriveSessionKey}).
@@ -181,15 +166,15 @@ export function computeSessionAuthHash(
  *
  * @example
  * ```typescript
- * const sessionAuth = await createSessionAuth(rootAdapter, session.publicKey, 1, {
- *   chainId: 12345n,
- *   expiryBlock: 500,
- *   valueCap: BigInt("1000000000000000000"),
- *   target: null,
- * });
- * // Later, after building the tx:
- * const signingHash = hashBatchTransaction(tx, bundle);
- * sessionAuth.session_signature = Array.from(await sessionAdapter.sign(signingHash));
+ * import { createSessionAuth, type MlDsa65Adapter, type SessionKeyConfig, type SignerAdapter } from "shell-sdk";
+ *
+ * export function authorizeSession(
+ *   root: SignerAdapter,
+ *   session: MlDsa65Adapter,
+ *   limits: SessionKeyConfig,
+ * ) {
+ *   return createSessionAuth(root, session.getPublicKey(), 1, limits);
+ * }
  * ```
  */
 export async function createSessionAuth(
@@ -229,9 +214,23 @@ export async function createSessionAuth(
  *
  * @example
  * ```typescript
- * const signingHash = hashBatchTransaction(tx, bundle);
- * const finalAuth = await finalizeSessionAuth(sessionAuth, sessionAdapter, signingHash);
- * bundle.session_auth = finalAuth;
+ * import {
+ *   buildBatchTransaction, buildSessionKeyTransaction, finalizeSessionAuth, hashBatchTransaction,
+ *   type BuildBatchTransactionOptions, type SessionAuth, type SignatureTypeName, type SignerAdapter,
+ * } from "shell-sdk";
+ *
+ * export async function prepareSessionBatch(
+ *   options: BuildBatchTransactionOptions,
+ *   partial: SessionAuth,
+ *   session: SignerAdapter,
+ *   outerSignatureType: SignatureTypeName,
+ * ) {
+ *   const { tx, aa_bundle } = buildBatchTransaction(options);
+ *   const bundle = { ...aa_bundle, session_auth: partial };
+ *   const signingHash = hashBatchTransaction(tx, bundle, outerSignatureType);
+ *   const sessionAuth = await finalizeSessionAuth(partial, session, signingHash);
+ *   return buildSessionKeyTransaction({ ...options, sessionAuth });
+ * }
  * ```
  */
 export async function finalizeSessionAuth(
