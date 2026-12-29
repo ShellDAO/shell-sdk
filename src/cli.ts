@@ -35,6 +35,8 @@ Commands:
                     [--write <name> [--write-args <json>]] [--read <name> [--read-args <json>]]
 
 Smoke deploys a new contract. Adding --write sends a second transaction.
+Smoke prints one JSON value per line. Check the exit status and verify the read result separately.
+
 By default, smoke writes ${DEFAULT_SMOKE_ARTIFACT} in the current directory.
 It can overwrite an existing file before deployment. Use --out to choose another path.
 
