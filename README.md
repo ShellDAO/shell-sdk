@@ -487,6 +487,29 @@ page. Cursor requests and ascending history require v2 support and fail clearly
 on legacy nodes. `getValidatorSnapshot` validates `proposerWindow` locally so
 clients do not send values outside the node's 1..1000 proposer stats window.
 
+**Fetching address history as hashes**
+
+Use `detail: "hashes"` to request just the transaction hashes for an address.
+On current V2 nodes, `detail: "none"` still returns transaction summaries for
+address history. For `getBlocksRange`, `txDetail: "none"` gives each block an
+empty transactions array.
+
+<!-- typecheck -->
+```typescript
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const address = "0x0000000000000000000000000000000000000000000000000000000000000001";
+const page = await provider.getTransactionsByAddressV2(address, {
+  detail: "hashes",
+  limit: 2,
+});
+console.log({ hashes: page.items, hasMore: page.hasMore, nextCursor: page.nextCursor });
+```
+
+On a legacy fallback, the node sends transaction objects and the SDK extracts
+their hashes in order. This saves response bandwidth only on V2 nodes.
+
 **Paginating address history on older nodes**
 
 After a legacy fallback, `hasMore` can be `true` while `nextCursor` is `null`.
