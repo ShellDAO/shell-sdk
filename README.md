@@ -1280,6 +1280,18 @@ npx shell-sdk contract smoke \
   --read getNumber
 ```
 
+Check the exit status before parsing `smoke` output. A failed run can leave
+partial output. On success, parse each line of standard output as a separate
+JSON value. The example above prints four lines in order.
+
+1. The compilation summary.
+2. The write result, present only with `--write`.
+3. The read result, present only with `--read`. For this counter, check that
+   the parsed value is the string `"7"`. The CLI serializes bigints as decimal strings.
+4. The final object with `ok: true` and the deployment result in `deploy`.
+   The flag confirms that the requested steps completed. It does not compare
+   the read result with an expected value.
+
 The CLI defaults to 1,500,000 gas for deployment and 120,000 for a write.
 With `smoke --write`, an explicit `--gas-limit` applies separately to each
 transaction. To set different limits, run `contract deploy` and `contract write`
