@@ -182,15 +182,16 @@ export const AA_SESSION_KEY_GAS_SURCHARGE = 20_000;
  *
  * @example
  * ```typescript
- * const sessionAuth: SessionAuth = {
- *   session_pubkey: Array.from(sessionPubkeyBytes),
- *   session_algo: 1, // ML-DSA-65
- *   target: null,
- *   value_cap: "0xde0b6b3a7640000",
- *   expiry_block: 500,
- *   root_signature: Array.from(rootSigBytes),
- *   session_signature: Array.from(sessionSigBytes),
- * };
+ * import { createSessionAuth, type SessionAuth, type SessionKeyConfig, type SignerAdapter } from "shell-sdk";
+ *
+ * export async function authorizeSession(
+ *   root: SignerAdapter,
+ *   mlDsa65PublicKey: Uint8Array,
+ *   limits: SessionKeyConfig,
+ * ): Promise<SessionAuth> {
+ *   // Algorithm 1 is ML-DSA-65. Finalize with the session key after computing the batch signing hash.
+ *   return createSessionAuth(root, mlDsa65PublicKey, 1, limits);
+ * }
  * ```
  */
 export interface SessionAuth {
@@ -247,8 +248,19 @@ export interface RecoveryProposal {
  *
  * @example
  * ```typescript
- * const signed: SignedShellTransaction = await signer.buildSignedTransaction({ tx, txHash });
- * const hash = await provider.sendTransaction(signed);
+ * import type { ShellProvider, ShellSigner, ShellTransactionRequest, SignedShellTransaction } from "shell-sdk";
+ *
+ * export async function sendTransfer(
+ *   provider: ShellProvider,
+ *   signer: ShellSigner,
+ *   tx: ShellTransactionRequest,
+ * ) {
+ *   const signed: SignedShellTransaction = await signer.buildSignedTransaction({
+ *     tx,
+ *     includePublicKey: true,
+ *   });
+ *   return provider.sendTransaction(signed);
+ * }
  * ```
  */
 export interface SignedShellTransaction {
