@@ -465,6 +465,40 @@ test('transaction summaries send the validated receipt flag even for getters', a
   assert.equal(reads, 1);
 });
 
+test('history continuation rejects a repeated cursor in either direction', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  const cursor = '0x000000000000000000000001';
+  globalThis.fetch = async (_url, init) => {
+    const { id, params } = JSON.parse(init.body);
+    const { direction } = params[1];
+    return rpc({ jsonrpc: '2.0', id, result: { address, direction, items: [], hasMore: true, nextCursor: cursor } });
+  };
+
+  for (const direction of ['asc', 'desc']) {
+    await assert.rejects(
+      provider.getTransactionsByAddressV2(address, { cursor, direction }),
+      /nextCursor repeats the requested cursor/,
+    );
+  }
+});
+
+test('history continuation accepts empty pages with a new cursor and terminal pages', async () => {
+  const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
+  const address = '0x' + '44'.repeat(32);
+  const cursors = ['second', null];
+  globalThis.fetch = async (_url, init) => {
+    const { id } = JSON.parse(init.body);
+    const nextCursor = cursors.shift();
+    return rpc({ jsonrpc: '2.0', id, result: { address, items: [], hasMore: nextCursor !== null, nextCursor } });
+  };
+
+  const page = await provider.getTransactionsByAddressV2(address, { cursor: 'first' });
+  assert.equal(page.nextCursor, 'second');
+  const last = await provider.getTransactionsByAddressV2(address, { cursor: page.nextCursor });
+  assert.equal(last.nextCursor, null);
+});
+
 test('getTransactionsByAddressV2 with a cursor does not fall back to page offset', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {

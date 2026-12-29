@@ -498,7 +498,7 @@ export class ShellProvider {
       throw new TypeError("cursor must be a string or null");
     }
     try {
-      return await this.request("shell_getTransactionsByAddressV2", [
+      const page = await this.request<ShellTxByAddressV2Page>("shell_getTransactionsByAddressV2", [
         address,
         {
           fromBlock: historyBlockBound(fromBlock, "fromBlock"),
@@ -510,6 +510,10 @@ export class ShellProvider {
           includeTotal,
         },
       ]);
+      if (cursor !== null && page.nextCursor === cursor) {
+        throw new Error("shell_getTransactionsByAddressV2 nextCursor repeats the requested cursor");
+      }
+      return page;
     } catch (error) {
       if (cursor !== null) {
         throw error;
