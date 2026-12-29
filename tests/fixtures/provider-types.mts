@@ -7,6 +7,7 @@ import {
   type ShellNodeInfo,
   type ShellChainConfig,
   type ShellChainSnapshot,
+  type ShellConsensusInfo,
   type ShellPublicClient,
   type ShellRpcBlock,
   type ShellRpcReceipt,
@@ -34,6 +35,19 @@ export function readHeights(chain: ShellChainConfig = shellDevnet): Promise<bigi
   const provider: ShellProvider = createShellProvider({ chain });
   return [client.getBlockNumber(), provider.client.getBlockNumber()];
 }
+
+export function readConsensusStake(info: ShellConsensusInfo) {
+  const derived: boolean | undefined = info.stakeDerivedWeights;
+  const stake: HexString | undefined = info.validators?.[0]?.stake;
+  return { derived, stake };
+}
+
+readConsensusStake({ validators: [{ address: '0x01', weight: 1 }] });
+readConsensusStake({ stakeDerivedWeights: false, validators: [{ address: '0x01', stake: '0x0' }] });
+// @ts-expect-error The node encodes stake as a hex quantity.
+readConsensusStake({ validators: [{ address: '0x01', stake: 0 }] });
+// @ts-expect-error The node reports a boolean flag.
+readConsensusStake({ stakeDerivedWeights: 'false' });
 
 export function readValidatorStatus(status: ShellValidatorStatus) {
   const weight: number | undefined = status.weight;
