@@ -45,7 +45,8 @@ Signing credentials (required for deploy, write and smoke):
 Shared options:
   --rpc <url>              Default: SHELL_RPC_URL or http://127.0.0.1:8545
   --chain-id <number>      Deploy, write and smoke only. Default: SHELL_CHAIN_ID or 1337
-  --gas-limit <number>     Deploy, write and smoke only
+  --gas-limit <number>     Defaults per transaction are 1,500,000 for deploy and 120,000 for write.
+                           In smoke --write, an explicit value sets the same limit for each transaction.
 
 Arguments (JSON arrays, e.g. ["7n"] for a bigint):
   --args <json>            Constructor arguments for deploy and smoke, function arguments for read and write
