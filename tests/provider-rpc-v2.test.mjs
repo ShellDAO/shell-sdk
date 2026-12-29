@@ -535,6 +535,27 @@ test('transaction summaries send the validated receipt flag even for getters', a
   assert.equal(reads, 1);
 });
 
+for (const method of ['getTransactionsByAddressV2', 'getAddressSummary']) {
+  test(`${method} rejects malformed next cursors before callers try to paginate`, async () => {
+    const provider = createShellProvider();
+    const address = '0x' + 'ab'.repeat(32);
+    const page = { address, items: [], hasMore: true, nextCursor: 'opaque' };
+    const result = method === 'getAddressSummary' ? { address, recentTransactions: page } : page;
+    globalThis.fetch = async (_url, init) => rpc({
+      jsonrpc: '2.0', id: JSON.parse(init.body).id, result,
+    });
+
+    assert.deepEqual(await provider[method](address), result);
+    for (const invalid of [0, false, [], {}]) {
+      page.nextCursor = invalid;
+      await assert.rejects(provider[method](address), /nextCursor must be a string or null/);
+    }
+    page.nextCursor = null;
+    page.hasMore = false;
+    assert.deepEqual(await provider[method](address), result);
+  });
+}
+
 test('history continuation rejects a repeated cursor in either direction', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const address = '0x' + '44'.repeat(32);
