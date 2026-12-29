@@ -264,6 +264,12 @@ function checkResponseAddress(method: string, requested: string, actual: unknown
   }
 }
 
+function checkNextCursor(method: string, cursor: unknown): void {
+  if (cursor != null && typeof cursor !== "string") {
+    throw new Error(`${method} nextCursor must be a string or null`);
+  }
+}
+
 // The node decodes 12-byte hex cursors with or without 0x. Other tokens are opaque.
 function historyCursorKey(cursor: string): string {
   const match = /^(?:0x)?([0-9a-fA-F]{24})$/.exec(cursor);
@@ -532,6 +538,7 @@ export class ShellProvider {
         },
       ]);
       checkResponseAddress("shell_getTransactionsByAddressV2", address, page?.address);
+      checkNextCursor("shell_getTransactionsByAddressV2", page.nextCursor);
       if (
         cursor !== null && typeof page.nextCursor === "string" &&
         historyCursorKey(page.nextCursor) === historyCursorKey(cursor)
@@ -715,6 +722,7 @@ export class ShellProvider {
     ]);
     checkResponseAddress("shell_getAddressSummary", address, summary?.address);
     checkResponseAddress("shell_getAddressSummary recentTransactions", address, summary?.recentTransactions?.address);
+    checkNextCursor("shell_getAddressSummary recentTransactions", summary?.recentTransactions?.nextCursor);
     return summary;
   }
 
