@@ -264,7 +264,18 @@ function checkResponseAddress(method: string, requested: string, actual: unknown
   }
 }
 
-function checkNextCursor(method: string, cursor: unknown): void {
+function checkHistoryPage(
+  method: string,
+  page: ShellTxByAddressV2Page,
+  address: string,
+  direction: ShellRpcListDirection,
+): void {
+  checkResponseAddress(method, address, page.address);
+  // Allow partial responses, but reject an order that would reverse pagination.
+  if (page.direction !== undefined && page.direction !== direction) {
+    throw new Error(`${method} response direction does not match the requested direction`);
+  }
+  const cursor = page.nextCursor;
   if (cursor != null && typeof cursor !== "string") {
     throw new Error(`${method} nextCursor must be a string or null`);
   }
@@ -537,8 +548,7 @@ export class ShellProvider {
           includeTotal,
         },
       ]);
-      checkResponseAddress("shell_getTransactionsByAddressV2", address, page?.address);
-      checkNextCursor("shell_getTransactionsByAddressV2", page.nextCursor);
+      checkHistoryPage("shell_getTransactionsByAddressV2", page, address, direction);
       if (
         cursor !== null && typeof page.nextCursor === "string" &&
         historyCursorKey(page.nextCursor) === historyCursorKey(cursor)
@@ -721,8 +731,9 @@ export class ShellProvider {
       },
     ]);
     checkResponseAddress("shell_getAddressSummary", address, summary?.address);
-    checkResponseAddress("shell_getAddressSummary recentTransactions", address, summary?.recentTransactions?.address);
-    checkNextCursor("shell_getAddressSummary recentTransactions", summary?.recentTransactions?.nextCursor);
+    if (summary?.recentTransactions != null) {
+      checkHistoryPage("shell_getAddressSummary recentTransactions", summary.recentTransactions, address, "desc");
+    }
     return summary;
   }
 
