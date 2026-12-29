@@ -411,6 +411,28 @@ test('getBlocksRange checks terminal pages and counts positions with missing hei
   await assert.rejects(lookup('latest', [{ number: 2 }]), /invalid block number/);
 });
 
+for (const direction of ['asc', 'desc']) {
+  test(`getBlocksRange checks adjacent parent hashes in ${direction} order`, async () => {
+    const provider = createShellProvider();
+    const first = { number: '0x1', hash: '0x' + 'ab'.repeat(32) };
+    const middle = { number: '0x2', parentHash: '0x' + 'AB'.repeat(32), hash: '0x' + 'cd'.repeat(32) };
+    const last = { number: '0x3', parentHash: middle.hash };
+    const lookup = (blocks) => {
+      const start = direction === 'asc' ? '0x1' : '0x3';
+      const result = { start, direction, limit: 3, blocks: direction === 'asc' ? blocks : [...blocks].reverse() };
+      globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+      return provider.getBlocksRange(start, { direction, limit: 3 });
+    };
+
+    const blocks = [first, middle, last];
+    assert.deepEqual((await lookup(blocks)).blocks, direction === 'asc' ? blocks : [...blocks].reverse());
+    await assert.rejects(lookup([first, middle, { ...last, parentHash: first.hash }]), /parentHash/);
+    await assert.rejects(lookup([first, { ...middle, parentHash: middle.hash }, last]), /parentHash/);
+    await assert.rejects(lookup([first, middle, { ...last, parentHash: [middle.hash] }]), /parentHash/);
+    await lookup([first, { number: '0x2', parentHash: null }, last]);
+  });
+}
+
 test('getBlocksRange distinguishes empty pages from malformed block lists', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const page = { start: 'latest', direction: 'desc', limit: 20, blocks: [], nextStart: null };

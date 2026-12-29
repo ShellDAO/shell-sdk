@@ -587,7 +587,10 @@ heights. Stop when `nextStart` is null or absent, even if the page is full.
 `getBlocksRange` checks each reported block height against its position in
 the page, including the last page. For a tag such as `"latest"`, the first
 reported height sets the reference point. A block without a height still
-counts toward the position of the next block.
+counts toward the position of the next block. When adjacent blocks report
+both the parent's `hash` and the child's `parentHash`, the SDK rejects the
+page if they disagree. This check applies within a single page. If you need
+a continuous chain across pages, compare the hashes at each page boundary.
 
 - `limit` sets the number of blocks per page. It defaults to 20 and the node
   clamps it to 1–100, so `limit: 0` requests one block.

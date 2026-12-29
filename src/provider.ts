@@ -722,6 +722,7 @@ export class ShellProvider {
     }
     // For a tag, the first reported height anchors the sequence. Missing heights still occupy a slot.
     let expected = isBlockHeight(requestedStart) ? BigInt(requestedStart) : undefined;
+    let previous: ShellRpcBlock | undefined;
     for (const block of page.blocks) {
       if (!isRecord(block)) {
         throw new Error("shell_getBlocksRange returned an invalid block list");
@@ -736,6 +737,17 @@ export class ShellProvider {
           throw new Error("shell_getBlocksRange block number does not match its position in the range");
         }
       }
+      if (previous) {
+        const [parent, child] = direction === "asc" ? [previous, block] : [block, previous];
+        if (
+          parent.hash != null && child.parentHash != null &&
+          (typeof parent.hash !== "string" || typeof child.parentHash !== "string" ||
+            parent.hash.toLowerCase() !== child.parentHash.toLowerCase())
+        ) {
+          throw new Error("shell_getBlocksRange parentHash does not match the adjacent block hash");
+        }
+      }
+      previous = block;
       if (expected !== undefined) expected += step;
     }
     return page;
