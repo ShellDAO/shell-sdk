@@ -8,6 +8,46 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
+for (const method of ['getTransactionsByAddress', 'getTransactionsByAddressV2', 'getAddressSummary']) {
+  test(`${method} checks the echoed address without requiring a specific hex case`, async () => {
+    const provider = createShellProvider();
+    const address = '0x' + 'ab'.repeat(32);
+    const result = { address: '0x' + 'AB'.repeat(32) };
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      assert.equal(body.method, 'shell_' + method);
+      return rpc({ jsonrpc: '2.0', id: body.id, result });
+    };
+
+    assert.deepEqual(await provider[method](address), result);
+    for (const invalid of ['0x' + 'cd'.repeat(32), null, 42]) {
+      result.address = invalid;
+      await assert.rejects(provider[method](address), /does not match the requested address/);
+    }
+  });
+}
+
+test('getAddressSummary rejects conflicting recent history even when the account matches', async () => {
+  const address = '0x' + 'ab'.repeat(32);
+  const recentTransactions = { address: '0x' + 'cd'.repeat(32), items: [] };
+  globalThis.fetch = async (_url, init) => rpc({
+    jsonrpc: '2.0', id: JSON.parse(init.body).id, result: { address, recentTransactions },
+  });
+  await assert.rejects(createShellProvider().getAddressSummary(address), /does not match the requested address/);
+});
+
+test('getTransactionsByAddressV2 checks the legacy address before converting a fallback page', async () => {
+  globalThis.fetch = async (_url, init) => {
+    const { method, id } = JSON.parse(init.body);
+    if (method === 'shell_getTransactionsByAddressV2') {
+      return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+    }
+    return rpc({ jsonrpc: '2.0', id, result: { address: '0x' + 'cd'.repeat(32), transactions: [] } });
+  };
+  const provider = createShellProvider();
+  await assert.rejects(provider.getTransactionsByAddressV2('0x' + 'ab'.repeat(32)), /does not match the requested address/);
+});
+
 test('getTransactionsByAddressV2 falls back to legacy only for the first page', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {

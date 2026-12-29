@@ -374,6 +374,11 @@ resolve, so an empty page can still have a `nextCursor`. This example
 requests a second page only when the first is empty and has a cursor.
 It requests a receipt for the first transaction it finds, if any.
 
+When an account summary or history page includes an `address`, the SDK
+checks it against the requested address, ignoring hex letter case. A mismatch
+rejects the lookup, including for the summary’s `recentTransactions` page
+and legacy history responses.
+
 For each subsequent history page, pass the latest cursor and reuse the first
 page's `fromBlock` and `toBlock`. Otherwise, the node uses its current head
 as the upper bound, which can change between requests.
