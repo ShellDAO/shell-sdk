@@ -820,6 +820,44 @@ test('getValidatorSnapshot rejects proposer windows outside node bounds before R
   assert.deepEqual(calls, []);
 });
 
+for (const method of ['rpcCapabilities', 'getChainSnapshot']) {
+  test(`${method} exposes the node's storage profile fields under their SDK names`, async () => {
+    const provider = createShellProvider();
+    const descriptor = {
+      profile: 'pruned',
+      body_retention: 4096,
+      witness_retention: 64,
+      keep_recent: 2048,
+      proof_replacement_grace: 0,
+      state_pruning_experimental: false,
+    };
+    function lookup(result) {
+      globalThis.fetch = async (_url, init) => {
+        const { id } = JSON.parse(init.body);
+        return rpc({ jsonrpc: '2.0', id, result });
+      };
+      return provider[method]();
+    }
+
+    const response = await lookup({ storageProfile: descriptor });
+    assert.deepEqual(response.storageProfile, {
+      ...descriptor,
+      bodyRetention: 4096,
+      witnessRetention: 64,
+      keepRecent: 2048,
+      proofReplacementGrace: 0,
+      statePruningExperimental: false,
+    });
+    for (const result of [
+      {},
+      { storageProfile: null },
+      { storageProfile: { bodyRetention: 0, body_retention: 42 } },
+    ]) {
+      assert.deepEqual(await lookup(result), result);
+    }
+  });
+}
+
 test('getStorageProfile reads the canonical shell_getStorageProfile descriptor', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {

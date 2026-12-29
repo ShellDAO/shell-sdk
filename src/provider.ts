@@ -335,6 +335,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+// The node serializes the nested storage descriptor in snake_case even in camelCase responses.
+function addStorageProfileAliases(profile: unknown): void {
+  if (!isRecord(profile)) return;
+  for (const [wire, alias] of [
+    ["body_retention", "bodyRetention"],
+    ["witness_retention", "witnessRetention"],
+    ["keep_recent", "keepRecent"],
+    ["proof_replacement_grace", "proofReplacementGrace"],
+    ["state_pruning_experimental", "statePruningExperimental"],
+  ] as const) {
+    if (Object.hasOwn(profile, wire) && !Object.hasOwn(profile, alias)) {
+      profile[alias] = profile[wire];
+    }
+  }
+}
+
 // Share the sequence across providers so overlapping requests can detect swapped responses.
 let nextRequestId = 1;
 
@@ -597,7 +613,9 @@ export class ShellProvider {
   }
 
   async rpcCapabilities(): Promise<ShellRpcCapabilities> {
-    return this.request("shell_rpcCapabilities", []);
+    const result = await this.request<ShellRpcCapabilities>("shell_rpcCapabilities", []);
+    addStorageProfileAliases(result?.storageProfile);
+    return result;
   }
 
   private async requestTransactionCount(method: "shell_pendingCount" | "shell_transactionCount"): Promise<string> {
@@ -614,7 +632,9 @@ export class ShellProvider {
   }
 
   async getChainSnapshot(options: Record<string, unknown> = {}): Promise<ShellChainSnapshot> {
-    return this.request("shell_getChainSnapshot", [options]);
+    const result = await this.request<ShellChainSnapshot>("shell_getChainSnapshot", [options]);
+    addStorageProfileAliases(result?.storageProfile);
+    return result;
   }
 
   private async requestShellBlock(

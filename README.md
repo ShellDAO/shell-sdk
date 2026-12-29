@@ -698,6 +698,11 @@ zero and `false` distinct from missing values. Query the storage profile
 separately with `getStorageProfile()`. It returns `undefined` if the node
 lacks the RPC method or has no storage profile configured.
 
+If you already have a response from `rpcCapabilities()` or `getChainSnapshot()`,
+read `response.storageProfile?.bodyRetention` for the block body retention
+window. A value of `0` means bodies are kept indefinitely. The SDK keeps
+the node's snake_case fields and adds their camelCase equivalents.
+
 <!-- typecheck -->
 ```typescript
 import { createShellProvider } from "shell-sdk/provider";
