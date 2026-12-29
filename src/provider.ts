@@ -312,6 +312,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+// Share the sequence across providers so overlapping requests can detect swapped responses.
+let nextRequestId = 1;
+
 async function parseJsonRpcResponse<T>(response: Response, requestId: number): Promise<T> {
   const text = await response.text();
   if (!text) {
@@ -381,7 +384,8 @@ export class ShellProvider {
   }
 
   private async request<T>(method: string, params: unknown[]): Promise<T> {
-    const requestId = 1;
+    const requestId = nextRequestId;
+    nextRequestId = requestId === Number.MAX_SAFE_INTEGER ? 1 : requestId + 1;
     const response = await fetch(this.rpcHttpUrl, {
       method: "POST",
       headers: {
