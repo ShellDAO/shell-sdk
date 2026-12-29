@@ -502,14 +502,18 @@ export class ShellProvider {
     } = {},
   ): Promise<ShellTxByAddressPage> {
     validateLookupAddress(address);
+    const requestedPage = paginationInteger(options.page, "page");
     const page = await this.request<ShellTxByAddressPage>("shell_getTransactionsByAddress", [
       address,
       historyBlockBound(options.fromBlock, "fromBlock"),
       historyBlockBound(options.toBlock, "toBlock"),
-      paginationInteger(options.page, "page"),
+      requestedPage,
       paginationInteger(options.limit, "limit"),
     ]);
     checkResponseAddress("shell_getTransactionsByAddress", address, page?.address);
+    if (page?.page !== undefined && page.page !== (requestedPage ?? 0)) {
+      throw new Error("shell_getTransactionsByAddress response page does not match the requested page");
+    }
     return page;
   }
 
