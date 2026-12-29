@@ -357,6 +357,7 @@ Keep it in a server-side secret store; do not embed it in browser bundles.
 | `getTransactionsByAddressV2(address, opts?)` | `shell_getTransactionsByAddressV2` cursor pagination; falls back to legacy first-page history on older nodes |
 | `getTransactionSummary(txHash, opts?)` | `shell_getTransactionSummary` → compact transaction and optional receipt metadata |
 | `getValidatorSnapshot(opts?)` | `shell_getValidatorSnapshot` → validator/proposer aggregate and proposer window stats; `proposerWindow` defaults to 200 and accepts 1..1000 |
+| `getValidatorVotes()` | `shell_getValidatorVotes` → `ShellValidatorVotes` with recent canonical block production on supporting nodes |
 | `encodeSetValidatorStake(address, stake)` | `shell_encodeSetValidatorStake` → staking-mode governance calldata |
 | `proposeSetValidatorStake(address, stake)` | `shell_proposeSetValidatorStake` → governance transaction hash; stake is a canonical hex quantity |
 | `getBlockReceipts(block)` | `eth_getBlockReceipts` → `ShellRpcReceipt[]` |
@@ -451,6 +452,28 @@ const tx = txHash
   : null;
 const blockTimestamp = tx?.transaction?.timestamp ?? tx?.timestamp ?? null;
 const validators = await provider.getValidatorSnapshot({ proposerWindow: 200 });
+```
+
+**Recent block production**
+
+On node builds that support `shell_getValidatorVotes`, the window covers up to
+200 canonical blocks excluding genesis. It includes idle validators and recent
+producers who may have left the validator set. A null `lastBlockProduced`
+means the address produced no blocks in this window. These counts measure
+block production only. They cannot establish votes cast or uptime.
+
+<!-- typecheck -->
+```typescript
+import type { ShellValidatorVotes } from "shell-sdk";
+import { createShellProvider } from "shell-sdk/provider";
+
+const provider = createShellProvider();
+const activity: ShellValidatorVotes = await provider.getValidatorVotes();
+console.log(activity.validators.map(({ address, blocksProduced, lastBlockProduced }) => ({
+  address,
+  blocksProduced,
+  lastHeight: lastBlockProduced === null ? null : BigInt(lastBlockProduced).toString(),
+})));
 ```
 
 **Protected validator RPC**

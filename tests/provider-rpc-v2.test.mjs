@@ -807,6 +807,27 @@ test('getTransactionsByAddressV2 legacy fallback rejects ascending order', async
   ]);
 });
 
+test('getValidatorVotes preserves an empty activity window and propagates unsupported methods', async () => {
+  const provider = createShellProvider();
+  const result = {
+    blockHash: null, fromBlock: null, toBlock: '0x0', window: 200,
+    validators: [{
+      address: '0x' + 'ab'.repeat(32), blocksProduced: 0, lastBlockProduced: null, uptime: null,
+    }],
+  };
+  const calls = [];
+  globalThis.fetch = async (_url, init) => {
+    const { id, method, params } = JSON.parse(init.body);
+    calls.push([method, params]);
+    if (calls.length === 1) return rpc({ jsonrpc: '2.0', id, result });
+    return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+  };
+
+  assert.deepEqual(await provider.getValidatorVotes(), result);
+  await assert.rejects(provider.getValidatorVotes(), /Method not found/);
+  assert.deepEqual(calls, [['shell_getValidatorVotes', []], ['shell_getValidatorVotes', []]]);
+});
+
 test('getValidatorSnapshot rejects proposer windows outside node bounds before RPC', async () => {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
