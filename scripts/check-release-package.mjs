@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -64,8 +64,10 @@ try {
   // Resolve declarations from the installed package, including their transitive imports.
   writeFileSync(path.join(consumer, 'consumer.mts'),
     imports.map((entry) => `import {} from ${JSON.stringify(entry)};`).join('\n'));
+  // Compile the fixture inside the consumer so its named imports resolve to the installed SDK.
+  copyFileSync(new URL('../tests/fixtures/provider-types.mts', import.meta.url), path.join(consumer, 'provider-types.mts'));
   run(process.execPath, [path.join(consumer, 'node_modules', 'typescript', 'bin', 'tsc'),
-    '--noEmit', '--strict', '--module', 'NodeNext', '--target', 'ES2022', 'consumer.mts']);
+    '--noEmit', '--strict', '--module', 'NodeNext', '--target', 'ES2022', 'consumer.mts', 'provider-types.mts']);
   run(process.execPath, ['--input-type=module', '-e',
     `for (const entry of ${JSON.stringify(imports)}) await import(entry);`]);
   function runCli(args) {
