@@ -558,6 +558,11 @@ hash is missing or is not a `0x`-prefixed 32-byte hex string.
 
 **Paginating address history on older nodes**
 
+The V2 fallback computes `hasMore` by comparing the legacy node's `total`
+with its effective `limit`. Both must be safe integers, with `total` at least
+zero and `limit` at least one. Missing or invalid counts cause the fallback
+to reject the page.
+
 After a legacy fallback, `hasMore` can be `true` while `nextCursor` is `null`.
 Passing that null cursor back to `getTransactionsByAddressV2` fetches the first
 page again. For multiple pages on a legacy node, start with

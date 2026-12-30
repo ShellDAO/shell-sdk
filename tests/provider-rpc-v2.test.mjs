@@ -245,6 +245,32 @@ test('legacy history uses the effective page limit when some transactions cannot
   }
 });
 
+test('legacy fallback requires numeric counts before computing hasMore', async () => {
+  const address = '0x' + '44'.repeat(32);
+  const provider = createShellProvider();
+  const lookup = (limit, total) => {
+    globalThis.fetch = async (_url, init) => {
+      const { id, method } = JSON.parse(init.body);
+      if (method === 'shell_getTransactionsByAddressV2') {
+        return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+      }
+      assert.equal(method, 'shell_getTransactionsByAddress');
+      return rpc({ jsonrpc: '2.0', id, result: { address, limit, total, transactions: [] } });
+    };
+    return provider.getTransactionsByAddressV2(address, { limit: 2 });
+  };
+
+  assert.equal((await lookup(2, 10)).hasMore, true);
+  assert.equal((await lookup(2, 0)).hasMore, false);
+  // Comparing these as strings would silently discard the remaining pages.
+  await assert.rejects(lookup('2', '10'), /limit/);
+  await assert.rejects(lookup(0, 10), /limit/);
+  for (const invalid of [undefined, null, '2', -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(lookup(invalid, 10), /limit/);
+    await assert.rejects(lookup(2, invalid), /total/);
+  }
+});
+
 test('legacy history fallback preserves the original range, limit and detail when options change', async (t) => {
   const address = '0x' + '44'.repeat(32);
   const hash = '0x' + '55'.repeat(32);
