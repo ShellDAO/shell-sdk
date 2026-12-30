@@ -756,8 +756,10 @@ lacks the RPC method or has no storage profile configured.
 
 If you already have a response from `rpcCapabilities()` or `getChainSnapshot()`,
 read `response.storageProfile?.bodyRetention` for the block body retention
-window. A value of `0` means bodies are kept indefinitely. The SDK keeps
-the node's snake_case fields and adds their camelCase equivalents.
+window. A value of `0` means bodies are kept indefinitely. The node returns
+`storageProfile: null` when no profile is configured. Older responses may omit
+the field. The SDK keeps the node's snake_case fields and adds their camelCase
+equivalents.
 
 <!-- typecheck -->
 ```typescript
