@@ -70,6 +70,10 @@ try {
     '--noEmit', '--strict', '--module', 'NodeNext', '--target', 'ES2022', 'consumer.mts', 'provider-types.mts']);
   run(process.execPath, ['--input-type=module', '-e',
     `for (const entry of ${JSON.stringify(imports)}) await import(entry);`]);
+  // Run the same export assertions against the installed JavaScript, independent of its declarations.
+  const exportTest = 'runtime-exports.test.mjs';
+  copyFileSync(new URL(`../tests/${exportTest}`, import.meta.url), path.join(consumer, exportTest));
+  run(process.execPath, ['--test', exportTest]);
   function runCli(args) {
     // On POSIX, launch the installed executable so a broken shebang fails the check.
     if (process.platform === 'win32') {
