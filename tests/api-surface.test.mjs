@@ -6,38 +6,6 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import * as root from 'shell-sdk';
-import * as signer from 'shell-sdk/signer';
-import * as transactions from 'shell-sdk/transactions';
-
-test('stable root exports exclude low-level internals', () => {
-  const stableExports = [
-    'MlDsa65Adapter',
-    'ShellSigner',
-    'assertSignerMatchesKeystore',
-    'buildTransferTransaction',
-    'createShellProvider',
-    'decryptKeystore',
-    'generateMlDsa65KeyPair',
-    'hashTransaction',
-    'normalizePqAddress',
-    'parseEncryptedKey',
-    'signatureTypeFromKeyType',
-  ];
-
-  for (const exportName of stableExports) {
-    assert.ok(exportName in root, `expected root export ${exportName}`);
-  }
-
-  assert.equal('hexBytes' in root, false);
-  assert.equal('KEY_TYPE_TO_SIGNATURE_TYPE' in root, false);
-  assert.equal('SIGNATURE_TYPE_IDS' in root, false);
-});
-
-test('subpath exports retain advanced helpers', () => {
-  assert.equal(typeof transactions.hexBytes, 'function');
-  assert.equal(typeof signer.KEY_TYPE_TO_SIGNATURE_TYPE, 'object');
-  assert.equal(typeof signer.SIGNATURE_TYPE_IDS, 'object');
-});
 
 test('root type declarations re-export provider public types', async () => {
   const declarations = await readFile(new URL('../dist/index.d.ts', import.meta.url), 'utf8');
@@ -77,6 +45,7 @@ test('TypeScript checks public API fixtures, README examples and selected JSDoc 
     fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
     '--strict', '--noEmit', '--target', 'ES2022', '--module', 'NodeNext',
     '--allowJs', '--checkJs', fileURLToPath(import.meta.url),
+    fileURLToPath(new URL('./runtime-exports.test.mjs', import.meta.url)),
     fileURLToPath(new URL('./fixtures/provider-types.mts', import.meta.url)),
     ...examples,
   ], { encoding: 'utf8' });
