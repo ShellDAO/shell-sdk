@@ -29,7 +29,7 @@ import type {
   ShellRpcReceipt,
   ShellTransactionRequest,
 } from "./types.js";
-import { validateAddress, validateHash, validateNonNegativeInteger } from "./validation.js";
+import { validateHash, validateNonNegativeInteger } from "./validation.js";
 
 export interface ShellContractArtifact {
   contractName: string;
@@ -340,10 +340,18 @@ export function buildDeployTransaction(options: BuildDeployTransactionOptions): 
   });
 }
 
+// Contract calls require a destination. Only deployment uses a null target.
+function requireContractTarget(address: unknown): AddressLike {
+  if (typeof address !== "string" || !isShellAddress(address)) {
+    throw new Error("address must be a valid Shell address (0x + 64 hex chars)");
+  }
+  return address;
+}
+
 export function buildContractCallTransaction(
   options: BuildContractCallTransactionOptions,
 ): ShellTransactionRequest {
-  validateAddress(options.address, "address");
+  const address = requireContractTarget(options.address);
   const data = encodeFunctionData({
     abi: options.abi,
     functionName: options.functionName,
@@ -353,7 +361,7 @@ export function buildContractCallTransaction(
   return buildTransaction({
     chainId: options.chainId,
     nonce: options.nonce,
-    to: options.address,
+    to: address,
     value: options.value,
     data,
     gasLimit: options.gasLimit,
@@ -524,11 +532,7 @@ function copyOutput(parameter: AbiParameterLike): AbiParameterLike {
 }
 
 export async function readContract(options: ContractReadOptions): Promise<unknown> {
-  // A contract read always needs a target, even though deployment accepts null.
-  const { address } = options;
-  if (typeof address !== "string" || !isShellAddress(address)) {
-    throw new Error("address must be a valid Shell address (0x + 64 hex chars)");
-  }
+  const address = requireContractTarget(options.address);
   const functionName = toFunctionSignature(findFunctionAbi(
     options.abi, options.functionName, options.args?.length ?? 0,
   ) as never);

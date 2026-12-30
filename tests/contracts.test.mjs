@@ -148,6 +148,38 @@ test('buildContractCallTransaction encodes calldata for Shell 32-byte address ta
   assert.match(tx.data, /^0x3fb5c1cb/);
 });
 
+test('contract calls require a target before any RPC or signing', async () => {
+  const { provider, calls, fetchMock } = makeProvider();
+  const signer = makeSigner();
+  const expected = /address must be a valid Shell address/;
+
+  await withFetchMock(fetchMock, async () => {
+    for (const address of [null, undefined, [CONTRACT], { toString: () => CONTRACT }, '0x1234']) {
+      const options = { chainId: 1337, address, abi: ABI, functionName: 'setNumber', args: [9n] };
+      assert.throws(() => buildContractCallTransaction({ ...options, nonce: 3 }), expected);
+      await assert.rejects(writeContract({ ...options, provider, signer }), expected);
+    }
+  });
+
+  assert.equal(calls.length, 0);
+  assert.equal(signer.signed.length, 0);
+});
+
+test('buildContractCallTransaction uses the target it validated', () => {
+  let reads = 0;
+  const tx = buildContractCallTransaction({
+    chainId: 1337,
+    nonce: 3,
+    get address() { return ++reads === 1 ? CONTRACT : null; },
+    abi: ABI,
+    functionName: 'setNumber',
+    args: [9n],
+  });
+
+  assert.equal(tx.to, CONTRACT);
+  assert.equal(reads, 1);
+});
+
 for (const [name, submit, build, transactionOptions] of [
   ['deployContract', deployContract, buildDeployTransaction, () => ({
     artifact: { contractName: 'Counter', abi: ABI, bytecode: '0x60006000' },
