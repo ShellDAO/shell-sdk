@@ -19,6 +19,7 @@ export {
   createShellWsClient,
   ShellProvider,
   shellDevnet,
+  type ShellBlockRangeBound,
   type ShellChainConfig,
   type ShellPublicClient,
   type CreateShellPublicClientOptions,
