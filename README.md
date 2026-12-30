@@ -389,6 +389,11 @@ include a hex block timestamp and an item cursor. When a receipt is available,
 they also include hex `status` and `gasUsed` values and a numeric `logCount`.
 Legacy pages can omit these fields. Use the page's `nextCursor` to continue.
 
+On native V2 history pages, including `recentTransactions`, the SDK checks
+`hasMore` when present. It must be `true` if the page has a non-null
+`nextCursor` and `false` otherwise. The legacy fallback uses page numbers
+and can report more results without a cursor.
+
 <!-- typecheck -->
 ```typescript
 import { createShellProvider } from "shell-sdk/provider";

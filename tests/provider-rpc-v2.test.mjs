@@ -720,6 +720,28 @@ test('transaction summaries send the validated receipt flag even for getters', a
 });
 
 for (const method of ['getTransactionsByAddressV2', 'getAddressSummary']) {
+  test(`${method} checks V2 hasMore against the next cursor even on empty pages`, async () => {
+    const provider = createShellProvider();
+    const address = '0x' + 'ab'.repeat(32);
+    const lookup = (fields) => {
+      const page = { address, items: [], ...fields };
+      const result = method === 'getAddressSummary' ? { address, recentTransactions: page } : page;
+      globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+      return provider[method](address);
+    };
+
+    await lookup({ hasMore: false });
+    await lookup({ nextCursor: 'opaque' });
+    for (const fields of [
+      { hasMore: true },
+      { hasMore: true, nextCursor: null },
+      { hasMore: false, nextCursor: 'opaque' },
+      { hasMore: 'false', nextCursor: null },
+    ]) {
+      await assert.rejects(lookup(fields), /hasMore.*nextCursor/);
+    }
+  });
+
   test(`${method} rejects malformed next cursors before callers try to paginate`, async () => {
     const provider = createShellProvider();
     const address = '0x' + 'ab'.repeat(32);

@@ -286,6 +286,10 @@ function checkHistoryPage(
   if (cursor != null && typeof cursor !== "string") {
     throw new Error(`${method} nextCursor must be a string or null`);
   }
+  // Native V2 pages use cursors even when all indexed transactions were skipped.
+  if (page.hasMore !== undefined && page.hasMore !== (cursor != null)) {
+    throw new Error(`${method} hasMore must match the presence of nextCursor`);
+  }
 }
 
 // The node decodes 12-byte hex cursors with or without 0x. Other tokens are opaque.
