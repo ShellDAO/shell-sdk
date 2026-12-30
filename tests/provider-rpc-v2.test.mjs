@@ -103,6 +103,34 @@ test('getTransactionsByAddressV2 falls back to legacy only for the first page', 
   });
 });
 
+for (const legacy of [false, true]) {
+  test(`hash-only history rejects malformed entries on ${legacy ? 'legacy' : 'V2'} nodes`, async () => {
+    const provider = createShellProvider();
+    const address = '0x' + '44'.repeat(32);
+    const hash = '0x' + 'Ab'.repeat(32);
+    const entry = legacy ? { hash } : hash;
+    const lookup = async (items) => {
+      globalThis.fetch = async (_url, init) => {
+        const { id, method } = JSON.parse(init.body);
+        if (legacy && method === 'shell_getTransactionsByAddressV2') {
+          return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+        }
+        assert.equal(method, legacy ? 'shell_getTransactionsByAddress' : 'shell_getTransactionsByAddressV2');
+        const result = legacy ? { address, transactions: items, limit: 2, total: 2 } : { address, items };
+        return rpc({ jsonrpc: '2.0', id, result });
+      };
+      return provider.getTransactionsByAddressV2(address, { detail: 'hashes' });
+    };
+
+    assert.deepEqual((await lookup([])).items, []);
+    assert.deepEqual((await lookup([entry])).items, [hash]);
+    for (const invalid of [legacy ? {} : { hash }, null, legacy ? { hash: '0x12' } : '0x12']) {
+      await assert.rejects(lookup([entry, invalid]), /history.*hash/);
+    }
+    await assert.rejects(lookup(null), /history.*list/);
+  });
+}
+
 test('getTransactionsByAddressV2 preserves hash order and pagination on legacy nodes', async () => {
   const address = '0x' + '44'.repeat(32);
   const hashes = ['0x' + 'bb'.repeat(32), '0x' + 'aa'.repeat(32)];

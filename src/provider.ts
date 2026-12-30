@@ -45,6 +45,7 @@ import type {
   ShellChainStats,
   ShellConsensusInfo,
   HexQuantity,
+  HexString,
   ShellNetworkStats,
   ShellNodeInfo,
   ShellPaymasterPolicy,
@@ -280,6 +281,20 @@ function checkReceiptLogTopics(method: string, logs: ShellRpcReceipt["logs"]): v
       validateHash(topic, `${method} receipt log topic`);
     }
   }
+}
+
+function historyHashes(items: unknown, source: "v2" | "legacy"): HexString[] {
+  if (!Array.isArray(items)) {
+    throw new Error("address history returned an invalid transaction list");
+  }
+  return items.map((item) => {
+    const hash = source === "legacy" ? item?.hash : item;
+    if (typeof hash !== "string") {
+      throw new Error("address history returned an invalid transaction hash");
+    }
+    validateHash(hash, "address history transaction hash");
+    return hash as HexString;
+  });
 }
 
 function checkHistoryPage(
@@ -597,7 +612,7 @@ export class ShellProvider {
       ) {
         throw new Error("shell_getTransactionsByAddressV2 nextCursor repeats the requested cursor");
       }
-      return page;
+      return detail === "hashes" ? { ...page, items: historyHashes(page.items, "v2") } : page;
     } catch (error) {
       if (cursor !== null) {
         throw error;
@@ -628,7 +643,7 @@ export class ShellProvider {
         // Page one starts at the effective limit even if page zero skipped unresolved hashes.
         hasMore: legacy.total > legacy.limit,
         items: detail === "hashes"
-          ? legacy.transactions.map((tx) => tx.hash)
+          ? historyHashes(legacy.transactions, "legacy")
           : legacy.transactions,
       };
     }
