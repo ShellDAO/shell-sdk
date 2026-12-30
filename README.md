@@ -596,7 +596,8 @@ page if they disagree. This check applies within a single page. If you need
 a continuous chain across pages, compare the hashes at each page boundary.
 
 - `limit` sets the number of blocks per page. It defaults to 20 and the node
-  clamps it to 1–100, so `limit: 0` requests one block.
+  clamps it to 1–100, so `limit: 0` requests one block. The SDK rejects
+  pages containing more blocks than this effective limit.
 - `txLimit` sets the maximum number of transaction entries **per block**.
   The node caps an explicit value at 100. Omit it to keep all entries for
   the chosen detail level, or set `txLimit: 0` to skip them.
