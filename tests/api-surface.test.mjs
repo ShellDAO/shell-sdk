@@ -20,7 +20,7 @@ test('TypeScript checks public API fixtures, README examples and selected JSDoc 
   t.after(() => rm(dir, { recursive: true, force: true }));
   const examples = [];
   for (const name of [
-    'README', 'provider', 'address', 'adapters', 'keystore', 'signer',
+    'README', 'provider', 'address', 'adapters', 'keystore', 'signer', 'contracts-compiler',
     'hdwallet', 'types', 'session', 'system-contracts', 'transactions',
   ]) {
     const isReadme = name === 'README';
