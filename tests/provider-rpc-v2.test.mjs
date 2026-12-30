@@ -190,6 +190,38 @@ test('default history and the V2 fallback both require page zero when echoed', a
   await assert.rejects(provider.getTransactionsByAddressV2(address), /does not match the requested page/);
 });
 
+for (const route of ['legacy', 'V2', 'fallback', 'summary']) {
+  test(`address history enforces the requested page size via ${route}`, async () => {
+    const provider = createShellProvider();
+    const address = '0x' + '44'.repeat(32);
+    const summary = route === 'summary';
+    const lookup = (limit) => {
+      if (summary) return provider.getAddressSummary(address, { recentLimit: limit });
+      if (route === 'legacy') return provider.getTransactionsByAddress(address, { limit });
+      return provider.getTransactionsByAddressV2(address, { limit });
+    };
+
+    for (const [limit, max] of [[undefined, summary ? 10 : 20], [0, 1], [2, 2], [150, 100]]) {
+      const items = Array.from({ length: max }, () => ({ hash: '0x' + '55'.repeat(32) }));
+      globalThis.fetch = async (_url, init) => {
+        const { id, method } = JSON.parse(init.body);
+        if (route === 'fallback' && method === 'shell_getTransactionsByAddressV2') {
+          return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+        }
+        // Echo the inflated size too, so the check must use the original request.
+        const page = { address, limit: items.length, items };
+        const result = summary ? { address, recentTransactions: page }
+          : route === 'V2' ? page
+          : { address, limit: items.length, total: items.length, transactions: items };
+        return rpc({ jsonrpc: '2.0', id, result });
+      };
+      await lookup(limit);
+      items.push(items[0]);
+      await assert.rejects(lookup(limit), /exceeds the requested limit/);
+    }
+  });
+}
+
 test('legacy history uses the effective page limit when some transactions cannot be resolved', async () => {
   const address = '0x' + '44'.repeat(32);
   const transactions = [{ hash: '0x' + '55'.repeat(32) }];
