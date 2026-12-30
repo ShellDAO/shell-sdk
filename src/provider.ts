@@ -1103,7 +1103,9 @@ export class ShellProvider {
    */
   async getPaymasterPolicy(address: string): Promise<ShellPaymasterPolicy> {
     validateLookupAddress(address);
-    return this.request("shell_getPaymasterPolicy", [address]);
+    const policy = await this.request<ShellPaymasterPolicy>("shell_getPaymasterPolicy", [address]);
+    checkResponseAddress("shell_getPaymasterPolicy", address, policy?.address);
+    return policy;
   }
 
   /**
