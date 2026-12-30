@@ -1170,6 +1170,23 @@ test('block lookups enforce u64 bounds without rounding hex quantities', async (
   ]);
 });
 
+test('getBlockReceipts checks transactionIndex against the receipt position', async () => {
+  const provider = createShellProvider();
+  const result = Array.from({ length: 11 }, (_, index) => ({
+    transactionIndex: '0x' + index.toString(16).toUpperCase(),
+    logs: [],
+  }));
+  globalThis.fetch = async (_url, init) => rpc({
+    jsonrpc: '2.0', id: JSON.parse(init.body).id, result,
+  });
+
+  assert.deepEqual(await provider.getBlockReceipts('latest'), result);
+  for (const invalid of ['0x9', '0xb', '0x0a', null, 10]) {
+    result[10].transactionIndex = invalid;
+    await assert.rejects(provider.getBlockReceipts('latest'), /transactionIndex/);
+  }
+});
+
 test('getBlockReceipts distinguishes empty lists from malformed results', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   function getReceipts(result, block = 'latest') {
