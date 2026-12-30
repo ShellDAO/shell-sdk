@@ -454,6 +454,25 @@ for (const direction of ['asc', 'desc']) {
   });
 }
 
+for (const [limit, maxBlocks] of [[undefined, 20], [0, 1], [2, 2], [150, 100]]) {
+  test(`getBlocksRange enforces a page size of at most ${maxBlocks} for limit ${limit}`, async () => {
+    const provider = createShellProvider();
+    const blocks = Array.from({ length: maxBlocks }, (_, i) => ({ number: '0x' + i.toString(16) }));
+    const result = { start: '0x0', direction: 'asc', limit: maxBlocks, blocks };
+    globalThis.fetch = async (_url, init) => {
+      const { id, params } = JSON.parse(init.body);
+      assert.equal(params[1].limit, limit ?? null);
+      return rpc({ jsonrpc: '2.0', id, result });
+    };
+
+    const lookup = () => provider.getBlocksRange(0, { direction: 'asc', limit });
+    assert.deepEqual(await lookup(), result);
+    blocks.push({ number: '0x' + maxBlocks.toString(16) });
+    result.limit = blocks.length;
+    await assert.rejects(lookup(), /exceeds the requested limit/);
+  });
+}
+
 test('getBlocksRange distinguishes empty pages from malformed block lists', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const page = { start: 'latest', direction: 'desc', limit: 20, blocks: [], nextStart: null };

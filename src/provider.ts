@@ -693,17 +693,23 @@ export class ShellProvider {
   ): Promise<ShellBlocksRange> {
     const requestedStart = toBlockNumberParam(start, "start");
     const direction = listDirection(options.direction);
+    const limit = paginationInteger(options.limit, "limit");
     const page = await this.request<ShellBlocksRange>("shell_getBlocksRange", [
       requestedStart,
       {
         direction,
-        limit: paginationInteger(options.limit, "limit"),
+        limit,
         txDetail: transactionDetail(options.txDetail, "txDetail"),
         txLimit: paginationInteger(options.txLimit, "txLimit"),
       },
     ]);
     if (!Array.isArray(page?.blocks)) {
       throw new Error("shell_getBlocksRange returned an invalid block list");
+    }
+    // Apply the node's default and bounds to the original request, independent of the echoed limit.
+    const maxBlocks = Math.min(100, Math.max(1, limit ?? 20));
+    if (page.blocks.length > maxBlocks) {
+      throw new Error(`shell_getBlocksRange response exceeds the requested limit of ${maxBlocks} blocks`);
     }
     // The node echoes the start parameter, including tags. Keep u64 heights exact.
     if (typeof page.start !== "string" || page.start.toLowerCase() !== requestedStart.toLowerCase()) {
