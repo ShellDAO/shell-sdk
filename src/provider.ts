@@ -643,6 +643,13 @@ export class ShellProvider {
         page: 0,
         limit,
       });
+      // String counts would make the hasMore comparison lexicographic.
+      if (!Number.isSafeInteger(legacy.limit) || legacy.limit <= 0) {
+        throw new Error("shell_getTransactionsByAddress fallback limit must be a positive safe integer");
+      }
+      if (!Number.isSafeInteger(legacy.total) || legacy.total < 0) {
+        throw new Error("shell_getTransactionsByAddress fallback total must be a non-negative safe integer");
+      }
       return {
         address: legacy.address,
         // Older nodes may omit either bound. Reuse the validated range sent with the request.
