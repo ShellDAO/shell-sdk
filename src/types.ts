@@ -1022,7 +1022,8 @@ export interface ShellRpcCapabilities {
   supportsCursorPagination: boolean;
   supportsAddressHistoryIndex: boolean;
   witnessStore: boolean;
-  storageProfile?: ShellStorageProfileInfo;
+  /** Null when the node has no configured storage profile. Older nodes may omit the field. */
+  storageProfile?: ShellStorageProfileInfo | null;
   fallbackMethods: string[];
 }
 
@@ -1054,7 +1055,8 @@ export interface ShellChainSnapshot {
   avgBlockTime: number;
   consensus: unknown;
   validators: unknown;
-  storageProfile?: ShellStorageProfileInfo;
+  /** Null when the node has no configured storage profile. Older nodes may omit the field. */
+  storageProfile?: ShellStorageProfileInfo | null;
 }
 
 export interface ShellValidatorSnapshotOptions {

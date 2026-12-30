@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.15.0-rc.0] — Unreleased
+
+### Breaking TypeScript changes
+
+- `ShellRpcCapabilities.storageProfile` and `ShellChainSnapshot.storageProfile`
+  now allow `null` as well as an omitted field. Use
+  `response.storageProfile?.bodyRetention` to handle both cases. The SDK
+  already preserves these responses at runtime. Verified against the RPC
+  source in shell-chain 0.27.14 (`03a56c9df54c51dad9ed87c4243b20e61578872f`).
+
 ## [0.14.0-rc.3] — 2026-10-23
 
 ### Fixed

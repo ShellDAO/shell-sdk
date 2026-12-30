@@ -11,6 +11,7 @@ import {
   type ShellConsensusInfo,
   type ShellPublicClient,
   type ShellRpcBlock,
+  type ShellRpcCapabilities,
   type ShellRpcReceipt,
   type ShellRpcReceiptLog,
   type ShellRpcTransaction,
@@ -76,6 +77,19 @@ readGovernanceTotals({ stakingEnabled: false, totalSupply: '0x20000000000001', t
 readGovernanceTotals({ stakingEnabled: 'false' });
 // @ts-expect-error Totals are hex quantities.
 readGovernanceTotals({ totalStaked: 0 });
+
+export function readBodyRetention(
+  capabilities: Pick<ShellRpcCapabilities, 'storageProfile'>,
+  snapshot: Pick<ShellChainSnapshot, 'storageProfile'>,
+): number | undefined {
+  return snapshot.storageProfile?.bodyRetention ?? capabilities.storageProfile?.bodyRetention;
+}
+
+readBodyRetention({}, {});
+readBodyRetention({ storageProfile: null }, {});
+readBodyRetention({}, { storageProfile: null });
+// @ts-expect-error An embedded profile is a descriptor, not a profile name.
+readBodyRetention({ storageProfile: 'archive' }, {});
 
 export function readSnapshotHeights(snapshot: Pick<ShellChainSnapshot, 'head' | 'finalized'>) {
   const head: HexString | null | undefined = snapshot.head?.number;
