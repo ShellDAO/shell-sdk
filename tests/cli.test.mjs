@@ -756,10 +756,14 @@ test('cli contract compile writes artifact', async () => {
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /"contractName":"PqvmCounter"/);
-    const artifact = JSON.parse(await import('node:fs/promises').then(({ readFile }) => readFile(out, 'utf8')));
+    const summary = JSON.parse(result.stdout);
+    const artifact = JSON.parse(await readFile(out, 'utf8'));
     assert.equal(artifact.contractName, 'PqvmCounter');
-    assert.match(artifact.bytecode, /^0x[0-9a-f]+$/i);
+    assert.equal(artifact.sourcePath, COUNTER_SOURCE);
+    assert.match(artifact.bytecode, /^0x(?:[0-9a-f]{2})+$/i);
+    assert.equal(summary.contractName, artifact.contractName);
+    assert.equal(summary.sourcePath, artifact.sourcePath);
+    assert.equal(summary.bytecodeBytes, Buffer.from(artifact.bytecode.slice(2), 'hex').length);
   } finally {
     await rm(tempDir, { recursive: true, force: true });
   }
