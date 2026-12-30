@@ -694,14 +694,11 @@ export class ShellProvider {
     const requestedStart = toBlockNumberParam(start, "start");
     const direction = listDirection(options.direction);
     const limit = paginationInteger(options.limit, "limit");
+    const txDetail = transactionDetail(options.txDetail, "txDetail");
+    const txLimit = paginationInteger(options.txLimit, "txLimit");
     const page = await this.request<ShellBlocksRange>("shell_getBlocksRange", [
       requestedStart,
-      {
-        direction,
-        limit,
-        txDetail: transactionDetail(options.txDetail, "txDetail"),
-        txLimit: paginationInteger(options.txLimit, "txLimit"),
-      },
+      { direction, limit, txDetail, txLimit },
     ]);
     if (!Array.isArray(page?.blocks)) {
       throw new Error("shell_getBlocksRange returned an invalid block list");
@@ -736,10 +733,19 @@ export class ShellProvider {
     }
     // For a moving tag, the first reported height anchors the sequence. Missing heights still occupy a slot.
     let expected = startHeight === undefined ? undefined : BigInt(startHeight);
+    const maxTransactions = txDetail === "none" ? 0 : txLimit === null ? Infinity : Math.min(txLimit, 100);
     let previous: ShellRpcBlock | undefined;
     for (const block of page.blocks) {
       if (!isRecord(block)) {
         throw new Error("shell_getBlocksRange returned an invalid block list");
+      }
+      if (block.transactions !== undefined) {
+        if (!Array.isArray(block.transactions)) {
+          throw new Error("shell_getBlocksRange returned an invalid transaction list");
+        }
+        if (block.transactions.length > maxTransactions) {
+          throw new Error("shell_getBlocksRange block exceeds the requested transaction limit");
+        }
       }
       if (block.number != null) {
         if (!isBlockHeight(block.number)) {
