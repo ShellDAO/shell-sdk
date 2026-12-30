@@ -88,7 +88,11 @@ export const cancelRecoverySelector = selector("cancelRecovery(address)");
  *
  * @example
  * ```typescript
- * const data = encodeRotateKeyCalldata(newPublicKey, 1 /* MlDsa65 *\/);
+ * import { ALGO_MLDSA65, encodeRotateKeyCalldata } from "shell-sdk";
+ *
+ * export function rotateKeyData(newPublicKey: Uint8Array) {
+ *   return encodeRotateKeyCalldata(newPublicKey, ALGO_MLDSA65);
+ * }
  * ```
  */
 export function encodeRotateKeyCalldata(publicKey: Uint8Array, algorithmId: number): HexString {
@@ -112,7 +116,10 @@ export function encodeRotateKeyCalldata(publicKey: Uint8Array, algorithmId: numb
  *
  * @example
  * ```typescript
- * const data = encodeSetValidationCodeCalldata("0xabc123…");
+ * import { encodeSetValidationCodeCalldata } from "shell-sdk";
+ *
+ * const codeHash = `0x${"ab".repeat(32)}` as const; // Example bytes32 value
+ * const data = encodeSetValidationCodeCalldata(codeHash);
  * ```
  */
 export function encodeSetValidationCodeCalldata(codeHash: HexString): HexString {
@@ -139,8 +146,10 @@ export function encodeClearValidationCodeCalldata(): HexString {
  *
  * @example
  * ```typescript
- * isSystemContractAddress(accountManagerAddress);  // true
- * isSystemContractAddress("0xsomeuser…");         // false
+ * import { accountManagerAddress, isSystemContractAddress } from "shell-sdk";
+ *
+ * isSystemContractAddress(accountManagerAddress); // true
+ * isSystemContractAddress(`0x${"11".repeat(32)}`); // false
  * ```
  */
 export function isSystemContractAddress(address: AddressLike): boolean {
@@ -165,11 +174,10 @@ export function isSystemContractAddress(address: AddressLike): boolean {
  *
  * @example
  * ```typescript
- * const data = encodeSetGuardiansCalldata(
- *   ["0xguardian…", "0xguardian…", "0xguardian…"],
- *   2,   // 2-of-3 threshold
- *   100, // 100-block timelock
- * );
+ * import { encodeSetGuardiansCalldata } from "shell-sdk";
+ *
+ * const guardians = ["11", "22", "33"].map(byte => `0x${byte.repeat(32)}`);
+ * const data = encodeSetGuardiansCalldata(guardians, 2, 100); // 2 of 3, 100-block timelock
  * ```
  */
 export function encodeSetGuardiansCalldata(
@@ -194,16 +202,16 @@ export function encodeSetGuardiansCalldata(
  *
  * @param account - Account being recovered (`0x…` hex form).
  * @param newPubkey - Raw bytes of the new PQ public key.
- * @param newAlgo - Algorithm ID for the new key (ML-DSA-65 = 0, etc.).
+ * @param newAlgo - Algorithm ID for the new key (ML-DSA-65 = 1).
  * @returns `HexString` with the 4-byte selector prepended.
  *
  * @example
  * ```typescript
- * const data = encodeSubmitRecoveryCalldata(
- *   "0xaccountaddress…",
- *   newPubkeyBytes,
- *   0, // ML-DSA-65
- * );
+ * import { ALGO_MLDSA65, encodeSubmitRecoveryCalldata, type AddressLike } from "shell-sdk";
+ *
+ * export function recoveryData(account: AddressLike, newPublicKey: Uint8Array) {
+ *   return encodeSubmitRecoveryCalldata(account, newPublicKey, ALGO_MLDSA65);
+ * }
  * ```
  */
 export function encodeSubmitRecoveryCalldata(
