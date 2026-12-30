@@ -13,6 +13,7 @@ for (const method of [
   'getTransactionsByAddressV2',
   'getAddressSummary',
   'getValidatorStatus',
+  'getPaymasterPolicy',
 ]) {
   test(`${method} checks the echoed address without requiring a specific hex case`, async () => {
     const provider = createShellProvider();
