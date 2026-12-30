@@ -547,6 +547,8 @@ console.log({ hashes: page.items, hasMore: page.hasMore, nextCursor: page.nextCu
 
 On a legacy fallback, the node sends transaction objects and the SDK extracts
 their hashes in order. This saves response bandwidth only on V2 nodes.
+With `detail: "hashes"`, the SDK rejects the entire page if any transaction
+hash is missing or is not a `0x`-prefixed 32-byte hex string.
 
 **Paginating address history on older nodes**
 
