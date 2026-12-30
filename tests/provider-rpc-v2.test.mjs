@@ -191,6 +191,32 @@ test('default history and the V2 fallback both require page zero when echoed', a
 });
 
 for (const route of ['legacy', 'V2', 'fallback', 'summary']) {
+  test(`address history rejects non-array transaction lists via ${route}`, async () => {
+    const provider = createShellProvider();
+    const address = '0x' + '44'.repeat(32);
+    const lookup = (items) => {
+      globalThis.fetch = async (_url, init) => {
+        const { id, method } = JSON.parse(init.body);
+        if (route === 'fallback' && method === 'shell_getTransactionsByAddressV2') {
+          return rpc({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+        }
+        const result = route === 'summary' ? { address, recentTransactions: { address, items } }
+          : route === 'V2' ? { address, items }
+          : { address, limit: 20, total: 0, transactions: items };
+        return rpc({ jsonrpc: '2.0', id, result });
+      };
+      if (route === 'summary') return provider.getAddressSummary(address);
+      if (route === 'legacy') return provider.getTransactionsByAddress(address);
+      return provider.getTransactionsByAddressV2(address);
+    };
+
+    await lookup([]);
+    await lookup(undefined); // Partial responses may omit the list.
+    for (const invalid of [null, 'invalid', { length: 0 }]) {
+      await assert.rejects(lookup(invalid), /history.*invalid transaction list/);
+    }
+  });
+
   test(`address history enforces the requested page size via ${route}`, async () => {
     const provider = createShellProvider();
     const address = '0x' + '44'.repeat(32);
