@@ -925,8 +925,19 @@ export class ShellProvider {
   async getBlockReceipts(block: string): Promise<ShellRpcReceipt[]> {
     validateBlockIdentifier(block);
     const receipts = await this.request<ShellRpcReceipt[]>("eth_getBlockReceipts", [block]);
-    if (!Array.isArray(receipts) || receipts.some(receipt => !isRecord(receipt) || !Array.isArray(receipt.logs))) {
+    if (!Array.isArray(receipts)) {
       throw new Error("eth_getBlockReceipts returned an invalid receipt list");
+    }
+    for (const [position, receipt] of receipts.entries()) {
+      if (!isRecord(receipt) || !Array.isArray(receipt.logs)) {
+        throw new Error("eth_getBlockReceipts returned an invalid receipt list");
+      }
+      // The node numbers all receipts in block order, including system transactions.
+      const index = receipt.transactionIndex;
+      if (index === undefined) continue;
+      if (typeof index !== "string" || index.toLowerCase() !== `0x${position.toString(16)}`) {
+        throw new Error(`eth_getBlockReceipts returned an invalid transactionIndex at position ${position}`);
+      }
     }
     const requestedField = block.startsWith("0x")
       ? (block.length === 66 ? "blockHash" : "blockNumber")
