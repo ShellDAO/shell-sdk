@@ -3,8 +3,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
+import { resolvePackageSpec } from './package-spec.mjs';
 
 const [target, ...extra] = process.argv.slice(2);
 if (extra.length || target?.trim() === '') {
@@ -24,15 +24,7 @@ function run(command, args) {
 try {
   const spec = target ?? path.join(consumer, JSON.parse(execFileSync('npm',
     ['pack', '--json', '--pack-destination', consumer], { encoding: 'utf8' }))[0].filename);
-  // npm installs from the temporary consumer, so resolve local tarballs in the caller's directory.
-  let installSpec = spec;
-  if (spec.endsWith('.tgz')) {
-    if (!spec.includes(':')) {
-      installSpec = path.resolve(spec);
-    } else if (spec.startsWith('file:') && !spec.startsWith('file:~/')) {
-      installSpec = new URL(spec, pathToFileURL(process.cwd() + path.sep)).href;
-    }
-  }
+  const installSpec = resolvePackageSpec(spec);
   // npm can otherwise walk up from an empty consumer and install into a parent project.
   const install = ['install', '--prefix', consumer, '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock'];
   for (let attempt = 0; ; attempt++) {
