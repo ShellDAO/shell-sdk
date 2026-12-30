@@ -92,6 +92,25 @@ async function readSources(sources: CompileSoliditySource[]): Promise<Record<str
   return byPath;
 }
 
+/**
+ * Compile a named contract in Node.js with the optional `solc` peer installed.
+ * When you supply `content`, `path` names the source unit and no source file is read.
+ * Omit `outputPath` to keep the artifact in memory.
+ *
+ * @example
+ * ```typescript
+ * import { compileSolidity } from "shell-sdk/contracts/compiler";
+ *
+ * const artifact = await compileSolidity({
+ *   contractName: "Counter",
+ *   sources: [{
+ *     path: "Counter.sol",
+ *     content: "pragma solidity ^0.8.30; contract Counter { uint256 public count; }",
+ *   }],
+ * });
+ * console.log(artifact.contractName, artifact.sourcePath); // Counter Counter.sol
+ * ```
+ */
 export async function compileSolidity(
   options: CompileSolidityOptions,
 ): Promise<ShellContractArtifact> {
