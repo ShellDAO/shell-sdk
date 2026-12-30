@@ -297,10 +297,14 @@ function historyHashes(items: unknown, source: "v2" | "legacy"): HexString[] {
   });
 }
 
-function checkHistorySize(method: string, items: unknown, limit: number): void {
+function checkHistoryList(method: string, items: unknown, limit: number): void {
+  if (items === undefined) return;
+  if (!Array.isArray(items)) {
+    throw new Error(`${method} address history returned an invalid transaction list`);
+  }
   // The node clamps the requested limit before resolving indexed transactions.
   const maxItems = Math.min(100, Math.max(1, limit));
-  if (Array.isArray(items) && items.length > maxItems) {
+  if (items.length > maxItems) {
     throw new Error(`${method} response exceeds the requested limit of ${maxItems} transactions`);
   }
 }
@@ -313,7 +317,7 @@ function checkHistoryPage(
   limit: number,
 ): void {
   checkResponseAddress(method, address, page.address);
-  checkHistorySize(method, page.items, limit);
+  checkHistoryList(method, page.items, limit);
   // Allow partial responses, but reject an order that would reverse pagination.
   if (page.direction !== undefined && page.direction !== direction) {
     throw new Error(`${method} response direction does not match the requested direction`);
@@ -575,7 +579,7 @@ export class ShellProvider {
       limit,
     ]);
     checkResponseAddress("shell_getTransactionsByAddress", address, page?.address);
-    checkHistorySize("shell_getTransactionsByAddress", page?.transactions, limit ?? 20);
+    checkHistoryList("shell_getTransactionsByAddress", page?.transactions, limit ?? 20);
     if (page?.page !== undefined && page.page !== (requestedPage ?? 0)) {
       throw new Error("shell_getTransactionsByAddress response page does not match the requested page");
     }
