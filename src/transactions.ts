@@ -295,12 +295,13 @@ export function buildTransaction(options: BuildTransactionOptions): ShellTransac
  *
  * @example
  * ```typescript
+ * import { buildTransferTransaction } from "shell-sdk";
  * import { parseEther } from "viem";
  *
  * const tx = buildTransferTransaction({
  *   chainId: 1337,
  *   nonce: 0,
- *   to: "0xrecipient…",
+ *   to: `0x${"11".repeat(32)}`,
  *   value: parseEther("1.5"),
  * });
  * ```
@@ -352,12 +353,16 @@ export function buildSystemTransaction(
  *
  * @example
  * ```typescript
- * const tx = buildRotateKeyTransaction({
- *   chainId: 1337,
- *   nonce: 5,
- *   publicKey: newAdapter.getPublicKey(),
- *   algorithmId: 1, // MlDsa65
- * });
+ * import { buildRotateKeyTransaction, type ShellSigner } from "shell-sdk";
+ *
+ * export function buildRotation(newSigner: ShellSigner) {
+ *   return buildRotateKeyTransaction({
+ *     chainId: 1337,
+ *     nonce: 5,
+ *     publicKey: newSigner.getPublicKey(),
+ *     algorithmId: newSigner.algorithmId,
+ *   });
+ * }
  * ```
  */
 export function buildRotateKeyTransaction(options: {
@@ -600,26 +605,24 @@ function validateProtocolBytes(
 /**
  * Build a native AA batch transaction (`tx_type = 0x7E`).
  *
- * The resulting `SignedShellTransaction` will have `aa_bundle` set.
- * The caller is responsible for signing the `batch_signing_hash` (use
- * {@link hashBatchTransaction}) rather than the plain `tx.hash()`.
+ * Pass the bundle as `aaBundle` to `ShellSigner.buildSignedTransaction`.
+ * Omit `txHash` so the signer computes the batch hash using its signature type.
  *
  * @param options - Batch transaction options including inner calls.
- * @returns `{ tx: ShellTransactionRequest; aa_bundle: AaBundle }` — an unsigned transaction
- *   skeleton plus bundle. Pass `txHash: hashBatchTransaction(tx, aa_bundle)` and `aa_bundle`
- *   into `signer.buildSignedTransaction(...)` to produce the final signed transaction.
+ * @returns `{ tx, aa_bundle }` — an unsigned transaction and its bundle.
  *
  * @example
  * ```typescript
- * import { buildBatchTransaction, hashBatchTransaction } from "shell-sdk/transactions";
+ * import { buildBatchTransaction, buildInnerTransfer, type ShellSigner } from "shell-sdk";
  *
- * const { tx, aa_bundle } = buildBatchTransaction({
- *   chainId: 1337,
- *   nonce: 0,
- *   innerCalls: [{ to: "0xrecipient…", value: "0x3e8", data: "0x", gas_limit: "0x5208" }],
- * });
- * const signingHash = hashBatchTransaction(tx, aa_bundle);
- * const signed = await signer.buildSignedTransaction({ tx, txHash: signingHash, aaBundle: aa_bundle });
+ * export function signBatch(signer: ShellSigner) {
+ *   const { tx, aa_bundle } = buildBatchTransaction({
+ *     chainId: 1337,
+ *     nonce: 0,
+ *     innerCalls: [buildInnerTransfer(`0x${"11".repeat(32)}`, 1000n)],
+ *   });
+ *   return signer.buildSignedTransaction({ tx, aaBundle: aa_bundle, includePublicKey: true });
+ * }
  * ```
  */
 export function buildBatchTransaction(options: BuildBatchTransactionOptions): {
@@ -692,19 +695,22 @@ export function buildBatchTransaction(options: BuildBatchTransactionOptions): {
  * `paymaster_signature` in the bundle.
  *
  * @param options - Sponsored transaction options including paymaster address and signature.
- * @returns An unsigned `SignedShellTransaction` skeleton plus the bundle.
+ * @returns `{ tx, aa_bundle }` — an unsigned transaction and its sponsored bundle.
  *
  * @example
  * ```typescript
- * const { tx, aa_bundle } = buildSponsoredTransaction({
- *   chainId: 1337,
- *   nonce: 0,
- *   innerCalls: [...],
- *   paymaster: "0xpaymaster…",
- *   paymasterSignature: pmSigBytes,
- * });
- * const signingHash = hashBatchTransaction(tx, aa_bundle);
- * const signed = await signer.buildSignedTransaction({ tx, txHash: signingHash, aaBundle: aa_bundle });
+ * import { buildSponsoredTransaction, type BuildBatchTransactionOptions, type ShellSigner } from "shell-sdk";
+ *
+ * export function signSponsoredBatch(
+ *   signer: ShellSigner,
+ *   batch: BuildBatchTransactionOptions,
+ *   paymaster: string,
+ *   paymasterSignature: Uint8Array,
+ * ) {
+ *   // Use the paymaster signature issued for this batch and sender.
+ *   const { tx, aa_bundle } = buildSponsoredTransaction({ ...batch, paymaster, paymasterSignature });
+ *   return signer.buildSignedTransaction({ tx, aaBundle: aa_bundle, includePublicKey: true });
+ * }
  * ```
  */
 export function buildSponsoredTransaction(options: BuildSponsoredTransactionOptions): {
@@ -936,15 +942,19 @@ export interface BuildContractPaymasterTransactionOptions extends BuildBatchTran
  *
  * @example
  * ```typescript
- * const { tx, aa_bundle } = buildContractPaymasterTransaction({
- *   chainId: 1337,
- *   nonce: 0,
- *   innerCalls: [...],
- *   paymaster: contractPaymasterAddress,
- *   paymasterContext: contextBytes,
- * });
- * const signingHash = hashBatchTransaction(tx, aa_bundle);
- * const signed = await signer.buildSignedTransaction({ tx, txHash: signingHash, aaBundle: aa_bundle });
+ * import { buildContractPaymasterTransaction, type BuildBatchTransactionOptions, type ShellSigner } from "shell-sdk";
+ *
+ * export function signContractBatch(
+ *   signer: ShellSigner,
+ *   batch: BuildBatchTransactionOptions,
+ *   paymaster: string,
+ *   paymasterContext: Uint8Array,
+ * ) {
+ *   const { tx, aa_bundle } = buildContractPaymasterTransaction({
+ *     ...batch, paymaster, paymasterContext,
+ *   });
+ *   return signer.buildSignedTransaction({ tx, aaBundle: aa_bundle, includePublicKey: true });
+ * }
  * ```
  */
 export function buildContractPaymasterTransaction(
@@ -987,21 +997,12 @@ export interface BuildSessionKeyTransactionOptions extends BuildBatchTransaction
  *
  * @example
  * ```typescript
- * const { tx, aa_bundle } = buildSessionKeyTransaction({
- *   chainId: 1337,
- *   nonce: 0,
- *   innerCalls: [...],
- *   sessionAuth: {
- *     session_pubkey: Array.from(sessionPubkeyBytes),
- *     session_algo: 0,
- *     target: null,
- *     value_cap: "0xde0b6b3a7640000",
- *     expiry_block: 500,
- *     root_signature: Array.from(rootSigBytes),
- *     session_signature: Array.from(sessionSigBytes),
- *   },
- * });
- * const signingHash = hashBatchTransaction(tx, aa_bundle);
+ * import { buildSessionKeyTransaction, type BuildBatchTransactionOptions, type SessionAuth } from "shell-sdk";
+ *
+ * export function buildSessionBatch(batch: BuildBatchTransactionOptions, sessionAuth: SessionAuth) {
+ *   // Use the authorization returned by finalizeSessionAuth for this exact batch.
+ *   return buildSessionKeyTransaction({ ...batch, sessionAuth });
+ * }
  * ```
  */
 export function buildSessionKeyTransaction(options: BuildSessionKeyTransactionOptions): {
