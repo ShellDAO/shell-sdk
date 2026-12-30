@@ -118,6 +118,12 @@ function isBlockHeight(value: unknown): value is HexQuantity {
   return typeof value === "string" && /^0x(?:0|[1-9a-fA-F][0-9a-fA-F]{0,15})$/.test(value);
 }
 
+// Only earliest resolves to a fixed height among the supported block tags.
+function fixedBlockHeight(identifier: string): HexQuantity | undefined {
+  if (identifier === "earliest") return "0x0";
+  return isBlockHeight(identifier) ? identifier : undefined;
+}
+
 function toBlockNumberParam(value: string | number, fieldName: string): string {
   if (typeof value === "number") {
     return toRpcQuantity(value, fieldName);
@@ -659,9 +665,10 @@ export class ShellProvider {
   ): Promise<ShellRpcBlock | null> {
     const height = toBlockNumberParam(number, "number");
     const block = await this.requestShellBlock("shell_getBlockByNumber", height, txDetail);
+    const expected = fixedBlockHeight(height);
     if (
-      block !== null && height.startsWith("0x") &&
-      (typeof block.number !== "string" || block.number.toLowerCase() !== height.toLowerCase())
+      block !== null && expected !== undefined &&
+      (typeof block.number !== "string" || block.number.toLowerCase() !== expected.toLowerCase())
     ) {
       throw new Error("shell_getBlockByNumber response block number does not match the requested height");
     }
@@ -705,6 +712,7 @@ export class ShellProvider {
     if (page.direction !== direction) {
       throw new Error("shell_getBlocksRange response direction does not match the requested direction");
     }
+    const startHeight = fixedBlockHeight(requestedStart);
     const step = direction === "asc" ? 1n : -1n;
     if (page.nextStart != null) {
       // A continuation must follow the last block, even when the request used a tag.
@@ -715,13 +723,13 @@ export class ShellProvider {
       const next = BigInt(page.nextStart);
       if (
         next !== BigInt(last) + step ||
-        (isBlockHeight(requestedStart) && next !== BigInt(requestedStart) + step * BigInt(page.blocks.length))
+        (startHeight !== undefined && next !== BigInt(startHeight) + step * BigInt(page.blocks.length))
       ) {
         throw new Error("shell_getBlocksRange nextStart does not continue the requested range");
       }
     }
-    // For a tag, the first reported height anchors the sequence. Missing heights still occupy a slot.
-    let expected = isBlockHeight(requestedStart) ? BigInt(requestedStart) : undefined;
+    // For a moving tag, the first reported height anchors the sequence. Missing heights still occupy a slot.
+    let expected = startHeight === undefined ? undefined : BigInt(startHeight);
     let previous: ShellRpcBlock | undefined;
     for (const block of page.blocks) {
       if (!isRecord(block)) {
@@ -939,12 +947,11 @@ export class ShellProvider {
         throw new Error(`eth_getBlockReceipts returned an invalid transactionIndex at position ${position}`);
       }
     }
-    const requestedField = block.startsWith("0x")
-      ? (block.length === 66 ? "blockHash" : "blockNumber")
-      : undefined;
+    const height = fixedBlockHeight(block);
+    const requestedField = height !== undefined ? "blockNumber" : block.startsWith("0x") ? "blockHash" : undefined;
     // Even a tag resolves to one block. Compare each field from its first occurrence.
     for (const field of ["blockHash", "blockNumber"] as const) {
-      let expected = field === requestedField ? block.toLowerCase() : undefined;
+      let expected = field === requestedField ? (height ?? block).toLowerCase() : undefined;
       for (const receipt of receipts) {
         const actual = receipt[field];
         if (actual === undefined && field !== requestedField) continue;
