@@ -297,13 +297,23 @@ function historyHashes(items: unknown, source: "v2" | "legacy"): HexString[] {
   });
 }
 
+function checkHistorySize(method: string, items: unknown, limit: number): void {
+  // The node clamps the requested limit before resolving indexed transactions.
+  const maxItems = Math.min(100, Math.max(1, limit));
+  if (Array.isArray(items) && items.length > maxItems) {
+    throw new Error(`${method} response exceeds the requested limit of ${maxItems} transactions`);
+  }
+}
+
 function checkHistoryPage(
   method: string,
   page: ShellTxByAddressV2Page,
   address: string,
   direction: ShellRpcListDirection,
+  limit: number,
 ): void {
   checkResponseAddress(method, address, page.address);
+  checkHistorySize(method, page.items, limit);
   // Allow partial responses, but reject an order that would reverse pagination.
   if (page.direction !== undefined && page.direction !== direction) {
     throw new Error(`${method} response direction does not match the requested direction`);
@@ -556,14 +566,16 @@ export class ShellProvider {
   ): Promise<ShellTxByAddressPage> {
     validateLookupAddress(address);
     const requestedPage = paginationInteger(options.page, "page");
+    const limit = paginationInteger(options.limit, "limit");
     const page = await this.request<ShellTxByAddressPage>("shell_getTransactionsByAddress", [
       address,
       historyBlockBound(options.fromBlock, "fromBlock"),
       historyBlockBound(options.toBlock, "toBlock"),
       requestedPage,
-      paginationInteger(options.limit, "limit"),
+      limit,
     ]);
     checkResponseAddress("shell_getTransactionsByAddress", address, page?.address);
+    checkHistorySize("shell_getTransactionsByAddress", page?.transactions, limit ?? 20);
     if (page?.page !== undefined && page.page !== (requestedPage ?? 0)) {
       throw new Error("shell_getTransactionsByAddress response page does not match the requested page");
     }
@@ -605,7 +617,7 @@ export class ShellProvider {
           includeTotal,
         },
       ]);
-      checkHistoryPage("shell_getTransactionsByAddressV2", page, address, direction);
+      checkHistoryPage("shell_getTransactionsByAddressV2", page, address, direction, limit ?? 20);
       if (
         cursor !== null && typeof page.nextCursor === "string" &&
         historyCursorKey(page.nextCursor) === historyCursorKey(cursor)
@@ -810,16 +822,19 @@ export class ShellProvider {
     validateLookupAddress(address);
     const includeTotal = options.includeTotal ?? false;
     validateOptionalBoolean(includeTotal, "includeTotal");
+    const recentLimit = paginationInteger(options.recentLimit, "recentLimit");
     const summary = await this.request<ShellAddressSummary>("shell_getAddressSummary", [
       address,
       {
-        recentLimit: paginationInteger(options.recentLimit, "recentLimit"),
+        recentLimit,
         includeTotal,
       },
     ]);
     checkResponseAddress("shell_getAddressSummary", address, summary?.address);
     if (summary?.recentTransactions != null) {
-      checkHistoryPage("shell_getAddressSummary recentTransactions", summary.recentTransactions, address, "desc");
+      checkHistoryPage(
+        "shell_getAddressSummary recentTransactions", summary.recentTransactions, address, "desc", recentLimit ?? 10,
+      );
     }
     return summary;
   }

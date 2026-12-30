@@ -519,6 +519,12 @@ summary's `status` and `gasUsed` when the receipt also reports them. If both
 `logCount` and `receipt.logs` are present, the count must match the length of
 the log array.
 
+Both address history methods default to 20 entries per page. For
+`getAddressSummary`, `recentLimit` defaults to 10. The node clamps these
+limits to 1–100, so zero requests one entry. The SDK rejects pages with
+more entries than the effective request limit, even if the response
+reports a larger limit.
+
 `getTransactionsByAddressV2` falls back only
 when an older node returns `method not found`, and only for the first descending
 page. Cursor requests and ascending history require v2 support and fail clearly
