@@ -271,6 +271,17 @@ function checkResponseAddress(method: string, requested: string, actual: unknown
   }
 }
 
+function checkReceiptLogTopics(method: string, logs: ShellRpcReceipt["logs"]): void {
+  for (const log of logs) {
+    if (!isRecord(log) || !Array.isArray(log.topics)) {
+      throw new Error(`${method} returned invalid receipt log topics`);
+    }
+    for (const topic of log.topics) {
+      validateHash(topic, `${method} receipt log topic`);
+    }
+  }
+}
+
 function checkHistoryPage(
   method: string,
   page: ShellTxByAddressV2Page,
@@ -835,11 +846,14 @@ export class ShellProvider {
         throw new Error(`shell_getTransactionSummary ${source} and receipt disagree on ${field}`);
       }
     }
-    if (
-      summary.logCount != null && receipt?.logs != null &&
-      (!Array.isArray(receipt.logs) || summary.logCount !== receipt.logs.length)
-    ) {
-      throw new Error("shell_getTransactionSummary summary and receipt disagree on logCount");
+    if (receipt?.logs !== undefined) {
+      if (!Array.isArray(receipt.logs)) {
+        throw new Error("shell_getTransactionSummary returned an invalid receipt log list");
+      }
+      if (summary.logCount != null && summary.logCount !== receipt.logs.length) {
+        throw new Error("shell_getTransactionSummary summary and receipt disagree on logCount");
+      }
+      checkReceiptLogTopics("shell_getTransactionSummary", receipt.logs);
     }
     return summary;
   }
@@ -956,6 +970,7 @@ export class ShellProvider {
       if (!isRecord(receipt) || !Array.isArray(receipt.logs)) {
         throw new Error("eth_getBlockReceipts returned an invalid receipt list");
       }
+      checkReceiptLogTopics("eth_getBlockReceipts", receipt.logs);
       // The node numbers all receipts in block order, including system transactions.
       const index = receipt.transactionIndex;
       if (index === undefined) continue;
