@@ -333,6 +333,26 @@ test('block ranges reject invalid direction and transaction detail before RPC', 
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+for (const [method, resultForHeight] of [
+  ['getShellBlockByNumber', number => ({ number })],
+  ['getBlockReceipts', blockNumber => [{ blockNumber, logs: [] }]],
+  ['getBlocksRange', number => ({ start: 'earliest', direction: 'desc', blocks: [{ number }] })],
+]) {
+  test(`${method} preserves the earliest tag and checks for height zero`, async () => {
+    const provider = createShellProvider();
+    let result = resultForHeight('0x0');
+    globalThis.fetch = async (_url, init) => {
+      const { id, params } = JSON.parse(init.body);
+      assert.equal(params[0], 'earliest');
+      return rpc({ jsonrpc: '2.0', id, result });
+    };
+
+    assert.deepEqual(await provider[method]('earliest'), result);
+    result = resultForHeight('0x1');
+    await assert.rejects(provider[method]('earliest'), /does not match/);
+  });
+}
+
 test('getBlocksRange rejects pages for another start or direction', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const page = { start: '0x2A', direction: 'asc', limit: 1, blocks: [{ number: '0x2a' }], nextStart: '0x2b' };
@@ -998,7 +1018,7 @@ test('single-block queries preserve node aliases and explicit null alongside the
   assert.deepEqual(details, ['summary', null, 'lite']);
 });
 
-test('getShellBlockByNumber checks explicit heights without rounding or pinning tags', async () => {
+test('getShellBlockByNumber checks explicit heights without rounding or pinning moving tags', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   function lookup(height, result, detail) {
     globalThis.fetch = async (_url, init) => {
