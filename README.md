@@ -560,17 +560,21 @@ returns a `page` field, it must match the requested page. The default request
 and the V2 fallback both expect page 0. Pin the upper block before page 0
 because some older nodes omit it from the response.
 
+Both history methods accept a `ShellBlockRangeBound` for `fromBlock` and
+`toBlock`. Use a nonnegative safe integer or its `0x`-prefixed hex string.
+The SDK converts hex bounds to JSON numbers and rejects unsafe values.
+
 Use the returned `limit` to calculate the next offset. The node can cap the
 requested page size. It counts indexed hashes in `total` and skips transactions
 it cannot resolve, so even an empty page can have a successor.
 
 <!-- typecheck -->
 ```typescript
-import { createShellProvider } from "shell-sdk/provider";
+import { createShellProvider, type ShellBlockRangeBound } from "shell-sdk";
 
 const provider = createShellProvider();
 const address = "0x0000000000000000000000000000000000000000000000000000000000000001";
-const toBlock = Number(await provider.client.getBlockNumber());
+const toBlock: ShellBlockRangeBound = `0x${(await provider.client.getBlockNumber()).toString(16)}`;
 const range = { fromBlock: 0, toBlock, limit: 50 };
 
 const first = await provider.getTransactionsByAddress(address, { ...range, page: 0 });

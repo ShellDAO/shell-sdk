@@ -3,6 +3,7 @@ import {
   shellDevnet,
   type AddressLike,
   type HexString,
+  type ShellBlockRangeBound,
   type ShellGovernanceInfo,
   type ShellNodeInfo,
   type ShellChainConfig,
@@ -185,6 +186,17 @@ export function readTransactionTime(result: ShellTransactionSummaryResult) {
 readTransactionTime({ transaction: null });
 readTransactionTime({ transaction: { hash }, timestamp: '0x2a' });
 readTransactionTime({ transaction: { hash, timestamp: '0x2a' } });
+
+export function readHistoryRange(provider: ShellProvider, address: string) {
+  const range: { fromBlock: ShellBlockRangeBound; toBlock: ShellBlockRangeBound } = {
+    fromBlock: 0,
+    toBlock: '0x2a',
+  };
+  return [
+    provider.getTransactionsByAddress(address, range),
+    provider.getTransactionsByAddressV2(address, range),
+  ];
+}
 
 export function readLegacyTransaction(tx: ShellTxByAddressPage['transactions'][number]) {
   const hash: HexString = tx.hash;
