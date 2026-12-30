@@ -705,7 +705,9 @@ as `"latest"`. Two blocks at the same height can have different hashes.
 The example reports `null` when there is no block hash to query and `0`
 when the node returns an empty receipt list. It also shows the emitting
 address and first topic of the first log, if present. A receipt log
-(`ShellRpcReceiptLog`) can have an empty `topics` array.
+(`ShellRpcReceiptLog`) can have an empty `topics` array. Both
+`getBlockReceipts` and `getTransactionSummary` reject receipt logs that
+lack a `topics` array or contain a topic other than a 32-byte hex hash.
 
 <!-- typecheck -->
 ```typescript

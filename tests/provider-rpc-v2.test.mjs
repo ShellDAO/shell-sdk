@@ -1281,6 +1281,27 @@ test('getBlockReceipts checks transactionIndex against the receipt position', as
   }
 });
 
+for (const method of ['getBlockReceipts', 'getTransactionSummary']) {
+  test(`${method} validates every receipt log and permits empty topic arrays`, async () => {
+    const provider = createShellProvider();
+    const hash = '0x' + 'ab'.repeat(32);
+    const topic = '0x' + 'Cd'.repeat(32);
+    const log = { address: '0x' + '44'.repeat(32), topics: [], data: '0x' };
+    const receipt = { transactionHash: hash, logs: [log, { ...log, topics: [topic] }] };
+    const result = method === 'getBlockReceipts' ? [{ logs: [] }, receipt] : { receipt, logCount: 2 };
+    globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+    const lookup = () => method === 'getBlockReceipts'
+      ? provider.getBlockReceipts('latest')
+      : provider.getTransactionSummary(hash, { includeReceipt: true });
+
+    assert.deepEqual(await lookup(), result);
+    for (const invalid of [null, {}, { topics: topic }, { topics: [topic, null] }, { topics: ['0x12'] }]) {
+      receipt.logs[1] = invalid;
+      await assert.rejects(lookup(), /log topic/);
+    }
+  });
+}
+
 test('getBlockReceipts distinguishes empty lists from malformed results', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   function getReceipts(result, block = 'latest') {
