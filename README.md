@@ -1875,6 +1875,7 @@ Before publishing a `shell-sdk` release candidate:
    To check an existing archive without repacking, run
    `npm run test:package -- ./sdk.tgz` or `npm run test:package -- file:./sdk.tgz`
    from the directory containing the archive and the SDK package manifest.
+   Check one archive per invocation. Quote paths that contain spaces.
 7. Test the packed package against the intended node signing format. Record the
    exact node revision and network; a source version string alone is insufficient.
 8. Publish from a Git tag exactly matching `v` plus the package version. The

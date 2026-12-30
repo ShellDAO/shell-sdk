@@ -6,6 +6,12 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
 
+const [target, ...extra] = process.argv.slice(2);
+if (extra.length || target?.trim() === '') {
+  console.error('Expected a single nonblank package spec or no arguments. Check each archive separately.');
+  process.exit(1);
+}
+
 const expected = JSON.parse(readFileSync('package.json', 'utf8'));
 const consumer = mkdtempSync(path.join(tmpdir(), 'shell-sdk-package-'));
 
@@ -16,7 +22,7 @@ function run(command, args) {
 }
 
 try {
-  const spec = process.argv[2] ?? path.join(consumer, JSON.parse(execFileSync('npm',
+  const spec = target ?? path.join(consumer, JSON.parse(execFileSync('npm',
     ['pack', '--json', '--pack-destination', consumer], { encoding: 'utf8' }))[0].filename);
   // npm installs from the temporary consumer, so resolve local tarballs in the caller's directory.
   let installSpec = spec;
