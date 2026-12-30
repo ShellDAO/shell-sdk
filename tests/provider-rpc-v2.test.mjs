@@ -473,6 +473,39 @@ for (const [limit, maxBlocks] of [[undefined, 20], [0, 1], [2, 2], [150, 100]]) 
   });
 }
 
+for (const [options, maxTransactions] of [
+  [{ txLimit: 0 }, 0],
+  [{ txLimit: 2 }, 2],
+  [{ txLimit: 150 }, 100],
+  [{ txDetail: 'none', txLimit: 3 }, 0],
+]) {
+  test(`getBlocksRange enforces a per-block transaction limit for ${JSON.stringify(options)}`, async () => {
+    const provider = createShellProvider();
+    const tx = { hash: '0x' + 'ab'.repeat(32) };
+    const blocks = ['0x2', '0x1'].map(number => ({ number, transactions: Array(maxTransactions).fill(tx) }));
+    const result = { start: 'latest', direction: 'desc', blocks };
+    globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+
+    const lookup = () => provider.getBlocksRange('latest', options);
+    assert.deepEqual(await lookup(), result);
+    blocks[1].transactions.push(tx);
+    await assert.rejects(lookup(), /exceeds the requested transaction limit/);
+  });
+}
+
+test('getBlocksRange permits uncapped and omitted transaction lists but rejects malformed lists', async () => {
+  const provider = createShellProvider();
+  const blocks = [{ transactions: Array(101).fill({ hash: '0x' + 'ab'.repeat(32) }) }, {}];
+  const result = { start: 'latest', direction: 'desc', blocks };
+  globalThis.fetch = async (_url, init) => rpc({ jsonrpc: '2.0', id: JSON.parse(init.body).id, result });
+
+  assert.deepEqual(await provider.getBlocksRange('latest'), result);
+  for (const transactions of [null, {}]) {
+    blocks[1].transactions = transactions;
+    await assert.rejects(provider.getBlocksRange('latest'), /invalid transaction list/);
+  }
+});
+
 test('getBlocksRange distinguishes empty pages from malformed block lists', async () => {
   const provider = createShellProvider({ rpcHttpUrl: 'https://rpc.devnet.shell.local' });
   const page = { start: 'latest', direction: 'desc', limit: 20, blocks: [], nextStart: null };

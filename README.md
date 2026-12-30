@@ -600,7 +600,9 @@ a continuous chain across pages, compare the hashes at each page boundary.
   pages containing more blocks than this effective limit.
 - `txLimit` sets the maximum number of transaction entries **per block**.
   The node caps an explicit value at 100. Omit it to keep all entries for
-  the chosen detail level, or set `txLimit: 0` to skip them.
+  the chosen detail level, or set `txLimit: 0` to skip them. The SDK rejects
+  the page if any block exceeds the effective transaction limit or returns
+  a nonempty transaction list with `txDetail: "none"`.
 
 `nextStart` advances to another block. To load all transactions from a
 truncated preview, fetch that block by hash as shown below.
