@@ -705,7 +705,14 @@ export class ShellProvider {
     // Only the range RPC accepts "none". Match its empty list using the lightest single-block mode.
     const detail = txDetail === "none" ? "hashes" : txDetail;
     const block = await this.request<ShellRpcBlock | null>(method, [identifier, detail]);
-    return txDetail === "none" && block !== null ? { ...block, transactions: [] } : block;
+    if (block === null) return null;
+    if (!isRecord(block)) {
+      throw new Error(`${method} returned an invalid block`);
+    }
+    if (block.transactions !== undefined && !Array.isArray(block.transactions)) {
+      throw new Error(`${method} returned an invalid transaction list`);
+    }
+    return txDetail === "none" ? { ...block, transactions: [] } : block;
   }
 
   async getShellBlockByNumber(

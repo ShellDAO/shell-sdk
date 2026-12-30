@@ -1221,6 +1221,33 @@ test('getShellBlockByHash only returns a block matching the requested hash', asy
   await assert.rejects(lookup({ hash: '0x' + 'dd'.repeat(32) }, 'none'), /block hash does not match/);
 });
 
+for (const detail of ['none', 'summary']) {
+  test(`single-block queries reject malformed responses with ${detail} detail`, async () => {
+    const provider = createShellProvider();
+    const hash = '0x' + 'ab'.repeat(32);
+    let result;
+    globalThis.fetch = async (_url, init) => {
+      const { id } = JSON.parse(init.body);
+      return rpc({ jsonrpc: '2.0', id, result });
+    };
+
+    for (const lookup of [
+      () => provider.getShellBlockByNumber('latest', detail),
+      () => provider.getShellBlockByHash(hash, detail),
+    ]) {
+      for (result of [false, 'invalid', []]) {
+        await assert.rejects(lookup(), /returned an invalid block/);
+      }
+      for (const transactions of [null, {}, 'invalid']) {
+        result = { hash, number: '0x2a', transactions };
+        await assert.rejects(lookup(), /returned an invalid transaction list/);
+      }
+      result = { hash, number: '0x2a' };
+      assert.deepEqual(await lookup(), detail === 'none' ? { ...result, transactions: [] } : result);
+    }
+  });
+}
+
 test('single-block queries support none detail without requesting full transactions', async () => {
   const calls = [];
   const hash = '0x' + '22'.repeat(32);
